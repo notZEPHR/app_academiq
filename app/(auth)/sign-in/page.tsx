@@ -3,9 +3,9 @@ import AuthForm from "@/app/(auth)/_components/AuthForm";
 
 const SignIn = () => {
     return (
-        <section>
-            <AuthForm />
-        </section>
+        <main>
+            <AuthForm/>
+        </main>
     )
 }
 export default SignIn

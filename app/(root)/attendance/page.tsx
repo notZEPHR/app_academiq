@@ -1,8 +1,20 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -26,7 +38,9 @@ export default function AttendancePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Attendance</h1>
-          <p className="text-muted-foreground">Track and manage student attendance</p>
+          <p className="text-muted-foreground">
+            Track and manage student attendance
+          </p>
         </div>
         <Button>
           <Calendar className="mr-2 h-4 w-4" />
@@ -39,7 +53,9 @@ export default function AttendancePage() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Attendance Records</CardTitle>
-              <CardDescription>View and manage attendance for all students</CardDescription>
+              <CardDescription>
+                View and manage attendance for all students
+              </CardDescription>
             </div>
             <Select>
               <SelectTrigger className="w-[180px]">
@@ -89,4 +105,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-

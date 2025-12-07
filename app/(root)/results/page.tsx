@@ -1,6 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,9 +20,30 @@ import { Badge } from "@/components/ui/badge";
 import { Download, FileText } from "lucide-react";
 
 const results = [
-  { id: 1, student: "John Doe", exam: "Mathematics Midterm", score: 85, grade: "A", class: "10A" },
-  { id: 2, student: "Jane Smith", exam: "Science Final", score: 92, grade: "A+", class: "10B" },
-  { id: 3, student: "Bob Johnson", exam: "English Quiz", score: 78, grade: "B+", class: "9A" },
+  {
+    id: 1,
+    student: "John Doe",
+    exam: "Mathematics Midterm",
+    score: 85,
+    grade: "A",
+    class: "10A",
+  },
+  {
+    id: 2,
+    student: "Jane Smith",
+    exam: "Science Final",
+    score: 92,
+    grade: "A+",
+    class: "10B",
+  },
+  {
+    id: 3,
+    student: "Bob Johnson",
+    exam: "English Quiz",
+    score: 78,
+    grade: "B+",
+    class: "9A",
+  },
 ];
 
 export default function ResultsPage() {
@@ -25,7 +52,9 @@ export default function ResultsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Results</h1>
-          <p className="text-muted-foreground">View and manage examination results</p>
+          <p className="text-muted-foreground">
+            View and manage examination results
+          </p>
         </div>
         <Button>
           <Download className="mr-2 h-4 w-4" />
@@ -53,7 +82,9 @@ export default function ResultsPage() {
             <TableBody>
               {results.map((result) => (
                 <TableRow key={result.id}>
-                  <TableCell className="font-medium">{result.student}</TableCell>
+                  <TableCell className="font-medium">
+                    {result.student}
+                  </TableCell>
                   <TableCell>{result.exam}</TableCell>
                   <TableCell>{result.class}</TableCell>
                   <TableCell>{result.score}%</TableCell>
@@ -74,4 +105,3 @@ export default function ResultsPage() {
     </div>
   );
 }
-

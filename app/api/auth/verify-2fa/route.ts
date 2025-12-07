@@ -5,7 +5,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     // TODO: Implement 2FA verification logic
     // Verify code against user's authenticator app, etc.
-    
+
     return NextResponse.json({
       success: true,
       message: "2FA verification successful",
@@ -17,4 +17,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

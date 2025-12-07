@@ -3,7 +3,6 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
 interface SidebarBrandingProps {
@@ -36,22 +35,22 @@ export function SidebarBranding({
       )}
     >
       <div className="shrink-0 mt-0.5">
-            <Image
-              src="/logo-light.svg"
-              alt={`${schoolName} logo`}
-              width={32}
-              height={32}
-              priority
-              className="h-8 w-8 dark:hidden"
-            />
-            <Image
-              src="/logo-dark.svg"
-              alt={`${schoolName} logo`}
-              width={32}
-              height={32}
-              priority
-              className="hidden h-8 w-8 dark:block"
-            />
+        <Image
+          src="/logo-light.svg"
+          alt={`${schoolName} logo`}
+          width={32}
+          height={32}
+          priority
+          className="h-8 w-8 dark:hidden"
+        />
+        <Image
+          src="/logo-dark.svg"
+          alt={`${schoolName} logo`}
+          width={32}
+          height={32}
+          priority
+          className="hidden h-8 w-8 dark:block"
+        />
       </div>
       <div className="flex flex-col gap-0.5 min-w-0 flex-1">
         <span className="font-semibold text-base leading-tight text-sidebar-foreground truncate">

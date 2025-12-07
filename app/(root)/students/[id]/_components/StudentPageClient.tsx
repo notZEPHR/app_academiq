@@ -1,43 +1,39 @@
 "use client";
-import React, { useCallback, useMemo, useState } from "react";
+
+import React, { useEffect } from "react";
 import { StudentHeader } from "./StudentHeader";
 import { StudentTabs } from "./StudentTabs";
-import type { StudentBundle, StudentProfile } from "./mock-data";
-import { EditStudentDialog } from "./EditStudentDialog";
+import type { StudentBundle } from "./mock-data";
+import { useStudentStore } from "@/lib/store/student-store";
+import dynamic from "next/dynamic";
 
-export function StudentPageClient({ initialData }: { initialData: StudentBundle }) {
-  const [data, setData] = useState<StudentBundle>(initialData);
-  const [open, setOpen] = useState(false);
+const EditStudentDialog = dynamic(
+  () =>
+    import("./EditStudentDialog").then((mod) => ({
+      default: mod.EditStudentDialog,
+    })),
+  { ssr: false }
+);
 
-  const handleEditOpen = useCallback(() => setOpen(true), []);
-  const handleOpenChange = useCallback((v: boolean) => setOpen(v), []);
+export function StudentPageClient({
+  initialData,
+}: {
+  initialData: StudentBundle;
+}) {
+  const setInitialData = useStudentStore((state) => state.setInitialData);
+  const data = useStudentStore((state) => state.data);
 
-  const handleSubmit = useCallback((updated: StudentProfile) => {
-    setData(prev => ({ ...prev, student: { ...updated } }));
-    setOpen(false);
-  }, []);
+  useEffect(() => {
+    setInitialData(initialData);
+  }, [initialData]);
 
-  const student = data.student;
+  if (!data) return null;
 
   return (
     <div className="space-y-6">
-      <StudentHeader student={student} onEdit={handleEditOpen} />
-      <StudentTabs
-        student={student}
-        subjects={data.subjects}
-        classes={data.classes}
-        grades={data.grades}
-        attendance={data.attendance}
-        guardians={data.guardians}
-        behaviorNotes={data.behaviorNotes}
-      />
-
-      <EditStudentDialog
-        open={open}
-        onOpenChange={handleOpenChange}
-        initialValues={student}
-        onSubmit={handleSubmit}
-      />
+      <StudentHeader />
+      <StudentTabs {...data} />
+      <EditStudentDialog />
     </div>
   );
 }

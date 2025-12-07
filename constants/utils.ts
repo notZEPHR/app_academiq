@@ -1,5 +1,88 @@
+import {Status} from "@/types/utils";
+import {BookOpen, DollarSign, GraduationCap, Users} from "lucide-react";
+
 export const socialIcons = [
-    { name: "facebook", src: "/facebook", alt: "Facebook" },
-    { name: "google", src: "/google", alt: "Google" },
-    { name: "linked-in", src: "/linked-in", alt: "Linked-in" },
+    {name: "facebook", src: "/facebook", alt: "Facebook"},
+    {name: "google", src: "/google", alt: "Google"},
+    {name: "linked-in", src: "/linked-in", alt: "Linked-in"},
 ];
+
+export const statusConfig: Record<
+    Status,
+    { label: string; className: string }
+> = {
+    active: {
+        label: "Active",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    suspended: {
+        label: "Suspended",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    // processing: {
+    //     label: "Processing",
+    //     className:
+    //         "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+    // },
+    expelled: {
+        label: "Expelled",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+};
+
+export const stats = [
+    {title: "Total Students", value: "1,234", icon: Users, change: "+12%"},
+    {title: "Total Teachers", value: "89", icon: GraduationCap, change: "+5%"},
+    {
+        title: "Total Revenue",
+        value: "$45,678",
+        icon: DollarSign,
+        change: "+18%",
+    },
+    {title: "Active Courses", value: "156", icon: BookOpen, change: "+8%"},
+];
+
+export const chartData = [
+    {name: "Jan", students: 400, revenue: 2400},
+    {name: "Feb", students: 300, revenue: 1398},
+    {name: "Mar", students: 200, revenue: 9800},
+    {name: "Apr", students: 278, revenue: 3908},
+    {name: "May", students: 189, revenue: 4800},
+    {name: "Jun", students: 239, revenue: 3800},
+];
+
+export const barData = [
+    {name: "Jan", students: 400, teachers: 50},
+    {name: "Feb", students: 300, teachers: 45},
+    {name: "Mar", students: 500, teachers: 60},
+    {name: "Apr", students: 450, teachers: 55},
+    {name: "May", students: 600, teachers: 70},
+    {name: "Jun", students: 550, teachers: 65},
+];
+
+export const pieData = [
+    {name: "Active", value: 1200, color: "#6C5CE7"},
+    {name: "Inactive", value: 34, color: "#A1C9F2"},
+];
+
+export const recentActivities = [
+    {title: "New student enrolled", description: "2 minutes ago"},
+    {title: "Assignment submitted", description: "15 minutes ago"},
+    {title: "New announcement posted", description: "1 hour ago"},
+]
+
+export const upcomingEvents = [
+    {title: "Parent-Teacher Meeting", description: "Tomorrow, 2:00 PM"},
+    {title: "Science Fair", description: "Friday, 10:00 AM"},
+    {title: "Sports Day", description: "Next Monday"},
+]
+
+export const quickActions = [
+    {title: "Add New Student", link: "/students"},
+    {title: "Create Announcement", link: "/announcements"},
+    {title: "Schedule Exam", link: "/exams"},
+    {title: "Generate Report", link: "/reports"},
+]

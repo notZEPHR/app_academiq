@@ -5,7 +5,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     // TODO: Implement password reset logic
     // Validate email, generate reset token, send email, etc.
-    
+
     return NextResponse.json({
       success: true,
       message: "Password reset link sent to your email",
@@ -17,4 +17,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

@@ -1,0 +1,70 @@
+import {statusConfig} from "@/constants/utils";
+
+type StudentStatus = keyof typeof statusConfig
+type TeacherStatus = keyof typeof statusConfig
+
+
+export type Status = "active" | "suspended" | "expelled";
+
+export type ActionType = "accept" | "reject" | "view" | "delete";
+
+export interface Fields {
+    name: string;
+    label: string;
+    type: string;
+    placeholder: string;
+}
+
+export interface User {
+    id: string;
+    name: string;
+    email: string;
+    role: "admin" | "teacher" | "parent" | "accountant";
+    avatar?: string;
+}
+
+export interface Student {
+    id: string;
+    name: string;
+    gender: "Male" | "Female";
+    dob: string;
+    address: string;
+    image: string;
+    guardian1: string;
+    guardian2: string;
+    admissionNumber: string;
+    class: string;
+    classTeacher: string;
+    enrollmentDate: string;
+    status: StudentStatus;
+}
+
+export interface Teacher {
+    id: string;
+    userId: string;
+    name: string;
+    email: string;
+    phone: string;
+    gender: "Male" | "Female";
+    nida: string;
+    dob: string;
+    address: string;
+    image: string;
+    resume: string;
+    hireDate: string;
+    headOf: string;
+    subject: string;
+    department: string;
+    status: TeacherStatus;
+}
+
+export interface Guardian {
+    id: string;
+    userId: string;
+    name: string;
+    email: string;
+    phone: string;
+    nida: string;
+    address: string;
+    relationship: string;
+}

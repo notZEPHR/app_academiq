@@ -5,7 +5,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     // TODO: Implement actual authentication logic
     // Validate credentials, check database, generate JWT token, etc.
-    
+
     return NextResponse.json({
       success: true,
       user: {
@@ -23,4 +23,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

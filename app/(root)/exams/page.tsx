@@ -1,14 +1,38 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Calendar, FileText } from "lucide-react";
+import { Calendar, Plus } from "lucide-react";
 
 const exams = [
-  { id: 1, name: "Mathematics Midterm", date: "2024-02-15", class: "10A", status: "Upcoming" },
-  { id: 2, name: "Science Final", date: "2024-02-20", class: "10B", status: "Upcoming" },
-  { id: 3, name: "English Quiz", date: "2024-01-10", class: "9A", status: "Completed" },
+  {
+    id: 1,
+    name: "Mathematics Midterm",
+    date: "2024-02-15",
+    class: "10A",
+    status: "Upcoming",
+  },
+  {
+    id: 2,
+    name: "Science Final",
+    date: "2024-02-20",
+    class: "10B",
+    status: "Upcoming",
+  },
+  {
+    id: 3,
+    name: "English Quiz",
+    date: "2024-01-10",
+    class: "9A",
+    status: "Completed",
+  },
 ];
 
 export default function ExamsPage() {
@@ -17,7 +41,9 @@ export default function ExamsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Exams</h1>
-          <p className="text-muted-foreground">Manage and schedule examinations</p>
+          <p className="text-muted-foreground">
+            Manage and schedule examinations
+          </p>
         </div>
         <Button>
           <Plus className="mr-2 h-4 w-4" />
@@ -31,7 +57,11 @@ export default function ExamsPage() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 {exam.name}
-                <Badge variant={exam.status === "Completed" ? "secondary" : "default"}>
+                <Badge
+                  variant={
+                    exam.status === "Completed" ? "secondary" : "default"
+                  }
+                >
                   {exam.status}
                 </Badge>
               </CardTitle>
@@ -51,4 +81,3 @@ export default function ExamsPage() {
     </div>
   );
 }
-

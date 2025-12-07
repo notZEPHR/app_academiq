@@ -218,7 +218,7 @@ function Sidebar({
             <div
                 data-slot="sidebar-container"
                 className={cn(
-                    "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+                    "fixed inset-y-0 z-50 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
                     side === "left"
                         ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
                         : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -596,9 +596,9 @@ function SidebarMenuSkeleton({
     showIcon?: boolean
 }) {
     // Random width between 50 to 90%.
-    const width = React.useMemo(() => {
+    const width = React.useState(() => {
         return `${Math.floor(Math.random() * 40) + 50}%`
-    }, [])
+    })
 
     return (
         <div

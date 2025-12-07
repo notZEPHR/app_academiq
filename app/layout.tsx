@@ -16,17 +16,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Academiq - School Management System",
-  description: "Comprehensive school management system for administrators, teachers, students, and parents",
+  description:
+    "Comprehensive school management system for administrators, teachers, students, and parents",
   icons: {
     icon: "/favicon.png",
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout(props: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body
@@ -38,7 +35,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          {props.children}
           <Toaster position="top-right" />
         </ThemeProvider>
       </body>

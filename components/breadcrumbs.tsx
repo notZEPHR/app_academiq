@@ -30,7 +30,8 @@ export function Breadcrumbs() {
         {paths.map((path, index) => {
           const href = `/${paths.slice(0, index + 1).join("/")}`;
           const isLast = index === paths.length - 1;
-          const displayName = path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
+          const displayName =
+            path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, " ");
 
           return (
             <div key={path} className="flex items-center">
@@ -51,4 +52,3 @@ export function Breadcrumbs() {
     </Breadcrumb>
   );
 }
-

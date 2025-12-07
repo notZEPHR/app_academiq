@@ -1,6 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +19,9 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your account and system preferences</p>
+        <p className="text-muted-foreground">
+          Manage your account and system preferences
+        </p>
       </div>
 
       <Tabs defaultValue="profile" className="space-y-4">
@@ -28,7 +36,9 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Profile Information</CardTitle>
-              <CardDescription>Update your personal information</CardDescription>
+              <CardDescription>
+                Update your personal information
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -55,7 +65,9 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Security Settings</CardTitle>
-              <CardDescription>Manage your password and security options</CardDescription>
+              <CardDescription>
+                Manage your password and security options
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -82,13 +94,17 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>Configure how you receive notifications</CardDescription>
+              <CardDescription>
+                Configure how you receive notifications
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <Label>Email Notifications</Label>
-                  <p className="text-sm text-muted-foreground">Receive notifications via email</p>
+                  <p className="text-sm text-muted-foreground">
+                    Receive notifications via email
+                  </p>
                 </div>
                 <input type="checkbox" defaultChecked className="h-4 w-4" />
               </div>
@@ -96,7 +112,9 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <Label>Push Notifications</Label>
-                  <p className="text-sm text-muted-foreground">Receive push notifications</p>
+                  <p className="text-sm text-muted-foreground">
+                    Receive push notifications
+                  </p>
                 </div>
                 <input type="checkbox" defaultChecked className="h-4 w-4" />
               </div>
@@ -112,7 +130,9 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>System Preferences</CardTitle>
-              <CardDescription>Customize your system preferences</CardDescription>
+              <CardDescription>
+                Customize your system preferences
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -142,4 +162,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-

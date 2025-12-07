@@ -7,51 +7,14 @@ import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
 import {Progress} from "@/components/ui/progress";
 import {ArrowLeft, ArrowRight, CheckCircle2} from "lucide-react";
-import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {FieldGroup, FieldSet,} from "@/components/ui/field";
+import CustomField from "@/components/custom-field";
+import {useClassStore} from "@/lib/store/class-store";
+import {addressSchema, guardian1Schema, guardian2Schema, personalInfoSchema, schoolInfoSchema} from "@/lib/formSchemas";
 
-// Define the form schema for each step
-const personalInfoSchema = z.object({
-    firstName: z.string().min(2, "First name must be at least 2 characters"),
-    lastName: z.string().min(2, "Last name must be at least 2 characters"),
-    gender: z.string("Please choose a gender"),
-    dateOfBirth: z.string("Please choose a date of birth"),
-});
-
-const addressSchema = z.object({
-    address: z.string().min(5, "Address must be at least 5 characters"),
-    city: z.string().min(2, "City must be at least 2 characters"),
-    zipCode: z.string().min(5, "Zip code must be at least 5 characters"),
-});
-
-const guardian1Schema = z.object({
-    guardian1firstName: z.string().min(2, "First name must be at least 2 characters"),
-    guardian1lastName: z.string().min(2, "Last name must be at least 2 characters"),
-    guardian1phone: z.string().min(10, "Phone Number must have 10 digits").max(10, "Phone Number must have 10 digits"),
-    guardian1email: z.email("Please enter a valid email address"),
-    guardian1relationship: z.string("Please choose a relationship"),
-    guardian1address: z.string().min(5, "Address must be at least 5 characters"),
-});
-
-const guardian2Schema = z.object({
-    guardian2firstName: z.string().min(5, "First name must be at least 2 characters"),
-    guardian2lastName: z.string().min(5, "Last name must be at least 2 characters"),
-    guardian2phone: z.string().min(10, "Phone Number must have 10 digits").max(10, "Phone Number must have 10 digits"),
-    guardian2email: z.email("Please enter a valid email address"),
-    guardian2relationship: z.string("Please choose a relationship"),
-    guardian2address: z.string().min(5, "Address must be at least 5 characters"),
-});
-
-const schoolInfoSchema = z.object({
-    admissionNumber: z.string().min(3, "Username must be at least 3 characters"),
-    enrollmentDate: z.string("Please choose a enrollment date"),
-    class: z.string("Please choose a class"),
-})
-
-// Combine all schemas for the final form data
+// Combine all schemas in each step for the final form data
 const formSchema = z.object({
     ...personalInfoSchema.shape,
     ...addressSchema.shape,
@@ -67,93 +30,196 @@ interface MultiStepFormProps {
     onSubmit?: (data: FormData) => void;
 }
 
-export default function MultiStepForm({className, onSubmit}: MultiStepFormProps) {
+const guardianFields = (prefix: string) => {
+    return [
+        {name: `${prefix}name`, label: "Name", type: "text", placeholder: "John Doe"},
+        {name: `${prefix}email`, label: "Email", type: "email", placeholder: "johndoe@gmail.com"},
+        {name: `${prefix}phone`, label: "Phone", type: "text", placeholder: "0712345678"},
+        {name: `${prefix}nida`, label: "NIDA", type: "text", placeholder: "XXXXXXXX-XXXX-XXXXX-XXX"},
+        {name: `${prefix}relationship`, label: "Relationship", type: "text", placeholder: "Select guardian"},
+        {name: `${prefix}address`, label: "Address", type: "text", placeholder: "123 Main St"},
+    ]
+}
+
+// Define the steps
+const steps = [
+    {
+        id: "personal",
+        title: "Personal",
+        description: "Student's personal information.",
+        schema: personalInfoSchema,
+        fields: [
+            {
+                name: "name",
+                label: "Full Name",
+                type: "text",
+                placeholder: "John Doe",
+            },
+            {
+                name: "gender",
+                label: "Gender",
+                type: "text",
+                placeholder: "Select gender",
+            },
+            {
+                name: "dateOfBirth",
+                label: "Date of Birth",
+                type: "date",
+                placeholder: "mm/dd/yyyy",
+            },
+            {
+                name: "image",
+                label: "Photo",
+                type: "file",
+                placeholder: ""
+            },
+        ],
+    },
+    {
+        id: "address",
+        title: "Address",
+        description: "Where do you live?",
+        schema: addressSchema,
+        fields: [
+            {
+                name: "address",
+                label: "Address",
+                type: "text",
+                placeholder: "123 Main St",
+            },
+            {name: "city", label: "City", type: "text", placeholder: "New York"},
+            {
+                name: "zipCode",
+                label: "Zip Code",
+                type: "text",
+                placeholder: "10001",
+            },
+        ],
+    },
+    {
+        id: "guardian1",
+        title: "Guardian",
+        description: "Primary Guardian",
+        schema: guardian1Schema,
+        fields: guardianFields("guardian1"),
+    },
+    {
+        id: "guardian2",
+        title: "Guardian",
+        description: "Secondary Guardian",
+        schema: guardian2Schema,
+        fields: guardianFields("guardian2"),
+    },
+    {
+        id: "school",
+        title: "School",
+        description: "Enter your school information.",
+        schema: schoolInfoSchema,
+        fields: [
+            {
+                name: "admissionNumber",
+                label: "Admission Number",
+                type: "text",
+                placeholder: "ADM-2025-001",
+            },
+            {
+                name: "enrollmentDate",
+                label: "Enrollment Date",
+                type: "date",
+                placeholder: "mm/dd/yyyy",
+            },
+            {
+                name: "class",
+                label: "Class",
+                type: "text",
+                placeholder: "Select class",
+            },
+            {name: "classTeacher", label: "Class Teacher", type: "text"},
+        ],
+    },
+];
+
+// Animation variants
+const variants = {
+    hidden: {opacity: 0, x: 50},
+    visible: {opacity: 1, x: 0},
+    exit: {opacity: 0, x: -50},
+};
+
+export default function AddStudentForm({
+                                           className,
+                                           onSubmit,
+                                       }: MultiStepFormProps) {
     const [step, setStep] = useState(0);
     const [formData, setFormData] = useState<Partial<FormData>>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
-    // Define the steps
-    const steps = [
-        {
-            id: "personal",
-            title: "Personal",
-            description: "Student's personal information.",
-            schema: personalInfoSchema,
-            fields: [
-                {name: "firstName", label: "First Name", type: "text", placeholder: "John"},
-                {name: "lastName", label: "Last Name", type: "text", placeholder: "Doe"},
-                {name: "gender", label: "Gender", type: "text", placeholder: "Select gender"},
-                {name: "dateOfBirth", label: "Date of Birth", type: "date", placeholder: "mm/dd/yyyy"},
-            ],
-        },
-        {
-            id: "address",
-            title: "Address",
-            description: "Where do you live?",
-            schema: addressSchema,
-            fields: [
-                {name: "address", label: "Address", type: "text", placeholder: "123 Main St"},
-                {name: "city", label: "City", type: "text", placeholder: "New York"},
-                {name: "zipCode", label: "Zip Code", type: "text", placeholder: "10001"},
-            ],
-        },
-        {
-            id: "guardian1",
-            title: "Guardian",
-            description: "Primary Guardian",
-            schema: guardian1Schema,
-            fields: [
-                {name: "guardian1firstName", label: "First Name", type: "text", placeholder: "John"},
-                {name: "guardian1lastName", label: "Last Name", type: "text", placeholder: "Doe"},
-                {name: "guardian1email", label: "Email", type: "email", placeholder: "johndoe@gmail.com"},
-                {name: "guardian1phone", label: "Phone", type: "text", placeholder: "0712345678"},
-                {name: "guardian1relationship", label: "Relationship", type: "text", placeholder: "Select guardian"},
-                {name: "guardian1address", label: "Address", type: "text", placeholder: "123 Main St"},
-            ],
-        },
-        {
-            id: "guardian2",
-            title: "Guardian",
-            description: "Secondary Guardian",
-            schema: guardian2Schema,
-            fields: [
-                {name: "guardian2firstName", label: "First Name", type: "text", placeholder: "John"},
-                {name: "guardian2lastName", label: "Last", type: "text", placeholder: "Doe"},
-                {name: "guardian2email", label: "Email", type: "email", placeholder: "johndoe@gmail.com"},
-                {name: "guardian2phone", label: "Phone", type: "text", placeholder: "0712345678"},
-                {name: "guardian2relationship", label: "Relationship", type: "text", placeholder: "Select guardian"},
-                {name: "guardian2address", label: "Address", type: "text", placeholder: "123 Main St"},
-            ],
-        },
-        {
-            id: "school",
-            title: "School",
-            description: "Enter your school information.",
-            schema: schoolInfoSchema,
-            fields: [
-                {name: "admissionNumber", label: "Admission Number", type: "text", placeholder: "ADM-2025-001"},
-                {name: "enrollmentDate", label: "Enrollment Date", type: "date", placeholder: "mm/dd/yyyy"},
-                {name: "class", label: "Class", type: "text", placeholder: "Select class"},
-            ],
-        },
+
+    // Access class and setClass from store
+    const selectedClass = useClassStore((state) => state.class);
+    const setClass = useClassStore((state) => state.setClass);
+
+    // Choose class teacher
+    const classTeacher = [
+        {class: "7A", teacher: "Mrs.Sarah Johnson"},
+        {class: "6C", teacher: "Mr.Benedict Sanga"},
+        {class: "5B", teacher: "Mr.Aloyce Luchiga"},
+        {class: "7C", teacher: "Mrs.Jane Doe"},
+        {class: "5A", teacher: "Mr.Kajuna Mbosso"},
+        {class: "7D", teacher: "Mrs.Catherine Mbugani"},
     ];
+
+    const selectedTeacher =
+        classTeacher.find((t) => t.class === selectedClass)?.teacher ?? "";
 
     // Get the current step schema
     const currentStepSchema = steps[step].schema;
 
+    const defaultValues = {
+        name: "",
+        gender: "",
+        dateOfBirth: "",
+        address: "",
+        city: "",
+        zipCode: "",
+        guardian1name: "",
+        guardian1email: "",
+        guardian1phone: "",
+        guardian1nida: "",
+        guardian1relationship: "",
+        guardian1address: "",
+        guardian2name: "",
+        guardian2email: "",
+        guardian2phone: "",
+        guardian2nida: "",
+        guardian2relationship: "",
+        guardian2address: "",
+        admissionNumber: "",
+        enrollmentDate: "",
+        class: "",
+    };
+
     // Setup form with the current step schema
     const form = useForm<z.infer<typeof currentStepSchema>>({
         resolver: zodResolver(currentStepSchema),
-        defaultValues: formData as any,
+        defaultValues,
     });
+
+    // Keep classTeacher in sync with selected class
+    React.useEffect(() => {
+        form.setValue("classTeacher", selectedTeacher ?? "", {
+            shouldValidate: false,
+            shouldDirty: true
+        })
+    }, [selectedTeacher]);
 
     // Calculate progress percentage
     const progress = ((step + 1) / steps.length) * 100;
 
     // Handle next step
     const handleNextStep = (data: any) => {
-        const updatedData = {...formData, ...data};
+        const updatedData = {...defaultValues, ...formData, ...data};
         setFormData(updatedData);
 
         if (step < steps.length - 1) {
@@ -162,6 +228,7 @@ export default function MultiStepForm({className, onSubmit}: MultiStepFormProps)
             form.reset(updatedData);
         } else {
             // Final step submission
+            console.log("the updated data is:", updatedData);
             setIsSubmitting(true);
             setTimeout(() => {
                 if (onSubmit) {
@@ -180,12 +247,14 @@ export default function MultiStepForm({className, onSubmit}: MultiStepFormProps)
         }
     };
 
-    // Animation variants
-    const variants = {
-        hidden: {opacity: 0, x: 50},
-        visible: {opacity: 1, x: 0},
-        exit: {opacity: 0, x: -50},
-    };
+    // Reset all steps and form data
+    const resetAll = () => {
+        setStep(0);
+        setFormData({});
+        setIsComplete(false);
+        form.reset({});
+        setClass("")
+    }
 
     return (
         <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
@@ -194,8 +263,12 @@ export default function MultiStepForm({className, onSubmit}: MultiStepFormProps)
                     {/* Progress bar */}
                     <div className="mb-8">
                         <div className="flex justify-between mb-2">
-                            <span className="text-sm font-medium">Step {step + 1} of {steps.length}</span>
-                            <span className="text-sm font-medium">{Math.round(progress)}%</span>
+              <span className="text-sm font-medium">
+                Step {step + 1} of {steps.length}
+              </span>
+                            <span className="text-sm font-medium">
+                {Math.round(progress)}%
+              </span>
                         </div>
                         <Progress value={progress} className="h-2"/>
                     </div>
@@ -233,105 +306,27 @@ export default function MultiStepForm({className, onSubmit}: MultiStepFormProps)
                         >
                             <div className="mb-6">
                                 <h2 className="text-xl font-bold">{steps[step].title}</h2>
-                                <p className="text-sm text-muted-foreground">{steps[step].description}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {steps[step].description}
+                                </p>
                             </div>
 
-
-                            <form onSubmit={form.handleSubmit(handleNextStep)} className="space-y-4">
+                            <form
+                                onSubmit={form.handleSubmit(handleNextStep)}
+                                className="space-y-4"
+                            >
                                 <FieldGroup>
                                     <FieldSet>
                                         {steps[step].fields.map((f) => (
                                             <div key={f.name} className="space-y-2">
-                                                <Controller name={f.name as any} control={form.control}
-                                                            render={({field, fieldState}) => (
-                                                                <Field data-invalid={fieldState.invalid}>
-                                                                    <FieldLabel htmlFor={f.name}>{f.label}</FieldLabel>
-                                                                    {f.name === "gender" || f.name === "class" || f.name === "guardian1relationship" || f.name === "guardian2relationship" ? (
-                                                                        <>
-                                                                            <Select
-                                                                                name={field.name}
-                                                                                value={field.value}
-                                                                                onValueChange={field.onChange}>
-                                                                                <SelectTrigger
-                                                                                    id={`${f.name}-trigger`}
-                                                                                    aria-invalid={fieldState.invalid}
-                                                                                >
-                                                                                    <SelectValue
-                                                                                        placeholder={f.placeholder}/>
-                                                                                </SelectTrigger>
-                                                                                <SelectContent>
-                                                                                    {f.name === "gender" && (
-                                                                                        <>
-                                                                                            <SelectItem
-                                                                                                value="male">Male</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="female">Female</SelectItem>
-                                                                                        </>
-                                                                                    )}
-                                                                                    {f.name === "class" && (
-                                                                                        <>
-                                                                                            <SelectItem
-                                                                                                value="7-A">7A</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="7-B">7B</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="7-C">7C</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="7-D">7D</SelectItem>
-                                                                                        </>
-                                                                                    )}
-                                                                                    {f.name === "guardian1relationship" && (
-                                                                                        <>
-                                                                                            <SelectItem
-                                                                                                value="father">Father</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="mother">Mother</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="guardian">Guardian</SelectItem>
-                                                                                        </>
-                                                                                    )}
-                                                                                    {f.name === "guardian2relationship" && (
-                                                                                        <>
-                                                                                            <SelectItem
-                                                                                                value="father">Father</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="mother">Mother</SelectItem>
-                                                                                            <SelectItem
-                                                                                                value="guardian">Guardian</SelectItem>
-                                                                                        </>
-                                                                                    )}
-                                                                                </SelectContent>
-                                                                            </Select>
-                                                                            {fieldState.invalid && (
-                                                                                <FieldError
-                                                                                    errors={[fieldState.error]}
-                                                                                    className="form-error"
-                                                                                />
-                                                                            )}
-                                                                        </>
-                                                                    ) : (
-                                                                        <>
-                                                                            <Input
-                                                                                {...field}
-                                                                                id={f.name}
-                                                                                type={f.type}
-                                                                                placeholder={f.placeholder}
-                                                                                aria-invalid={fieldState.invalid}
-                                                                                aria-describedby={
-                                                                                    fieldState.invalid ? `${f.name}-error` : undefined
-                                                                                }
-                                                                            />
-                                                                            {fieldState.invalid && (
-                                                                                <FieldError
-                                                                                    id={`${f.name}-error`}
-                                                                                    errors={[fieldState.error]}
-                                                                                    className="form-error"
-                                                                                />
-                                                                            )}
-                                                                        </>
-                                                                    )}
-                                                                </Field>
-                                                            )}/>
+                                                <Controller
+                                                    name={f.name as any}
+                                                    control={form.control}
+                                                    render={({field, fieldState}) => (
+                                                        <CustomField f={f} field={field} fieldState={fieldState}
+                                                                     type="student" selectedTeacher={selectedTeacher}/>
+                                                    )}
+                                                />
                                             </div>
                                         ))}
                                     </FieldSet>
@@ -349,7 +344,11 @@ export default function MultiStepForm({className, onSubmit}: MultiStepFormProps)
                                     </Button>
                                     <Button type="submit" disabled={isSubmitting}>
                                         {step === steps.length - 1 ? (
-                                            isSubmitting ? "Submitting..." : "Submit"
+                                            isSubmitting ? (
+                                                "Submitting..."
+                                            ) : (
+                                                "Submit"
+                                            )
                                         ) : (
                                             <>
                                                 Next <ArrowRight className="ml-2 h-4 w-4"/>
@@ -375,12 +374,9 @@ export default function MultiStepForm({className, onSubmit}: MultiStepFormProps)
                     <p className="text-muted-foreground mb-6">
                         Thank you for completing the form. We&apos;ll be in touch soon.
                     </p>
-                    <Button onClick={() => {
-                        setStep(0);
-                        setFormData({});
-                        setIsComplete(false);
-                        form.reset({});
-                    }}>
+                    <Button
+                        onClick={resetAll}
+                    >
                         Start Over
                     </Button>
                 </motion.div>

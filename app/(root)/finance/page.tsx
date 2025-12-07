@@ -1,6 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,9 +20,30 @@ import { Badge } from "@/components/ui/badge";
 import { DollarSign, Download, Plus } from "lucide-react";
 
 const fees = [
-  { id: 1, student: "John Doe", amount: 500, dueDate: "2024-02-15", status: "Paid", paymentDate: "2024-02-10" },
-  { id: 2, student: "Jane Smith", amount: 500, dueDate: "2024-02-15", status: "Pending", paymentDate: "-" },
-  { id: 3, student: "Bob Johnson", amount: 500, dueDate: "2024-02-15", status: "Overdue", paymentDate: "-" },
+  {
+    id: 1,
+    student: "John Doe",
+    amount: 500,
+    dueDate: "2024-02-15",
+    status: "Paid",
+    paymentDate: "2024-02-10",
+  },
+  {
+    id: 2,
+    student: "Jane Smith",
+    amount: 500,
+    dueDate: "2024-02-15",
+    status: "Pending",
+    paymentDate: "-",
+  },
+  {
+    id: 3,
+    student: "Bob Johnson",
+    amount: 500,
+    dueDate: "2024-02-15",
+    status: "Overdue",
+    paymentDate: "-",
+  },
 ];
 
 export default function FinancePage() {
@@ -25,7 +52,9 @@ export default function FinancePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Finance & Fees</h1>
-          <p className="text-muted-foreground">Manage fees, payments, and financial records</p>
+          <p className="text-muted-foreground">
+            Manage fees, payments, and financial records
+          </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
@@ -47,17 +76,23 @@ export default function FinancePage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">$45,678</div>
-            <p className="text-xs text-muted-foreground">+18% from last month</p>
+            <p className="text-xs text-muted-foreground">
+              +18% from last month
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Payments</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Pending Payments
+            </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">$5,000</div>
-            <p className="text-xs text-muted-foreground">12 pending transactions</p>
+            <p className="text-xs text-muted-foreground">
+              12 pending transactions
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -117,4 +152,3 @@ export default function FinancePage() {
     </div>
   );
 }
-

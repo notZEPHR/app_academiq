@@ -1,98 +1,97 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import Image from "next/image";
-import Link from "next/link";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import { useTheme } from "next-themes";
-import { TwoFactorSchema } from "@/lib/utils";
+import {useState, useTransition} from "react";
+import {useRouter} from "next/navigation";
+import {Input} from "@/components/ui/input";
+import {Button} from "@/components/ui/button";
+import {toast} from "sonner";
+import {cn} from "@/lib/utils";
+import {Field, FieldDescription, FieldGroup, FieldLabel,} from "@/components/ui/field";
+import {InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot,} from "@/components/ui/input-otp";
+import CustomLoader from "@/components/custom-loader";
 
-type FormValues = z.infer<typeof TwoFactorSchema>;
-
-export default function TwoFactorInput() {
-    const router = useRouter();
-    const { theme } = useTheme();
-    const [loading, setLoading] = useState(false);
-    const {
-        register,
-        handleSubmit,
-        formState: { errors },
-    } = useForm<FormValues>({
-        resolver: zodResolver(TwoFactorSchema),
-    });
-
-    const onSubmit = async (values: FormValues) => {
-        setLoading(true);
-        try {
-            const res = await fetch("/api/auth/verify-2fa", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(values),
-            });
-            if (!res.ok) throw new Error("Invalid code");
-            toast.success("Verification successful");
-            router.push("/");
-        } catch (e: any) {
-            toast.error(e.message ?? "Invalid verification code");
-        } finally {
-            setLoading(false);
-        }
-    };
+export default function TwoFactorInput({
+                                           className,
+                                           ...props
+                                       }: React.ComponentProps<"div">) {
+    const [otp, setOtp] = useState("");
+    const [isPending, startTransition] = useTransition();
+    const {push} = useRouter();
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-background p-4">
-            <Card className="w-full max-w-md">
-                <CardHeader className="space-y-1 text-center">
-                    <div className="mx-auto mb-4">
-                        <Image
-                            src={theme === "dark" ? "/logo-dark.svg" : "/logo-light.svg"}
-                            alt="Academiq"
-                            width={120}
-                            height={40}
-                            priority
-                        />
+        <div className={cn("flex flex-col gap-6", className)} {...props}>
+            <form
+                action={async (formData: FormData) => {
+                    startTransition(async () => {
+                        try {
+                            // await verifyOTP(formData, email);
+                            toast.success("Email Verified");
+                            setTimeout(() => {
+                                push("/");
+                            }, 500);
+                        } catch (error: any) {
+                            if (error.message === "Invalid OTP") {
+                                toast.error(error.message);
+                            } else {
+                                toast.error("Verification Failed");
+                            }
+                        }
+                    });
+                }}
+            >
+                <FieldGroup>
+                    <div className="flex flex-col items-center gap-1 text-center">
+                        <h1 className="text-2xl font-bold">Enter authentication code</h1>
+                        <p className="text-muted-foreground text-sm text-balance">
+                            Open the authentication app on your phone.
+                        </p>
                     </div>
-                    <CardTitle className="text-2xl font-bold">Two-Factor Authentication</CardTitle>
-                    <CardDescription>
-                        Enter the 6-digit code from your authenticator app
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="code">Verification Code</Label>
-                            <Input
-                                id="code"
-                                type="text"
-                                placeholder="000000"
-                                maxLength={6}
-                                className="text-center text-2xl tracking-widest"
-                                {...register("code")}
-                            />
-                            {errors.code && (
-                                <p className="text-xs text-destructive">{errors.code.message}</p>
-                            )}
-                        </div>
-                        <Button className="w-full" disabled={loading}>
-                            {loading ? "Verifying…" : "Verify"}
-                        </Button>
-                        <div className="text-center text-sm">
-                            <Link href="/sign-in" className="text-primary hover:underline">
-                                Back to login
-                            </Link>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
+                    <Field>
+                        <FieldLabel htmlFor="otp" className="sr-only">
+                            Verification code
+                        </FieldLabel>
+                        <InputOTP
+                            maxLength={6}
+                            id="otp"
+                            value={otp}
+                            onChange={setOtp}
+                            required
+                        >
+                            <InputOTPGroup
+                                className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
+                                <InputOTPSlot index={0} className="otp-input"/>
+                                <InputOTPSlot index={1} className="otp-input"/>
+                            </InputOTPGroup>
+                            <InputOTPSeparator/>
+                            <InputOTPGroup
+                                className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
+                                <InputOTPSlot index={2} className="otp-input"/>
+                                <InputOTPSlot index={3} className="otp-input"/>
+                            </InputOTPGroup>
+                            <InputOTPSeparator/>
+                            <InputOTPGroup
+                                className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
+                                <InputOTPSlot index={4} className="otp-input"/>
+                                <InputOTPSlot index={5} className="otp-input"/>
+                            </InputOTPGroup>
+                        </InputOTP>
+                        <Input type="hidden" name="otp" value={otp}/>
+                        <FieldDescription className="text-center">
+                            Enter the 6-digit code on the app.
+                        </FieldDescription>
+                    </Field>
+                    <Button type="submit" disabled={isPending} aria-busy={isPending}>
+                        {isPending ? (
+                            <>
+                                <CustomLoader/>
+                                <p>Verifying...</p>
+                            </>
+                        ) : (
+                            "Verify"
+                        )}
+                    </Button>
+                </FieldGroup>
+            </form>
         </div>
     );
 }
-

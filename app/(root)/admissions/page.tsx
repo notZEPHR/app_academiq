@@ -1,6 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,9 +20,30 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Eye, CheckCircle2, XCircle } from "lucide-react";
 
 const applications = [
-  { id: 1, name: "Alice Johnson", email: "alice@example.com", class: "10A", status: "Pending", date: "2024-02-10" },
-  { id: 2, name: "Charlie Brown", email: "charlie@example.com", class: "9B", status: "Approved", date: "2024-02-08" },
-  { id: 3, name: "Diana Prince", email: "diana@example.com", class: "11A", status: "Rejected", date: "2024-02-05" },
+  {
+    id: 1,
+    name: "Alice Johnson",
+    email: "alice@example.com",
+    class: "10A",
+    status: "Pending",
+    date: "2024-02-10",
+  },
+  {
+    id: 2,
+    name: "Charlie Brown",
+    email: "charlie@example.com",
+    class: "9B",
+    status: "Approved",
+    date: "2024-02-08",
+  },
+  {
+    id: 3,
+    name: "Diana Prince",
+    email: "diana@example.com",
+    class: "11A",
+    status: "Rejected",
+    date: "2024-02-05",
+  },
 ];
 
 export default function AdmissionsPage() {
@@ -25,7 +52,9 @@ export default function AdmissionsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Admissions</h1>
-          <p className="text-muted-foreground">Manage student admission applications</p>
+          <p className="text-muted-foreground">
+            Manage student admission applications
+          </p>
         </div>
         <Button>
           <Plus className="mr-2 h-4 w-4" />
@@ -36,7 +65,9 @@ export default function AdmissionsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Admission Applications</CardTitle>
-          <CardDescription>Review and process admission applications</CardDescription>
+          <CardDescription>
+            Review and process admission applications
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -96,4 +127,3 @@ export default function AdmissionsPage() {
     </div>
   );
 }
-

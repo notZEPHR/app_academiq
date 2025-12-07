@@ -1,11 +1,18 @@
-import React from 'react'
-// import {OTPForm} from "./_components/OTPForm";
+import React from "react";
+import { OTPForm } from "./_components/OTPForm";
 
-const OTPPage = () => {
-    return (
-        <section>
-            {/*<OTPForm />*/}
-        </section>
-    )
-}
-export default OTPPage
+const OTPPage = async (props: PageProps<"/otp">) => {
+  const one = await props.searchParams;
+  const email = one.email as string;
+
+  return (
+    <main className="auth-form">
+      <div className="otp-container flex items-center justify-center p-6">
+        <div className="w-full max-w-xs">
+          <OTPForm email={email} />
+        </div>
+      </div>
+    </main>
+  );
+};
+export default OTPPage;
