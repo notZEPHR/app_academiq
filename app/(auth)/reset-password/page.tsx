@@ -1,5 +1,5 @@
 import React from "react";
-import ResetPasswordForm from "./_components/ResetPasswordForm";
+import ResetPasswordForm from "./_components/reset-password-form";
 
 const ResetPassword = () => {
     return (

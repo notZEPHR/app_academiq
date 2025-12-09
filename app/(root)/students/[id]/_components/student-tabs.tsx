@@ -16,7 +16,6 @@ import {
     Clock,
     GraduationCap,
     UserCircle2,
-    Users,
     XCircle,
 } from "lucide-react";
 import type {
@@ -45,7 +44,6 @@ export function StudentTabs(props: StudentTabsProps) {
     const {
         student,
         subjects,
-        classes,
         grades,
         attendance,
         guardians,
@@ -62,7 +60,6 @@ export function StudentTabs(props: StudentTabsProps) {
                     <TabsTrigger value="subjects" className="gap-2 cursor-pointer">
                         <BookOpen className="h-4 w-4"/> Subjects
                     </TabsTrigger>
-                    {/*<TabsTrigger value="classes" className="gap-2 cursor-pointer"><Users className="h-4 w-4"/> Classes</TabsTrigger>*/}
                     <TabsTrigger value="performance" className="gap-2 cursor-pointer">
                         <ClipboardList className="h-4 w-4"/> Performance
                     </TabsTrigger>
@@ -84,11 +81,6 @@ export function StudentTabs(props: StudentTabsProps) {
             <TabsContent value="subjects" className="mt-6">
                 <SubjectsTab subjects={subjects}/>
             </TabsContent>
-
-            {/*<TabsContent value="classes" className="mt-6">*/}
-            {/*  <ClassesTab classes={classes} />*/}
-            {/*</TabsContent>*/}
-
             <TabsContent value="performance" className="mt-6">
                 <PerformanceTab attendance={attendance} grades={grades}/>
             </TabsContent>
@@ -286,60 +278,6 @@ function SubjectsTab({subjects}: { subjects: Subject[] }) {
                                     <TableCell>{s.name}</TableCell>
                                     <TableCell>{s.teacher}</TableCell>
                                     {/*<TableCell>{s.classroom}</TableCell>*/}
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
-function ClassesTab({classes}: { classes: ClassItem[] }) {
-    return (
-        <Card>
-            <CardHeader className="flex-row items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5"/> Classes
-                </CardTitle>
-                <Button size="sm" variant="outline">
-                    Assign Class
-                </Button>
-            </CardHeader>
-            <CardContent>
-                <div className="rounded-md border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Class</TableHead>
-                                <TableHead>Teacher</TableHead>
-                                <TableHead>Schedule</TableHead>
-                                <TableHead>Room</TableHead>
-                                <TableHead>Term</TableHead>
-                                <TableHead>Status</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {classes.map((c) => (
-                                <TableRow key={c.id}>
-                                    <TableCell className="font-medium">{c.name}</TableCell>
-                                    <TableCell>{c.teacher}</TableCell>
-                                    <TableCell>{c.schedule}</TableCell>
-                                    <TableCell>{c.room}</TableCell>
-                                    <TableCell>{c.term}</TableCell>
-                                    <TableCell>
-                                        <Badge
-                                            variant="outline"
-                                            className={cn(
-                                                c.current
-                                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                                    : "bg-gray-500/10 text-muted-foreground"
-                                            )}
-                                        >
-                                            {c.current ? "Current" : "Past"}
-                                        </Badge>
-                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

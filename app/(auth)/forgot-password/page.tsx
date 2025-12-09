@@ -1,4 +1,4 @@
-import ForgotPasswordForm from "./_components/ForgetPasswordForm";
+import ForgotPasswordForm from "./_components/forget-password-form";
 
 const ForgotPassword = () => {
     return (

@@ -27,7 +27,6 @@ export function StudentHeader() {
     const status = statusConfig[student!.status];
     const openDialog = useStudentStore((state) => state.openDialog)
     const role = useAuthStore((state) => state.user?.role)
-    console.log("The role is: ", role ?? "no role")
 
     return (
         <Card className="overflow-hidden">

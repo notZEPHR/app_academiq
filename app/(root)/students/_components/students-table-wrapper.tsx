@@ -3,7 +3,7 @@
 import React from 'react'
 import dynamic from "next/dynamic";
 
-const StudentsTable = dynamic(() => import("./StudentsTable"), {ssr: false})
+const StudentsTable = dynamic(() => import("./students-table"), {ssr: false})
 
 const StudentsTableWrapper = () => {
     return (

@@ -152,9 +152,13 @@
 
 /* Ensure invalid state label color persists when floating */
 .input-group[data-invalid="true"]:focus-within .form-label,
-.input-group[data-invalid="true"]:has(.form-input:not(:placeholder-shown)),
-.form-label {
+.input-group[data-invalid="true"]:has(.form-input:not(:placeholder-shown)) .form-label {
     color: #e53935;
+}
+
+/* Validation states: show red border only after user has typed (not on initial load) */
+.input-group Input:not(:placeholder-shown):invalid {
+    border: 2px solid #e53935; /* red for invalid */
 }
 
 @utility form-input {
@@ -174,10 +178,9 @@
 
 @utility form-label {
     position: absolute;
+    color: #999;
     top: 23%;
     left: 15px;
-    /*transform: translateY(-50%);*/
-    color: #999;
     font-size: 14px;
     padding: 0;
     transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -192,6 +195,13 @@
     z-index: 1;
     user-select: none;
 }
+
+/* When the floating label acts as a placeholder (before focus/hover and with empty input),
+   make it black in light theme for better visibility. */
+/*:root:not(.dark) .input-group:has(.form-input:placeholder-shown):not(:focus-within) .form-label {*/
+/*    color: #000;*/
+/*}*/
+
 
 @utility toggle-container {
     position: absolute;
@@ -482,21 +492,16 @@
     z-index: 2;
 }
 
-/* Validation states: show red border only after user has typed (not on initial load) */
-.input-group Input:not(:placeholder-shown):invalid {
-    border: 2px solid #e53935; /* red for invalid */
-}
 
 /* Override focus style when the value is invalid and user has typed */
-.input-group Input:focus:not(:placeholder-shown):invalid {
-    border: 2px solid #e53935;
-}
+/*.input-group Input:focus:not(:placeholder-shown):invalid {*/
+/*    border: 2px solid #e53935;*/
+/*}*/
 
 /* Optional: tint the label red when the field is invalid (after typing) */
-.input-group[data-invalid="true"]:has(Input:not(:placeholder-shown)),
-.form-label {
-    color: #e53935;
-}
+/*.input-group[data-invalid="true"]:has(Input:not(:placeholder-shown)) .form-label {*/
+/*    color: #e53935;*/
+/*}*/
 
 /* Dark mode adjustments (colors and gradient only, no size changes) */
 .dark .auth-form {
@@ -791,9 +796,27 @@
     }
 }
 
+@media (width: 375px) {
+    .resume-btn {
+        width: 140px;
+        font-size: 12px;
+    }
+}
+
 @media (max-width: 360px) {
     .otp-input {
         width: 30px;
         height: 30px;
+    }
+
+    .resume-btn {
+        width: 125px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 375px) {
+    .pdf-total-pages {
+        display: none;
     }
 }

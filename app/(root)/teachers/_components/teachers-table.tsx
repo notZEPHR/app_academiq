@@ -32,7 +32,7 @@ import {cn} from "@/lib/utils";
 import {Status, Teacher} from "@/types/utils";
 import {statusConfig} from "@/constants/utils";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
-import AddTeacherForm from "@/app/(root)/teachers/_components/AddTeacherForm";
+import AddTeacherForm from "@/app/(root)/teachers/_components/add-teacher-form";
 import Link from "next/link";
 
 type TeachersTable = Omit<
@@ -279,7 +279,7 @@ export default function TeachersTable() {
                             Add Teacher
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="rounded-lg p-4">
+                    <DialogContent className="max-w-3xl rounded-lg p-4">
                         <DialogHeader>
                             <DialogTitle></DialogTitle>
                             <DialogDescription></DialogDescription>

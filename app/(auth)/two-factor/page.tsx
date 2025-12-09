@@ -1,5 +1,5 @@
 import React from 'react'
-import TwoFactorInput from "@/app/(auth)/two-factor/_components/TwoFactorInput";
+import TwoFactorInput from "@/app/(auth)/two-factor/_components/two-factor-input";
 
 const TwoFactorAuth = () => {
     return (

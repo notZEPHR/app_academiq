@@ -1,6 +1,11 @@
 import React from "react";
+import DepartmentsTableWrapper from "./_components/departments-table-wrapper";
 
-const Page = () => {
-  return <div>Page</div>;
+const DepartmentsPage = () => {
+    return (
+        <main>
+            <DepartmentsTableWrapper/>
+        </main>
+    );
 };
-export default Page;
+export default DepartmentsPage;

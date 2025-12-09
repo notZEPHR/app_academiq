@@ -1,47 +1,34 @@
-"use client";
-
-import {Button} from "@/components/ui/button";
-import {Plus} from "lucide-react";
 import ClassCards from "@/app/(root)/classes/_components/class-cards";
+import AddClassWrapper from "./_components/add-class-wrapper";
 
 const classes = [
     {
-        id: 1,
+        id: "1",
         name: "10A",
         students: 32,
         teacher: "Dr. Sarah Williams",
-        subject: "Mathematics",
+        department: "General",
     },
     {
-        id: 2,
+        id: "2",
         name: "10B",
         students: 28,
         teacher: "Mr. Michael Brown",
-        subject: "Science",
+        department: "Science",
     },
     {
-        id: 3,
+        id: "3",
         name: "9A",
         students: 30,
         teacher: "Ms. Emily Davis",
-        subject: "English",
+        department: "Arts",
     },
 ];
 
 export default function ClassesPage() {
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Classes</h1>
-                    <p className="text-muted-foreground">Manage all classes and grades</p>
-                </div>
-                <Button>
-                    <Plus className="mr-2 h-4 w-4"/>
-                    Add Class
-                </Button>
-            </div>
-
+            <AddClassWrapper/>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {classes.map((classItem) => (
                     <ClassCards key={classItem.id} classItem={classItem}/>

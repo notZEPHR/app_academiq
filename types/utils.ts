@@ -6,7 +6,11 @@ type TeacherStatus = keyof typeof statusConfig
 
 export type Status = "active" | "suspended" | "expelled";
 
-export type ActionType = "accept" | "reject" | "view" | "delete";
+export type AttendanceStatus = "present" | "absent";
+
+export type ApplicationStatus = "accepted" | "rejected" | "pending";
+
+export type ApplicationActionType = "accept" | "reject" | "view";
 
 export interface Fields {
     name: string;
@@ -67,4 +71,38 @@ export interface Guardian {
     nida: string;
     address: string;
     relationship: string;
+}
+
+export interface Class {
+    id: string,
+    name: string,
+    students: number,
+    teacher: string,
+    department: string,
+}
+
+export interface Application {
+    id: string;
+    name: string;
+    class: string;
+    applicationDate: string;
+    assignee: string;
+    status: ApplicationStatus;
+}
+
+export interface Department {
+    id: string,
+    name: string,
+    head: string,
+    classes: string[],
+    teachers: string[],
+    subjects: string[],
+}
+
+export interface Attendance {
+    id: string;
+    studentName: string;
+    date: string;
+    class: string;
+    status: AttendanceStatus;
 }

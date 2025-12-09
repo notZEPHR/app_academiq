@@ -11,15 +11,18 @@ import {Progress} from "@/components/ui/progress";
 import {ArrowLeft, ArrowRight, CheckCircle2} from "lucide-react";
 import {FieldGroup, FieldSet,} from "@/components/ui/field";
 import CustomField from "@/components/custom-field";
-import {useDepartmentStore} from "@/lib/store/department-store";
-import {teacherAddressSchema, teacherPersonalInfoSchema, teacherSchoolInfoSchema} from "@/lib/formSchemas";
+import {useClassStore} from "@/lib/store/class-store";
+import {addressSchema, guardian1Schema, guardian2Schema, personalInfoSchema, schoolInfoSchema} from "@/lib/formSchemas";
+import CustomLoader from "@/components/custom-loader";
+import {classTeacher} from "@/constants/utils";
 
-
-// Combine all schemas for the final form data
+// Combine all schemas in each step for the final form data
 const formSchema = z.object({
-    ...teacherPersonalInfoSchema.shape,
-    ...teacherAddressSchema.shape,
-    ...teacherSchoolInfoSchema.shape,
+    ...personalInfoSchema.shape,
+    ...addressSchema.shape,
+    ...guardian1Schema.shape,
+    ...guardian2Schema.shape,
+    ...schoolInfoSchema.shape,
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -29,13 +32,24 @@ interface MultiStepFormProps {
     onSubmit?: (data: FormData) => void;
 }
 
+const guardianFields = (prefix: string) => {
+    return [
+        {name: `${prefix}name`, label: "Name", type: "text", placeholder: "John Doe"},
+        {name: `${prefix}email`, label: "Email", type: "email", placeholder: "johndoe@gmail.com"},
+        {name: `${prefix}phone`, label: "Phone", type: "text", placeholder: "0712345678"},
+        {name: `${prefix}nida`, label: "NIDA", type: "text", placeholder: "XXXXXXXX-XXXX-XXXXX-XXX"},
+        {name: `${prefix}relationship`, label: "Relationship", type: "text", placeholder: "Select guardian"},
+        {name: `${prefix}address`, label: "Address", type: "text", placeholder: "123 Main St"},
+    ]
+}
+
 // Define the steps
 const steps = [
     {
         id: "personal",
         title: "Personal",
         description: "Student's personal information.",
-        schema: teacherPersonalInfoSchema,
+        schema: personalInfoSchema,
         fields: [
             {
                 name: "name",
@@ -48,12 +62,6 @@ const steps = [
                 label: "Gender",
                 type: "text",
                 placeholder: "Select gender",
-            },
-            {
-                name: "nida",
-                label: "Nida",
-                type: "text",
-                placeholder: "xxxxxxxx-xxxx-xxxxx-xxx",
             },
             {
                 name: "dateOfBirth",
@@ -72,8 +80,8 @@ const steps = [
     {
         id: "address",
         title: "Address",
-        description: "Where do you live?",
-        schema: teacherAddressSchema,
+        description: "Where does the student live?",
+        schema: addressSchema,
         fields: [
             {
                 name: "address",
@@ -91,35 +99,44 @@ const steps = [
         ],
     },
     {
+        id: "guardian1",
+        title: "Guardian 1",
+        description: "Primary Guardian",
+        schema: guardian1Schema,
+        fields: guardianFields("guardian1"),
+    },
+    {
+        id: "guardian2",
+        title: "Guardian 2",
+        description: "Secondary Guardian",
+        schema: guardian2Schema,
+        fields: guardianFields("guardian2"),
+    },
+    {
         id: "school",
         title: "School",
-        description: "Enter your school information.",
-        schema: teacherSchoolInfoSchema,
+        description: "Enter additional school information.",
+        schema: schoolInfoSchema,
         fields: [
             {
-                name: "hireDate",
-                label: "Hire Date",
+                name: "admissionNumber",
+                label: "Admission Number",
+                type: "text",
+                placeholder: "ADM-2025-001",
+            },
+            {
+                name: "enrollmentDate",
+                label: "Enrollment Date",
                 type: "date",
                 placeholder: "mm/dd/yyyy",
             },
             {
-                name: "department",
-                label: "Department",
-                type: "text",
-                placeholder: "Select department",
-            },
-            {
-                name: "headOf",
-                label: "Head Of",
+                name: "class",
+                label: "Class",
                 type: "text",
                 placeholder: "Select class",
             },
-            {
-                name: "subject",
-                label: "Subject",
-                type: "text",
-                placeholder: "Select subject",
-            },
+            {name: "classTeacher", label: "Class Teacher", type: "text"},
         ],
     },
 ];
@@ -131,7 +148,7 @@ const variants = {
     exit: {opacity: 0, x: -50},
 };
 
-export default function AddTeacherForm({
+export default function AddStudentForm({
                                            className,
                                            onSubmit,
                                        }: MultiStepFormProps) {
@@ -140,20 +157,13 @@ export default function AddTeacherForm({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
-    // Access department and setDepartment from store
-    const selectedDepartment = useDepartmentStore((state) => state.department)
-    const setDepartment = useDepartmentStore((state) => state.setDepartment)
 
-    // Choose department
-    const departmentSubjects = [
-        {department: "science", subjects: ["Physics", "Chemistry", "Biology"]},
-        {department: "business", subjects: ["Accounting", "Economics", "Finance"]},
-        {department: "arts", subjects: ["Literature", "Kiswahili", "History"]},
-        {department: "general", subjects: ["Geography", "Mathematics", "Civics"]},
-    ];
+    // Access class and setClass from store
+    const selectedClass = useClassStore((state) => state.class);
+    const setClass = useClassStore((state) => state.setClass);
 
-    const subjectSelection =
-        departmentSubjects.find((d) => d.department === selectedDepartment)?.subjects ?? [];
+    const selectedTeacher =
+        classTeacher.find((t) => t.class === selectedClass)?.teacher ?? "";
 
     // Get the current step schema
     const currentStepSchema = steps[step].schema;
@@ -161,15 +171,25 @@ export default function AddTeacherForm({
     const defaultValues = {
         name: "",
         gender: "",
-        nida: "",
         dateOfBirth: "",
         address: "",
         city: "",
         zipCode: "",
-        hireDate: "",
-        department: "",
-        headOf: "",
-        subject: "",
+        guardian1name: "",
+        guardian1email: "",
+        guardian1phone: "",
+        guardian1nida: "",
+        guardian1relationship: "",
+        guardian1address: "",
+        guardian2name: "",
+        guardian2email: "",
+        guardian2phone: "",
+        guardian2nida: "",
+        guardian2relationship: "",
+        guardian2address: "",
+        admissionNumber: "",
+        enrollmentDate: "",
+        class: "",
     };
 
     // Setup form with the current step schema
@@ -177,6 +197,14 @@ export default function AddTeacherForm({
         resolver: zodResolver(currentStepSchema),
         defaultValues,
     });
+
+    // Keep classTeacher in sync with selected class
+    React.useEffect(() => {
+        form.setValue("classTeacher", selectedTeacher ?? "", {
+            shouldValidate: false,
+            shouldDirty: true
+        })
+    }, [selectedTeacher]);
 
     // Calculate progress percentage
     const progress = ((step + 1) / steps.length) * 100;
@@ -216,8 +244,8 @@ export default function AddTeacherForm({
         setStep(0);
         setFormData({});
         setIsComplete(false);
-        setDepartment("");
         form.reset({});
+        setClass("")
     }
 
     return (
@@ -280,7 +308,7 @@ export default function AddTeacherForm({
                                 className="space-y-4"
                             >
                                 <FieldGroup>
-                                    <FieldSet>
+                                    <FieldSet className="grid gap-4 sm:grid-cols-2">
                                         {steps[step].fields.map((f) => (
                                             <div key={f.name} className="space-y-2">
                                                 <Controller
@@ -288,8 +316,7 @@ export default function AddTeacherForm({
                                                     control={form.control}
                                                     render={({field, fieldState}) => (
                                                         <CustomField f={f} field={field} fieldState={fieldState}
-                                                                     type="teacher"
-                                                                     subjectSelection={subjectSelection}/>
+                                                                     type="student" selectedTeacher={selectedTeacher}/>
                                                     )}
                                                 />
                                             </div>
@@ -310,7 +337,9 @@ export default function AddTeacherForm({
                                     <Button type="submit" disabled={isSubmitting}>
                                         {step === steps.length - 1 ? (
                                             isSubmitting ? (
-                                                "Submitting..."
+                                                <>
+                                                    <CustomLoader/>&nbsp;Submitting...
+                                                </>
                                             ) : (
                                                 "Submit"
                                             )

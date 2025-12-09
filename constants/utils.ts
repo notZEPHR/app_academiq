@@ -1,4 +1,4 @@
-import {Status} from "@/types/utils";
+import {ApplicationStatus, AttendanceStatus, Status} from "@/types/utils";
 import {BookOpen, DollarSign, GraduationCap, Users} from "lucide-react";
 
 export const socialIcons = [
@@ -21,13 +21,45 @@ export const statusConfig: Record<
         className:
             "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
-    // processing: {
-    //     label: "Processing",
-    //     className:
-    //         "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
-    // },
     expelled: {
         label: "Expelled",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+};
+
+export const applicationStatusConfig: Record<
+    ApplicationStatus,
+    { label: string; className: string }
+> = {
+    accepted: {
+        label: "Accepted",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    pending: {
+        label: "Pending",
+        className:
+            "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+    },
+    rejected: {
+        label: "Rejected",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+};
+
+export const attendanceStatusConfig: Record<
+    AttendanceStatus,
+    { label: string; className: string }
+> = {
+    present: {
+        label: "Present",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    absent: {
+        label: "Absent",
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },
@@ -42,7 +74,7 @@ export const stats = [
         icon: DollarSign,
         change: "+18%",
     },
-    {title: "Active Courses", value: "156", icon: BookOpen, change: "+8%"},
+    {title: "Active Classes", value: "5", icon: BookOpen, change: "+8%"},
 ];
 
 export const chartData = [
@@ -84,5 +116,23 @@ export const quickActions = [
     {title: "Add New Student", link: "/students"},
     {title: "Create Announcement", link: "/announcements"},
     {title: "Schedule Exam", link: "/exams"},
-    {title: "Generate Report", link: "/reports"},
+    // {title: "Generate Report", link: "/reports"},
 ]
+
+export const departments = ["science", "business", "arts", "general"];
+
+export const departmentSubjects = [
+    {department: "science", subjects: ["Physics", "Chemistry", "Biology"]},
+    {department: "business", subjects: ["Accounting", "Economics", "Finance"]},
+    {department: "arts", subjects: ["Literature", "Kiswahili", "History"]},
+    {department: "general", subjects: ["Geography", "Mathematics", "Civics"]},
+];
+
+export const classTeacher = [
+    {class: "7A", teacher: "Mrs.Sarah Johnson"},
+    {class: "6C", teacher: "Mr.Benedict Sanga"},
+    {class: "5B", teacher: "Mr.Aloyce Luchiga"},
+    {class: "7C", teacher: "Mrs.Jane Doe"},
+    {class: "5A", teacher: "Mr.Kajuna Mbosso"},
+    {class: "7D", teacher: "Mrs.Catherine Mbugani"},
+];

@@ -1,5 +1,5 @@
 import React from 'react'
-import Children from "./_components/Children";
+import Children from "./_components/children";
 
 const ChildrenPage = () => {
     // Fetch the child ID from the database using the parent ID

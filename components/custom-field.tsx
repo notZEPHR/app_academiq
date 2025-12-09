@@ -5,6 +5,7 @@ import {Input} from "@/components/ui/input";
 import {ControllerFieldState, ControllerRenderProps} from "react-hook-form";
 import {useClassStore} from "@/lib/store/class-store";
 import {useDepartmentStore} from "@/lib/store/department-store";
+import {departments} from "@/constants/utils";
 
 interface CustomFieldProps {
     f: {
@@ -76,11 +77,10 @@ const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelect
                                         </>
                                     )}
                                     {f.name === "department" && (
-                                        <>
-                                            <SelectItem value="science">Science</SelectItem>
-                                            <SelectItem value="business">Business</SelectItem>
-                                            <SelectItem value="arts">Arts</SelectItem>
-                                        </>
+                                        departments.map((d, index) => (
+                                            <SelectItem key={index}
+                                                        value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</SelectItem>
+                                        ))
                                     )}
                                     {f.name === "subject" && (
                                         subjectSelection?.map((subject, index) => (

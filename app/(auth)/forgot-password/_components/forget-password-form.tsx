@@ -8,19 +8,19 @@ import Link from "next/link";
 import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
 import {toast} from "sonner";
-import {resetPasswordSchema} from "@/lib/formSchemas";
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel,} from "@/components/ui/field";
 import CustomLoader from "@/components/custom-loader";
+import {forgotPasswordSchema} from "@/lib/formSchemas";
 
-type FormValues = z.infer<typeof resetPasswordSchema>;
+type FormValues = z.infer<typeof forgotPasswordSchema>;
 
-export default function ResetPasswordForm() {
+export default function ForgotPasswordForm() {
     const [loading, setLoading] = useState(false);
+    const [sent, setSent] = useState(false);
     const form = useForm<FormValues>({
-        resolver: zodResolver(resetPasswordSchema),
+        resolver: zodResolver(forgotPasswordSchema),
         defaultValues: {
-            password: "",
-            confirmPassword: "",
+            email: "",
         }
     });
 
@@ -34,71 +34,61 @@ export default function ResetPasswordForm() {
             //     body: JSON.stringify(values),
             // });
             // if (!res.ok) throw new Error("Failed to send reset email");
-            toast.success("Password changed successfully.");
-            form.reset();
+            toast.success("Reset link sent to your email");
+            setSent(true);
         } catch (e: any) {
-            toast.error(e.message ?? "Failed to change password. Please try again.");
+            toast.error(e.message ?? "Failed to send reset email");
         } finally {
             setLoading(false);
         }
     };
+
+    if (sent) {
+        return (
+            <div className="flex flex-col gap-6">
+                <div className="flex flex-col items-center gap-1 text-center">
+                    <h1 className="text-2xl font-bold">Check your email</h1>
+                    <p className="text-muted-foreground text-sm text-balance">
+                        We have sent a password reset link to your email address.
+                    </p>
+                </div>
+                <Button asChild className="w-full">
+                    <Link href="/sign-in">Back to login</Link>
+                </Button>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-6">
             <form onSubmit={form.handleSubmit(onSubmit)}>
                 <FieldGroup>
                     <div className="flex flex-col items-center gap-1 text-center">
-                        <h1 className="text-3xl font-bold">Reset password</h1>
+                        <h1 className="text-3xl font-bold">Forgot password</h1>
                         <p className="text-muted-foreground text-sm text-balance">
-                            Change your password.
+                            Enter your email to receive a reset link.
                         </p>
                     </div>
                     <Controller
-                        name="password"
+                        name="email"
                         control={form.control}
                         render={({field, fieldState}) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor="password">New Password</FieldLabel>
+                            <Field data-invalid={fieldState.invalid} className="input-group w-full">
+                                <FieldLabel htmlFor="email"
+                                            className="form-label max-w-[43px] font-normal">Email</FieldLabel>
                                 <Input
                                     {...field}
-                                    id="password"
-                                    type="password"
-                                    placeholder="Enter your new password"
+                                    id="email"
+                                    type="email"
+                                    placeholder=""
                                     aria-invalid={fieldState.invalid}
                                     aria-describedby={
-                                        fieldState.invalid ? "password-change-error" : undefined
+                                        fieldState.invalid ? "email-forget-password-error" : undefined
                                     }
                                 />
                                 {fieldState.invalid && (
                                     <FieldError
-                                        id="password-change-error"
-                                        errors={[fieldState.error]}
-                                        className="form-error"
-                                    />
-                                )}
-                                {/* <div className="error-container"></div> */}
-                            </Field>
-                        )}
-                    />
-                    <Controller
-                        name="confirmPassword"
-                        control={form.control}
-                        render={({field, fieldState}) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
-                                <Input
-                                    {...field}
-                                    id="confirmPassword"
-                                    type="password"
-                                    placeholder="Confirm your password"
-                                    aria-invalid={fieldState.invalid}
-                                    aria-describedby={
-                                        fieldState.invalid ? "password-confirm-error" : undefined
-                                    }
-                                />
-                                {fieldState.invalid && (
-                                    <FieldError
-                                        id="password-confirm-error"
+                                        id="email-sign-in-error"
                                         errors={[fieldState.error]}
                                         className="form-error"
                                     />
@@ -117,10 +107,10 @@ export default function ResetPasswordForm() {
                             {loading ? (
                                 <>
                                     <CustomLoader/>
-                                    <p>Updating...</p>
+                                    <p>Sending...</p>
                                 </>
                             ) : (
-                                "Change password"
+                                "Send reset link"
                             )}
                         </Button>
                     </Field>

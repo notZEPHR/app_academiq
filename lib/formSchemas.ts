@@ -40,9 +40,9 @@ export const AddUserSchema = z.object({
 // Form schema for each step in student registration
 export const personalInfoSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
-    gender: z.string("Please choose a gender"),
-    dateOfBirth: z.string("Please choose a date of birth"),
-    image: z.file("Please upload a photo"),
+    gender: z.string().min(1, "Please choose a gender"),
+    dateOfBirth: z.string().min(1, "Please choose a date of birth"),
+    image: z.instanceof(File, {message: "Please upload a photo"}),
 });
 
 export const addressSchema = z.object({
@@ -58,8 +58,8 @@ export const guardian1Schema = z.object({
         .min(10, "Phone Number must have 10 digits")
         .max(10, "Phone Number must have 10 digits"),
     guardian1email: z.email("Please enter a valid email address"),
-    guardian1nida: z.string("Please enter a valid email address"),
-    guardian1relationship: z.string("Please choose a relationship"),
+    guardian1nida: z.string().min(1, "Please provide a National ID (NIDA)"),
+    guardian1relationship: z.string().min(1, "Please choose a relationship"),
     guardian1address: z.string().min(5, "Address must be at least 5 characters"),
 });
 
@@ -70,15 +70,15 @@ export const guardian2Schema = z.object({
         .min(10, "Phone Number must have 10 digits")
         .max(10, "Phone Number must have 10 digits"),
     guardian2email: z.email("Please enter a valid email address"),
-    guardian2nida: z.string("Please enter a valid email address"),
-    guardian2relationship: z.string("Please choose a relationship"),
+    guardian2nida: z.string().min(1, "Please provide a National ID (NIDA)"),
+    guardian2relationship: z.string().min(1, "Please choose a relationship"),
     guardian2address: z.string().min(5, "Address must be at least 5 characters"),
 });
 
 export const schoolInfoSchema = z.object({
     admissionNumber: z.string().min(3, "Username must be at least 3 characters"),
-    enrollmentDate: z.string("Please choose a enrollment date"),
-    class: z.string("Please choose a class"),
+    enrollmentDate: z.string().min(1, "Please choose an enrollment date"),
+    class: z.string().min(1, "Please choose a class"),
     // Auto-filled based on selected class
     classTeacher: z.string().optional(),
 });
@@ -86,10 +86,10 @@ export const schoolInfoSchema = z.object({
 // Form schema for each step in teacher registration
 export const teacherPersonalInfoSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
-    gender: z.string("Please choose a gender"),
-    nida: z.string("Please provide a National Identification Number"),
-    dateOfBirth: z.string("Please choose a date of birth"),
-    image: z.file("Please upload a photo"),
+    gender: z.string().min(1, "Please choose a gender"),
+    nida: z.string().min(1, "Please provide a National Identification Number"),
+    dateOfBirth: z.string().min(1, "Please choose a date of birth"),
+    image: z.instanceof(File, {message: "Please upload a photo"}),
 });
 
 export const teacherAddressSchema = z.object({
@@ -99,8 +99,16 @@ export const teacherAddressSchema = z.object({
 });
 
 export const teacherSchoolInfoSchema = z.object({
-    hireDate: z.string("Please choose a hire date"),
-    department: z.string("Please choose a department"),
-    headOf: z.string("Please choose a class"),
-    subject: z.string("Please choose a subject"),
+    hireDate: z.string().min(1, "Please choose a hire date"),
+    department: z.string().min(1, "Please choose a department"),
+    headOf: z.string().min(1, "Please choose a class"),
+    subject: z.string().min(1, "Please choose a subject"),
+});
+
+// Form Schema for adding a class
+export const addClassSchema = z.object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    classTeacher: z.string().min(1., "Please choose a class teacher"),
+    department: z.string().min(1., "Please choose a department"),
+    students: z.string().min(1., "Please choose students"),
 });

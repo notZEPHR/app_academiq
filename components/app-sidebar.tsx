@@ -19,6 +19,7 @@ import {
     SidebarMenuItem,
     SidebarRail,
 } from "@/components/ui/sidebar";
+import {useSidebar} from "@/components/ui/sidebar";
 import {getSidebarData} from "@/lib/sidebar-data";
 import {Route} from "next";
 import {useAuthStore} from "@/lib/store/auth-store";
@@ -28,6 +29,7 @@ import {User} from "@/types/utils";
 export function AppSidebar() {
     const pathname = usePathname();
     const {theme} = useTheme();
+    const {isMobile, setOpenMobile} = useSidebar();
 
     const defaultUser: User = {
         id: "1",
@@ -61,6 +63,11 @@ export function AppSidebar() {
                                     const isActive =
                                         pathname === item.url ||
                                         pathname?.startsWith(item.url + "/");
+                                    const handleItemClick = () => {
+                                        // Close the sidebar on mobile after navigating
+                                        if (isMobile) setOpenMobile(false);
+                                    };
+
                                     return (
                                         <SidebarMenuItem key={item.title}>
                                             <SidebarMenuButton
@@ -68,7 +75,7 @@ export function AppSidebar() {
                                                 isActive={isActive}
                                                 tooltip={item.title}
                                             >
-                                                <Link href={item.url as Route}>
+                                                <Link href={item.url as Route} onClick={handleItemClick}>
                                                     <Icon className="size-4"/>
                                                     <span>{item.title}</span>
                                                     {item.badge && (

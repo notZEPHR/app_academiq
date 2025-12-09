@@ -19,7 +19,7 @@ import {
     Users,
 } from "lucide-react";
 
-export type Role = "admin" | "teacher" | "parent" | "accountant";
+export type Role = "admin" | "teacher" | "parent" | "accountant" | "secretary";
 
 export interface NavItem {
     title: string;
@@ -99,6 +99,58 @@ export const getSidebarData = (role: Role): NavGroup[] => {
                     title: "System",
                     items: [
                         {title: "Analytics", url: "/analytics", icon: BarChart3},
+                        {title: "Settings", url: "/settings", icon: Settings},
+                    ],
+                },
+            ];
+
+        case "secretary":
+            return [
+                ...baseNav,
+                {
+                    title: "Management",
+                    items: [
+                        {title: "Students", url: "/students", icon: Users},
+                        {title: "Teachers", url: "/teachers", icon: GraduationCap},
+                        {title: "Classes", url: "/classes", icon: School},
+                        {title: "Admissions", url: "/admissions", icon: UserPlus},
+                        {title: "Departments", url: "/departments", icon: Building2},
+                    ],
+                },
+                {
+                    title: "Academic",
+                    items: [
+                        {title: "Exams", url: "/exams", icon: FileText},
+                        {title: "Results", url: "/results", icon: Award},
+                        {title: "Timetable", url: "/timetable", icon: Calendar},
+                    ],
+                },
+                {
+                    title: "Communication",
+                    items: [
+                        {
+                            title: "Announcements",
+                            url: "/announcements",
+                            icon: Bell,
+                            badge: 3,
+                        },
+                        {
+                            title: "Messages",
+                            url: "/messages",
+                            icon: MessageSquare,
+                            badge: 5,
+                        },
+                    ],
+                },
+                {
+                    title: "Resources",
+                    items: [
+                        {title: "Library", url: "/resources", icon: FolderOpen},
+                    ],
+                },
+                {
+                    title: "System",
+                    items: [
                         {title: "Settings", url: "/settings", icon: Settings},
                     ],
                 },
