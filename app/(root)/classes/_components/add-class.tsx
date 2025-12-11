@@ -1,4 +1,6 @@
-import React from 'react'
+"use client"
+
+import React, {useState} from 'react'
 import {
     Dialog,
     DialogContent,
@@ -12,13 +14,19 @@ import {Plus} from "lucide-react";
 import AddClassForm from "./add-class-form";
 
 const AddClass = () => {
+    const [isFormComplete, setIsFormComplete] = useState(false);
+
     return (
         <div className="flex items-center justify-between">
             <div>
                 <h1 className="text-3xl font-bold tracking-tight">Classes</h1>
                 <p className="text-muted-foreground">Manage all classes and grades</p>
             </div>
-            <Dialog>
+            <Dialog onOpenChange={(open) => {
+                if (!open) {
+                    setIsFormComplete(false);
+                }
+            }}>
                 <DialogTrigger asChild>
                     <Button className="cursor-pointer">
                         <Plus className="mr-2 h-4 w-4"/>
@@ -26,11 +34,18 @@ const AddClass = () => {
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-4">
-                    <DialogHeader className=" pl-6">
-                        <DialogTitle></DialogTitle>
-                        <DialogDescription></DialogDescription>
-                    </DialogHeader>
-                    <AddClassForm/>
+                    {!isFormComplete && (
+                        <DialogHeader className="px-6 pt-6">
+                            <DialogTitle>Add Class</DialogTitle>
+                            <DialogDescription>
+                                Create a new class and add a class teacher and students
+                            </DialogDescription>
+                        </DialogHeader>
+                    )}
+                    <AddClassForm
+                        className="shadow-none bg-transparent"
+                        onCompleteChange={setIsFormComplete}
+                    />
                 </DialogContent>
             </Dialog>
         </div>

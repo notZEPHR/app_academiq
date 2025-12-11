@@ -1,4 +1,4 @@
-import {ApplicationStatus, AttendanceStatus, Status} from "@/types/utils";
+import {ApplicationStatus, AttendanceStatus, ExamStatus, Grades, Status} from "@/types/utils";
 import {BookOpen, DollarSign, GraduationCap, Users} from "lucide-react";
 
 export const socialIcons = [
@@ -60,6 +60,58 @@ export const attendanceStatusConfig: Record<
     },
     absent: {
         label: "Absent",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+};
+
+export const examStatusConfig: Record<
+    ExamStatus,
+    { label: string; className: string }
+> = {
+    upcoming: {
+        label: "Upcoming",
+        className:
+            "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+    },
+    inProgress: {
+        label: "InProgress",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    completed: {
+        label: "Completed",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+};
+
+export const gradeStatusConfig: Record<
+    Grades,
+    { label: string; className: string }
+> = {
+    A: {
+        label: "A",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    B: {
+        label: "B",
+        className:
+            "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+    },
+    C: {
+        label: "C",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    D: {
+        label: "D",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    F: {
+        label: "F",
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },

@@ -89,7 +89,7 @@ export const teacherPersonalInfoSchema = z.object({
     gender: z.string().min(1, "Please choose a gender"),
     nida: z.string().min(1, "Please provide a National Identification Number"),
     dateOfBirth: z.string().min(1, "Please choose a date of birth"),
-    image: z.instanceof(File, {message: "Please upload a photo"}),
+    image: z.instanceof(File).nullable().refine((file) => file !== null, "Please upload a photo"),
 });
 
 export const teacherAddressSchema = z.object({
@@ -108,7 +108,43 @@ export const teacherSchoolInfoSchema = z.object({
 // Form Schema for adding a class
 export const addClassSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
-    classTeacher: z.string().min(1., "Please choose a class teacher"),
+    teacher: z.string().min(1., "Please choose a class teacher"),
     department: z.string().min(1., "Please choose a department"),
     students: z.string().min(1., "Please choose students"),
 });
+
+export const addDepartmentSchema = z.object({
+    name: z.string().min(2, "Department name must be at least 2 characters"),
+    head: z.string().min(2, "Head of department must be at least 2 characters"),
+});
+
+const attendanceStatusEnum = z.enum(["present", "absent"])
+
+export const addAttendanceSchema = z.object({
+    class: z.string().min(1, "Class name must be at least 1 characters"),
+    attendance: z.record(
+        z.string(),
+        attendanceStatusEnum,
+    ).refine(
+        (value) => Object.keys(value).length > 0,
+        "Attendance map cannot be empty"
+    ),
+    notes: z.record(
+        z.string(),
+        z.string().optional().nullable()
+    )
+});
+
+export const addExamSchema = z.object({
+    type: z.string().min(2, "Type must be at least 2 characters"),
+    class: z.array(z.string().min(1)).min(1, "Please select atleast one class"),
+    date: z.string().min(1, "Please select a date"),
+    status: z.string().min(1., "Please select the status"),
+});
+
+// Excel file will contain, class name, average grade, average score, all students with their subjects and
+// respective marks
+export const uploadResultSchema = z.object({
+    exam: z.string().min(1., "Exam must be atleast 1 characters"),
+    results: z.instanceof(File).nullable().refine((file) => file !== null, "Excel file is required"),
+})

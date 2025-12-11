@@ -2,32 +2,30 @@
 
 import React, {useState} from "react";
 import {z} from "zod";
-import {useForm} from "react-hook-form";
+import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 
 import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
-import {
-    Field,
-    FieldError,
-    FieldGroup,
-    FieldLabel,
-    FieldSet,
-} from "@/components/ui/field";
+import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
+import {AnimatePresence, motion} from "framer-motion";
+import {CheckCircle2} from "lucide-react";
+import {addDepartmentSchema} from "@/lib/formSchemas";
 
-const departmentSchema = z.object({
-    name: z.string().min(2, "Department name must be at least 2 characters"),
-    head: z.string().min(2, "Head of department must be at least 2 characters"),
-});
 
-type DepartmentFormValues = z.infer<typeof departmentSchema>;
+type DepartmentFormValues = z.infer<typeof addDepartmentSchema>;
+
+const inputFields = [
+    {name: "name", label: "Department Name", type: "text", placeholder: "e.g. Science"},
+    {name: "head", label: "Head of Department", type: "text", placeholder: "e.g. Mr.Alex Johnson"},
+];
 
 interface AddDepartmentFormProps {
     className?: string;
-    initialData?: Partial<DepartmentFormValues>;
     submitLabel?: string;
+    onCompleteChange?: (isComplete: boolean) => void;
 }
 
 const defaultValues: DepartmentFormValues = {
@@ -36,108 +34,119 @@ const defaultValues: DepartmentFormValues = {
 };
 
 export default function AddDepartmentForm({
-                                               className,
-                                               initialData,
-                                               submitLabel = "Submit",
-                                           }: AddDepartmentFormProps) {
+                                              className,
+                                              submitLabel = "Submit",
+                                              onCompleteChange,
+                                          }: AddDepartmentFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const form = useForm<DepartmentFormValues>({
-        resolver: zodResolver(departmentSchema),
-        defaultValues: {...defaultValues, ...initialData},
+        resolver: zodResolver(addDepartmentSchema),
+        defaultValues,
     });
 
-    const handleSubmit = (data: DepartmentFormValues) => {
+    const onSubmit = () => {
         // In a real app this is where you'd call your API/mutation
-        console.log("Department form submitted:", data);
         setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
             setIsSubmitting(false);
+            onCompleteChange?.(true);
         }, 1000);
     };
 
     const resetAll = () => {
         setIsComplete(false);
-        form.reset({...defaultValues, ...initialData});
+        onCompleteChange?.(false);
+        form.reset({});
     };
-
-    if (isComplete) {
-        return (
-            <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40 text-center", className)}>
-                <div className="mb-4 text-lg font-semibold">Department saved!</div>
-                <p className="text-sm text-muted-foreground mb-4">
-                    Your department details have been recorded. You can close this dialog or add another one.
-                </p>
-                <Button onClick={resetAll}>Add Another</Button>
-            </div>
-        );
-    }
 
     return (
         <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
-            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-                <FieldGroup>
-                    <FieldSet>
-                        <div className="space-y-2">
-                            <Field data-invalid={!!form.formState.errors.name}>
-                                <FieldLabel>Department Name</FieldLabel>
-                                <Input
-                                    id="department-name"
-                                    placeholder="e.g. Science"
-                                    aria-invalid={!!form.formState.errors.name}
-                                    aria-describedby={
-                                        form.formState.errors.name ? "department-name-error" : undefined
-                                    }
-                                    {...form.register("name")}
-                                />
-                                {form.formState.errors.name && (
-                                    <FieldError
-                                        id="department-name-error"
-                                        errors={[form.formState.errors.name]}
-                                        className="form-error"
-                                    />
-                                )}
-                            </Field>
-                        </div>
+            {!isComplete ? (
+                <>
+                    <AnimatePresence>
+                        <motion.div
+                            initial="hidden"
+                            animate="visible"
+                            exit="exit"
+                            transition={{duration: 0.3}}
+                        >
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                <FieldGroup>
+                                    <FieldSet>
+                                        {inputFields.map((f, index) => (
+                                            <div key={index} className="space-y-2">
+                                                <Controller
+                                                    name={f.name as any}
+                                                    control={form.control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>{f.label}</FieldLabel>
+                                                            <Input
+                                                                {...field}
+                                                                id={f.label}
+                                                                type={f.type}
+                                                                placeholder={f.placeholder}
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? `${f.name}-error` : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id={`${f.name}-error`}
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+                                        ))}
+                                    </FieldSet>
+                                </FieldGroup>
 
-                        <div className="space-y-2">
-                            <Field data-invalid={!!form.formState.errors.head}>
-                                <FieldLabel>Head of Department</FieldLabel>
-                                <Input
-                                    id="department-head"
-                                    placeholder="e.g. Mr. Alex Johnson"
-                                    aria-invalid={!!form.formState.errors.head}
-                                    aria-describedby={
-                                        form.formState.errors.head ? "department-head-error" : undefined
-                                    }
-                                    {...form.register("head")}
-                                />
-                                {form.formState.errors.head && (
-                                    <FieldError
-                                        id="department-head-error"
-                                        errors={[form.formState.errors.head]}
-                                        className="form-error"
-                                    />
-                                )}
-                            </Field>
-                        </div>
-                    </FieldSet>
-                </FieldGroup>
-
-                <div className="flex justify-end pt-4">
-                    <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? (
-                            <>
-                                <CustomLoader/>&nbsp;Saving...
-                            </>
-                        ) : (
-                            submitLabel
-                        )}
+                                <div className="flex justify-end pt-4">
+                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
+                                        {isSubmitting ? (
+                                            <>
+                                                <CustomLoader/>&nbsp;Saving...
+                                            </>
+                                        ) : (
+                                            submitLabel
+                                        )}
+                                    </Button>
+                                </div>
+                            </form>
+                        </motion.div>
+                    </AnimatePresence>
+                </>
+            ) : (
+                <motion.div
+                    initial={{opacity: 0, scale: 0.9}}
+                    animate={{opacity: 1, scale: 1}}
+                    transition={{duration: 0.5}}
+                    className="text-center py-10"
+                >
+                    <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
+                        <CheckCircle2 className="h-8 w-8 text-primary"/>
+                    </div>
+                    <h2 className="text-2xl font-bold mb-2">Department saved!</h2>
+                    <p className="text-muted-foreground mb-6">
+                        Your department details have been recorded. You can close this dialog or add another one.
+                    </p>
+                    <Button
+                        className="cursor-pointer"
+                        onClick={resetAll}
+                    >
+                        Add Another
                     </Button>
-                </div>
-            </form>
+                </motion.div>
+            )}
+
         </div>
     );
 }

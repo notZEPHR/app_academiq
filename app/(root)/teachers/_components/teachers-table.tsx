@@ -32,7 +32,7 @@ import {cn} from "@/lib/utils";
 import {Status, Teacher} from "@/types/utils";
 import {statusConfig} from "@/constants/utils";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
-import AddTeacherForm from "@/app/(root)/teachers/_components/add-teacher-form";
+import AddTeacherForm from "./add-teacher-form";
 import Link from "next/link";
 
 type TeachersTable = Omit<

@@ -20,7 +20,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {CheckCircle, ChevronLeft, ChevronRight, FileTextIcon, Loader2, Plus, X,} from "lucide-react";
+import {CheckCircle, ChevronLeft, ChevronRight, FileTextIcon, Plus, X,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
@@ -33,6 +33,7 @@ import {Application, ApplicationActionType, ApplicationStatus} from "@/types/uti
 import {applicationStatusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import AddStudentForm from "./add-student-form";
+import CustomLoader from "@/components/custom-loader";
 
 // Extend the application row locally to include guardians for the details view
 type AdmissionTable = Application & {
@@ -237,12 +238,12 @@ export default function AdmissionTable() {
                                             <Button
                                                 variant="outline"
                                                 size="icon"
-                                                className="h-8 w-8"
+                                                className="cursor-pointer h-8 w-8"
                                                 onClick={() => handleAction(row.original.id, "accept")}
                                                 disabled={busy}
                                             >
                                                 {acceptPending ? (
-                                                    <Loader2 className="size-4 animate-spin"/>
+                                                    <CustomLoader className="size-3 border-foreground"/>
                                                 ) : (
                                                     <CheckCircle className="size-4"/>
                                                 )}
@@ -255,12 +256,12 @@ export default function AdmissionTable() {
                                             <Button
                                                 variant="outline"
                                                 size="icon"
-                                                className="h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                                className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
                                                 onClick={() => handleAction(row.original.id, "reject")}
                                                 disabled={busy}
                                             >
                                                 {rejectPending ? (
-                                                    <Loader2 className="size-4 animate-spin"/>
+                                                    <CustomLoader className="size-3 border-foreground"/>
                                                 ) : (
                                                     <X className="size-4"/>
                                                 )}
@@ -275,7 +276,7 @@ export default function AdmissionTable() {
                                     <Button
                                         variant="outline"
                                         size="icon"
-                                        className="h-8 w-8"
+                                        className="cursor-pointer h-8 w-8"
                                         onClick={() => handleAction(row.original.id, "view")}
                                         disabled={busy}
                                     >

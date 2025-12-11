@@ -189,6 +189,7 @@ export default function DepartmentsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
+    const [isFormComplete, setIsFormComplete] = useState(false);
 
     const table = useReactTable({
         data,
@@ -223,7 +224,11 @@ export default function DepartmentsTable() {
                         Manage all departments in your school
                     </p>
                 </div>
-                <Dialog>
+                <Dialog onOpenChange={(open) => {
+                    if (!open) {
+                        setIsFormComplete(false);
+                    }
+                }}>
                     <DialogTrigger asChild>
                         <Button className="cursor-pointer">
                             <Plus className="mr-2 h-4 w-4"/>
@@ -231,13 +236,18 @@ export default function DepartmentsTable() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="rounded-lg p-0 max-w-lg">
-                        <DialogHeader className="px-6 pt-6">
-                            <DialogTitle>Add Department</DialogTitle>
-                            <DialogDescription>
-                                Create a new department and assign a head of department.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <AddDepartmentForm className="shadow-none bg-transparent"/>
+                        {!isFormComplete && (
+                            <DialogHeader className="px-6 pt-6">
+                                <DialogTitle>Add Department</DialogTitle>
+                                <DialogDescription>
+                                    Create a new department and assign a head of department.
+                                </DialogDescription>
+                            </DialogHeader>
+                        )}
+                        <AddDepartmentForm 
+                            className="shadow-none bg-transparent"
+                            onCompleteChange={setIsFormComplete}
+                        />
                     </DialogContent>
                 </Dialog>
             </div>

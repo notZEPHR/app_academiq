@@ -6,11 +6,16 @@ type TeacherStatus = keyof typeof statusConfig
 
 export type Status = "active" | "suspended" | "expelled";
 
-export type AttendanceStatus = "present" | "absent";
-
 export type ApplicationStatus = "accepted" | "rejected" | "pending";
 
 export type ApplicationActionType = "accept" | "reject" | "view";
+
+export type AttendanceStatus = "present" | "absent";
+
+export type ExamStatus = "upcoming" | "inProgress" | "completed";
+
+export type Grades = "A" | "B" | "C" | "D" | "F";
+
 
 export interface Fields {
     name: string;
@@ -76,7 +81,7 @@ export interface Guardian {
 export interface Class {
     id: string,
     name: string,
-    students: number,
+    students: string,
     teacher: string,
     department: string,
 }
@@ -105,4 +110,21 @@ export interface Attendance {
     date: string;
     class: string;
     status: AttendanceStatus;
+}
+
+export interface Exam {
+    id: string;
+    name: string;
+    date: string;
+    class: string;
+    status: ExamStatus;
+}
+
+export interface Result {
+    id: string;
+    class: string;
+    exam: string;
+    students: string;
+    score: string;
+    grade: Grades;
 }

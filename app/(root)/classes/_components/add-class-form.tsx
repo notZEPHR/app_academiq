@@ -16,50 +16,52 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {departments} from "@/constants/utils";
 
 
+type formSchema = z.infer<typeof addClassSchema>
+
 const inputFields = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
     {name: "department", label: "Department", type: "text", placeholder: "Select department"},
-    {name: "classTeacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
+    {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
     {name: "students", label: "Number of Students", type: "text", placeholder: "Enter number of students"},
 ];
 
 interface ClassFormProps {
     className?: string;
+    onCompleteChange?: (isComplete: boolean) => void;
 }
 
-
-export default function AddClassForm({className}: ClassFormProps) {
+export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
-    const defaultValues = {
+    const defaultValues: formSchema = {
         name: "",
-        classTeacher: "",
+        teacher: "",
         department: "",
         students: "0"
     };
 
-    const formSchema = addClassSchema
-
     // Setup form with the current step schema
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
+    const form = useForm<formSchema>({
+        resolver: zodResolver(addClassSchema),
         defaultValues,
     });
 
     // Form Submission
-    const handleSubmit = () => {
+    const onSubmit = () => {
         setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
             setIsSubmitting(false);
+            onCompleteChange?.(true);
         }, 1000);
     };
 
     // Reset all steps and form data
     const resetAll = () => {
         setIsComplete(false);
+        onCompleteChange?.(false);
         form.reset({});
     }
 
@@ -76,7 +78,7 @@ export default function AddClassForm({className}: ClassFormProps) {
                             transition={{duration: 0.3}}
                         >
                             <form
-                                onSubmit={form.handleSubmit(handleSubmit)}
+                                onSubmit={form.handleSubmit(onSubmit)}
                                 className="space-y-4"
                             >
                                 <FieldGroup>
@@ -138,7 +140,7 @@ export default function AddClassForm({className}: ClassFormProps) {
                                 </FieldGroup>
 
                                 <div className="flex justify-between pt-4">
-                                    <Button type="submit" disabled={isSubmitting}>
+                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
                                         {isSubmitting ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
@@ -167,6 +169,7 @@ export default function AddClassForm({className}: ClassFormProps) {
                         Thank you for completing the form. We&apos;ll be in touch soon.
                     </p>
                     <Button
+                        className="cursor-pointer"
                         onClick={resetAll}
                     >
                         Start Over

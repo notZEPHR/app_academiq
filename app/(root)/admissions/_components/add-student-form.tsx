@@ -334,7 +334,7 @@ export default function AddStudentForm({
                                     >
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
                                     </Button>
-                                    <Button type="submit" disabled={isSubmitting}>
+                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
                                         {step === steps.length - 1 ? (
                                             isSubmitting ? (
                                                 <>
@@ -366,9 +366,10 @@ export default function AddStudentForm({
                     </div>
                     <h2 className="text-2xl font-bold mb-2">Form Submitted!</h2>
                     <p className="text-muted-foreground mb-6">
-                        Thank you for completing the form. We&apos;ll be in touch soon.
+                        Application has been created successfully.
                     </p>
                     <Button
+                        className="cursor-pointer"
                         onClick={resetAll}
                     >
                         Start Over

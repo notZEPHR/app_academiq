@@ -26,7 +26,6 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 interface MultiStepFormProps {
-    className?: string;
     onSubmit?: (data: FormData) => void;
 }
 
@@ -133,7 +132,6 @@ const variants = {
 };
 
 export default function AddTeacherForm({
-                                           className,
                                            onSubmit,
                                        }: MultiStepFormProps) {
     const [step, setStep] = useState(0);
@@ -152,11 +150,12 @@ export default function AddTeacherForm({
     // Get the current step schema
     const currentStepSchema = steps[step].schema;
 
-    const defaultValues = {
+    const defaultValues: FormData = {
         name: "",
         gender: "",
         nida: "",
         dateOfBirth: "",
+        image: null,
         address: "",
         city: "",
         zipCode: "",
@@ -186,7 +185,6 @@ export default function AddTeacherForm({
             form.reset(updatedData);
         } else {
             // Final step submission
-            console.log("the updated data is:", updatedData);
             setIsSubmitting(true);
             setTimeout(() => {
                 if (onSubmit) {
@@ -307,7 +305,7 @@ export default function AddTeacherForm({
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
                                     </Button>
 
-                                    <Button type="submit" disabled={isSubmitting}>
+                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
                                         {step === steps.length - 1 ? (
                                             isSubmitting ? (
                                                 <>
@@ -342,7 +340,7 @@ export default function AddTeacherForm({
                     <p className="text-muted-foreground mb-6">
                         Thank you for completing the form. We&apos;ll be in touch soon.
                     </p>
-                    <Button onClick={resetAll}>Start Over</Button>
+                    <Button className="cursor-pointer" onClick={resetAll}>Start Over</Button>
                 </motion.div>
             )}
         </div>
