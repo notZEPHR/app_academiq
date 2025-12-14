@@ -18,12 +18,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarRail,
+    useSidebar,
 } from "@/components/ui/sidebar";
-import {useSidebar} from "@/components/ui/sidebar";
 import {getSidebarData} from "@/lib/sidebar-data";
 import {Route} from "next";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {User} from "@/types/utils";
+import {useAnnouncementStore} from "@/lib/store/announcement-store";
 
 
 export function AppSidebar() {
@@ -37,9 +38,10 @@ export function AppSidebar() {
         email: "admin@example.com",
         role: "admin",
     };
+    const announcements = useAnnouncementStore((state) => state.announcements)
 
     const {role} = defaultUser
-    const data = getSidebarData(role);
+    const data = getSidebarData(role, announcements);
 
     const setRole = useAuthStore((state) => state.setRole);
     useEffect(() => {
@@ -81,8 +83,8 @@ export function AppSidebar() {
                                                     {item.badge && (
                                                         <span
                                                             className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
-                              {item.badge}
-                            </span>
+                                                          {item.badge}
+                                                        </span>
                                                     )}
                                                 </Link>
                                             </SidebarMenuButton>

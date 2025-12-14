@@ -12,7 +12,7 @@ import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components
 import {addExamSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
-import {MultiSelector} from "@/app/(root)/exams/_components/multi-selector";
+import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 
 
 type formSchema = z.infer<typeof addExamSchema>
@@ -105,7 +105,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                                             {i.name === "class" ? (
                                                                 <MultiSelector
                                                                     value={field.value || []}
-                                                                    classes={classes}
+                                                                    options={classes}
                                                                     onChange={(val) => field.onChange(val)}
                                                                 />
                                                             ) : (

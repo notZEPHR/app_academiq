@@ -124,14 +124,14 @@ const columns: ColumnDef<Department>[] = [
             <div className="text-right">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button variant="ghost" size="icon" className="cursor-pointer h-8 w-8">
                             <MoreHorizontal className="h-4 w-4"/>
                             <span className="sr-only">Open menu</span>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <Link href={`/departments/${row.original.id}` as Route}>
+                            <Link href={`/departments/${row.original.id}` as Route} className="cursor-pointer">
                                 <div className="flex items-center gap-2">
                                     <Pencil className="mr-2 h-4 w-4"/>
                                     <span>Edit</span>
@@ -139,7 +139,7 @@ const columns: ColumnDef<Department>[] = [
                             </Link>
                         </DropdownMenuItem>
                         {/*<DropdownMenuSeparator/>*/}
-                        <DropdownMenuItem className="text-destructive">
+                        <DropdownMenuItem className="text-destructive cursor-pointer">
                             <Trash2 className="mr-2 h-4 w-4"/>
                             Delete
                         </DropdownMenuItem>
@@ -231,8 +231,8 @@ export default function DepartmentsTable() {
                 }}>
                     <DialogTrigger asChild>
                         <Button className="cursor-pointer">
-                            <Plus className="mr-2 h-4 w-4"/>
-                            Add Department
+                            <Plus className="h-4 w-4"/>
+                            <span className="action-btn">Add Department</span>
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="rounded-lg p-0 max-w-lg">
@@ -244,7 +244,7 @@ export default function DepartmentsTable() {
                                 </DialogDescription>
                             </DialogHeader>
                         )}
-                        <AddDepartmentForm 
+                        <AddDepartmentForm
                             className="shadow-none bg-transparent"
                             onCompleteChange={setIsFormComplete}
                         />

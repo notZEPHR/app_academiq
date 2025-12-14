@@ -29,8 +29,8 @@ const AddClass = () => {
             }}>
                 <DialogTrigger asChild>
                     <Button className="cursor-pointer">
-                        <Plus className="mr-2 h-4 w-4"/>
-                        Add Class
+                        <Plus className="h-4 w-4"/>
+                        <span className="action-btn">Add Class</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-4">

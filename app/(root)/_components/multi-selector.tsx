@@ -13,36 +13,42 @@ import {
     ComboboxItem,
     ComboboxTrigger,
 } from "@/components/ui/combobox";
+import {cn} from "@/lib/utils";
 
-interface Classes {
+interface Option {
     label: string;
     value: string;
 }
 
 interface MultiSelectorProps {
-    classes: Classes[];
+    options: Option[];
     value: string[];
     onChange: (value: string[]) => void;
+    className?: string;
+    disabled?: boolean;
 }
 
 export function MultiSelector({
-                                  classes,
+                                  options,
                                   value,
                                   onChange,
+                                  className,
+                                  disabled
                               }: MultiSelectorProps) {
     return (
         <Combobox
             value={value}
             onValueChange={onChange}
-            className="w-[400px]"
+            className={cn("w-[400px]", className)}
             multiple
             autoHighlight
+            disabled={disabled}
         >
             {/*<ComboboxLabel>Tricks</ComboboxLabel>*/}
             <ComboboxAnchor className="h-full min-h-10 flex-wrap px-3 py-2 z-20">
                 <ComboboxBadgeList>
                     {value.map((item) => {
-                        const option = classes.find((cls) => cls.value === item);
+                        const option = options.find((opt) => opt.value === item);
                         if (!option) return null;
 
                         return (
@@ -53,7 +59,7 @@ export function MultiSelector({
                     })}
                 </ComboboxBadgeList>
                 <ComboboxInput
-                    placeholder="Select classes..."
+                    placeholder="Select entry..."
                     className="h-auto min-w-20 flex-1"
                 />
                 <ComboboxTrigger className="absolute top-3 right-2">
@@ -63,10 +69,10 @@ export function MultiSelector({
             <ComboboxContent
                 className="pointer-events-auto"
             >
-                <ComboboxEmpty>No classes found.</ComboboxEmpty>
-                {classes.map((cls) => (
-                    <ComboboxItem key={cls.value} value={cls.value}>
-                        {cls.label}
+                <ComboboxEmpty>No entries found.</ComboboxEmpty>
+                {options.map((opt) => (
+                    <ComboboxItem key={opt.value} value={opt.value}>
+                        {opt.label}
                     </ComboboxItem>
                 ))}
             </ComboboxContent>

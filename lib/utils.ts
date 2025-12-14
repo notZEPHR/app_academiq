@@ -1,5 +1,6 @@
 import {type ClassValue, clsx} from "clsx";
 import {twMerge} from "tailwind-merge";
+import {Announcement} from "@/types/utils";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -67,4 +68,43 @@ export const getPasswordStrength = (password: string) => {
     else color = "emerald-500"
 
     return {score, color}
+}
+
+export const mockAnnouncements = (): Announcement[] => {
+    return (
+        [
+            {
+                id: "1",
+                name: "Parent-Teacher Meeting",
+                category: "roles",
+                group: ["Parents", "Teachers"],
+                date: "2024-02-15",
+                priority: "high",
+            },
+            {
+                id: "2",
+                name: "Science Fair Registration",
+                category: "departments",
+                group: ["Science"],
+                date: "2024-02-20",
+                priority: "medium",
+            },
+            {
+                id: "3",
+                name: "Holiday Notice",
+                category: "all",
+                group: ["General", "Science", "Business", "Arts"],
+                date: "2024-01-10",
+                priority: "low",
+            },
+            {
+                id: "4",
+                name: "NECTA Examinations",
+                category: "all",
+                group: ["General", "Science", "Business", "Arts"],
+                date: "2024-01-10",
+                priority: "high",
+            },
+        ]
+    )
 }

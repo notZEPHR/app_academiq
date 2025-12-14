@@ -12,7 +12,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, FileTextIcon} from "lucide-react";
+import {ChevronLeft, ChevronRight, FileTextIcon, Trash2} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
@@ -144,14 +144,32 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                         onClick={() => handleAction(results, row.original.id, "view")}
                                         disabled={busy}
                                     >
-                                        {busy ? (
-                                            <CustomLoader className="border-foreground size-3"/>
+                                        {busy && pendingAction?.type === "view" ? (
+                                            <CustomLoader className="size-3 border-foreground"/>
                                         ) : (
                                             <FileTextIcon className="size-4"/>
                                         )}
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>View Details</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                        onClick={() => handleAction(results, row.original.id, "delete")}
+                                        disabled={busy}
+                                    >
+                                        {busy && pendingAction?.type === "delete" ? (
+                                            <CustomLoader className="size-3 border-foreground"/>
+                                        ) : (
+                                            <Trash2 className="size-4"/>
+                                        )}
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Reject</TooltipContent>
                             </Tooltip>
                         </div>
                     </TooltipProvider>

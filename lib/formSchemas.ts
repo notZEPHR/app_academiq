@@ -37,7 +37,7 @@ export const AddUserSchema = z.object({
 });
 
 
-// Form schema for each step in student registration
+// Form schema for each step in student registration and editing
 export const personalInfoSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     gender: z.string().min(1, "Please choose a gender"),
@@ -83,7 +83,21 @@ export const schoolInfoSchema = z.object({
     classTeacher: z.string().optional(),
 });
 
-// Form schema for each step in teacher registration
+export const editStudentSchema = z.object({
+    id: z.string().min(1, "Student ID is required"),
+    userId: z.string().min(1, "User ID is required"),
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    gender: z.enum(["Male", "Female"]),
+    dob: z.string().min(1, "Please choose a date of birth"),
+    image: z.string().min(1, "Image is required"),
+    admissionNumber: z.string().min(3, "Admission number must be at least 3 characters"),
+    class: z.string().min(1, "Please choose a class"),
+    enrollmentDate: z.string().min(1, "Please choose an enrollment date"),
+    status: z.enum(["active", "suspended", "expelled"]),
+});
+
+
+// Form schema for each step in teacher registration and editing
 export const teacherPersonalInfoSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     gender: z.string().min(1, "Please choose a gender"),
@@ -105,7 +119,27 @@ export const teacherSchoolInfoSchema = z.object({
     subject: z.string().min(1, "Please choose a subject"),
 });
 
-// Form Schema for adding a class
+export const editTeacherSchema = z.object({
+    id: z.string().min(1, "Teacher ID is required"),
+    userId: z.string().min(1, "User ID is required"),
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    email: z.email("Invalid email address"),
+    phone: z.string().min(10, "Phone number must be at least 10 characters"),
+    gender: z.enum(["Male", "Female"]),
+    nida: z.string().min(1, "Please provide a National Identification Number"),
+    dob: z.string().min(1, "Please choose a date of birth"),
+    address: z.string().min(5, "Address must be at least 5 characters"),
+    image: z.string().min(1, "Image is required"),
+    resume: z.string().min(1, "Resume is required"),
+    hireDate: z.string().min(1, "Please choose a hire date"),
+    department: z.string().min(1, "Please choose a department"),
+    headOf: z.string().min(1, "Please choose a class"),
+    subject: z.string().min(1, "Please choose a subject"),
+    status: z.enum(["active", "suspended", "expelled"]),
+});
+
+
+// Form Schema for adding and editing a class
 export const addClassSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     teacher: z.string().min(1., "Please choose a class teacher"),
@@ -113,11 +147,29 @@ export const addClassSchema = z.object({
     students: z.string().min(1., "Please choose students"),
 });
 
+export const editClassSchema = z.object({
+    id: z.string().min(1, "Class ID is required"),
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    teacher: z.string().min(1, "Please choose a class teacher"),
+    department: z.string().min(1, "Please choose a department"),
+    students: z.string().min(1, "Please choose students"),
+});
+
+
+// Form Schema for adding and editing a department
 export const addDepartmentSchema = z.object({
     name: z.string().min(2, "Department name must be at least 2 characters"),
     head: z.string().min(2, "Head of department must be at least 2 characters"),
 });
 
+export const editDepartmentSchema = z.object({
+    id: z.string().min(1, "Department ID is required"),
+    name: z.string().min(2, "Department name must be at least 2 characters"),
+    head: z.string().min(2, "Head of department must be at least 2 characters"),
+});
+
+
+// Form Schema for adding and editing a schedule
 const attendanceStatusEnum = z.enum(["present", "absent"])
 
 export const addAttendanceSchema = z.object({
@@ -135,6 +187,24 @@ export const addAttendanceSchema = z.object({
     )
 });
 
+export const editAttendanceSchema = z.object({
+    id: z.string().min(1, "Attendance ID is required"),
+    class: z.string().min(1, "Class name must be at least 1 character"),
+    attendance: z.record(
+        z.string(),
+        attendanceStatusEnum,
+    ).refine(
+        (value) => Object.keys(value).length > 0,
+        "Attendance map cannot be empty"
+    ),
+    notes: z.record(
+        z.string(),
+        z.string().optional().nullable()
+    )
+});
+
+
+// Form Schema for adding and editing an exam
 export const addExamSchema = z.object({
     type: z.string().min(2, "Type must be at least 2 characters"),
     class: z.array(z.string().min(1)).min(1, "Please select atleast one class"),
@@ -142,9 +212,101 @@ export const addExamSchema = z.object({
     status: z.string().min(1., "Please select the status"),
 });
 
+export const editExamSchema = z.object({
+    id: z.string().min(1, "Exam ID is required"),
+    type: z.string().min(2, "Type must be at least 2 characters"),
+    class: z.array(z.string().min(1)).min(1, "Please select at least one class"),
+    date: z.string().min(1, "Please select a date"),
+    status: z.string().min(1, "Please select the status"),
+});
+
+
 // Excel file will contain, class name, average grade, average score, all students with their subjects and
 // respective marks
 export const uploadResultSchema = z.object({
     exam: z.string().min(1., "Exam must be atleast 1 characters"),
     results: z.instanceof(File).nullable().refine((file) => file !== null, "Excel file is required"),
+})
+
+export const editResultSchema = z.object({
+    id: z.string().min(1, "Result ID is required"),
+    exam: z.string().min(1, "Exam must be at least 1 character"),
+    results: z.instanceof(File).nullable().refine((file) => file !== null, "Excel file is required"),
+});
+
+
+// Form Schema for adding and editing a timetable/schedule
+export const addScheduleSchema = z.object({
+    class: z.string().min(1, "Please select a class"),
+    startTime: z.string().min(1, "Please select a start time"),
+    endTime: z.string().min(1, "Please select an end time"),
+    monday: z.string().min(1, "Please select a subject for Monday"),
+    tuesday: z.string().min(1, "Please select a subject for Tuesday"),
+    wednesday: z.string().min(1, "Please select a subject for Wednesday"),
+    thursday: z.string().min(1, "Please select a subject for Thursday"),
+    friday: z.string().min(1, "Please select a subject for Friday"),
+}).refine((data) => {
+    // Validate that end time is after start time
+    const [startHours, startMinutes] = data.startTime.split(':').map(Number);
+    const [endHours, endMinutes] = data.endTime.split(':').map(Number);
+    const startTotal = startHours * 60 + startMinutes;
+    const endTotal = endHours * 60 + endMinutes;
+    return endTotal > startTotal;
+}, {
+    message: "End time must be after start time",
+    path: ["endTime"],
+});
+
+export const editScheduleSchema = z.object({
+    id: z.string().min(1, "Schedule ID is required"),
+    class: z.string().min(1, "Please select a class"),
+    startTime: z.string().min(1, "Please select a start time"),
+    endTime: z.string().min(1, "Please select an end time"),
+    monday: z.string().min(1, "Please select a subject for Monday"),
+    tuesday: z.string().min(1, "Please select a subject for Tuesday"),
+    wednesday: z.string().min(1, "Please select a subject for Wednesday"),
+    thursday: z.string().min(1, "Please select a subject for Thursday"),
+    friday: z.string().min(1, "Please select a subject for Friday"),
+}).refine((data) => {
+    // Validate that end time is after start time
+    const [startHours, startMinutes] = data.startTime.split(':').map(Number);
+    const [endHours, endMinutes] = data.endTime.split(':').map(Number);
+    const startTotal = startHours * 60 + startMinutes;
+    const endTotal = endHours * 60 + endMinutes;
+    return endTotal > startTotal;
+}, {
+    message: "End time must be after start time",
+    path: ["endTime"],
+});
+
+
+// Form Schema for adding and editing an assignment
+export const addAssignmentSchema = z.object({
+    name: z.string().min(1, "Assignment name is required"),
+    class: z.array(z.string().min(1)).min(1, "Please select atleast one class"),
+    date: z.string().min(1, "Please select a date"),
+})
+
+export const editAssignmentSchema = z.object({
+    name: z.string().min(1, "Assignment name is required"),
+    class: z.array(z.string().min(1)).min(1, "Please select atleast one class"),
+    date: z.string().min(1, "Please select a date"),
+})
+
+
+// Form Schema for adding and editing an announcement
+export const addAnnouncementSchema = z.object({
+    name: z.string().min(1, "Announcement name is required"),
+    category: z.string().min(1, "Please select a category"),
+    group: z.array(z.string().min(1)).min(1, "Please select atleast one group"),
+    date: z.string().min(1, "Please select a date"),
+    priority: z.string().min(1, "Choose a priority"),
+})
+
+export const editAnnouncementSchema = z.object({
+    name: z.string().min(1, "Announcement name is required"),
+    category: z.string().min(1, "Please select a category"),
+    group: z.array(z.string().min(1)).min(1, "Please select atleast one group"),
+    date: z.string().min(1, "Please select a date"),
+    priority: z.string().min(1, "Choose a priority"),
 })

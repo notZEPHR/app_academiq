@@ -1,4 +1,4 @@
-import {ApplicationStatus, AttendanceStatus, ExamStatus, Grades, Status} from "@/types/utils";
+import {ApplicationStatus, AttendanceStatus, ExamStatus, Grades, Priority, Status} from "@/types/utils";
 import {BookOpen, DollarSign, GraduationCap, Users} from "lucide-react";
 
 export const socialIcons = [
@@ -117,6 +117,27 @@ export const gradeStatusConfig: Record<
     },
 };
 
+export const priorityStatusConfig: Record<
+    Priority,
+    { label: string; className: string }
+> = {
+    high: {
+        label: "High",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+    medium: {
+        label: "Medium",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    low: {
+        label: "Low",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+};
+
 export const stats = [
     {title: "Total Students", value: "1,234", icon: Users, change: "+12%"},
     {title: "Total Teachers", value: "89", icon: GraduationCap, change: "+5%"},
@@ -172,6 +193,8 @@ export const quickActions = [
 ]
 
 export const departments = ["science", "business", "arts", "general"];
+
+export const categories = ["all", "departments", "classes", "roles"]
 
 export const departmentSubjects = [
     {department: "science", subjects: ["Physics", "Chemistry", "Biology"]},

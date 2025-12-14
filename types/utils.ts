@@ -16,6 +16,8 @@ export type ExamStatus = "upcoming" | "inProgress" | "completed";
 
 export type Grades = "A" | "B" | "C" | "D" | "F";
 
+export type Priority = "high" | "medium" | "low";
+
 
 export interface Fields {
     name: string;
@@ -127,4 +129,39 @@ export interface Result {
     students: string;
     score: string;
     grade: Grades;
+}
+
+interface Content {
+    day: string;
+    subject: string;
+}
+
+export interface Timetable {
+    id: string;
+    time: string;
+    data: Content[]
+}
+
+export type Assignment = Omit<Exam, "status">
+
+type AnnouncementCategory =
+    "all"
+    | "departments"
+    | "classes"
+    | "roles"
+
+export type Announcement = Omit<Exam, "class" | "status"> & {
+    category: AnnouncementCategory;
+    group: string | string[];
+    priority: Priority;
+}
+
+export interface Message {
+    id: number;
+    sender: string;
+    title: string;
+    preview: string;
+    body: string;
+    time: string;
+    unread: boolean;
 }

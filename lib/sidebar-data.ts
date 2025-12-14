@@ -25,7 +25,7 @@ export interface NavItem {
     title: string;
     url: string;
     icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
+    badge?: number | null
 }
 
 export interface NavGroup {
@@ -33,7 +33,8 @@ export interface NavGroup {
     items: NavItem[];
 }
 
-export const getSidebarData = (role: Role): NavGroup[] => {
+export const getSidebarData = (role: Role, announcements: number | null): NavGroup[] => {
+
     const baseNav: NavGroup[] = [
         {
             title: "Main",
@@ -78,13 +79,13 @@ export const getSidebarData = (role: Role): NavGroup[] => {
                             title: "Announcements",
                             url: "/announcements",
                             icon: Bell,
-                            badge: 3,
+                            badge: announcements,
                         },
                         {
                             title: "Messages",
                             url: "/messages",
                             icon: MessageSquare,
-                            badge: 5,
+                            badge: announcements,
                         },
                     ],
                 },

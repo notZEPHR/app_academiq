@@ -328,8 +328,8 @@ export default function AdmissionTable() {
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button className="cursor-pointer">
-                            <Plus className="mr-2 h-4 w-4"/>
-                            Create Application
+                            <Plus className="h-4 w-4"/>
+                            <span className="action-btn">Create Application</span>
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="rounded-lg max-w-3xl p-4">

@@ -26,6 +26,7 @@ const formSchema = z.object({
 type FormData = z.infer<typeof formSchema>;
 
 interface MultiStepFormProps {
+    className?: string;
     onSubmit?: (data: FormData) => void;
 }
 
@@ -132,8 +133,9 @@ const variants = {
 };
 
 export default function AddTeacherForm({
-                                           onSubmit,
-                                       }: MultiStepFormProps) {
+                        className,
+                        onSubmit,
+                    }: MultiStepFormProps & { className?: string }) {
     const [step, setStep] = useState(0);
     const [formData, setFormData] = useState<Partial<FormData>>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -213,7 +215,7 @@ export default function AddTeacherForm({
     };
 
     return (
-        <div className="w-full mx-auto p-6 rounded-lg bg-card/40">
+        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
             {!isComplete ? (
                 <>
                     {/* Progress bar */}

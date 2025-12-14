@@ -73,7 +73,7 @@ export function StudentHeader() {
                                 </Link>
                             </Button>
                             <Button
-                                className="gap-2"
+                                className="gap-2 cursor-pointer"
                                 onClick={openDialog}
                                 aria-label="Edit student"
                             >

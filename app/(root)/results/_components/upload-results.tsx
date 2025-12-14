@@ -30,9 +30,9 @@ const UploadResults = () => {
                 }
             }}>
                 <DialogTrigger asChild>
-                    <Button>
-                        <Plus className="mr-2 h-4 w-4"/>
-                        Upload Results
+                    <Button className="cursor-pointer">
+                        <Plus className="h-4 w-4"/>
+                        <span className="action-btn">Upload Results</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-6 max-w-xl space-y-4">

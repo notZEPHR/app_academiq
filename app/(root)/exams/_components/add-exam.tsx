@@ -32,8 +32,8 @@ const AddExam = () => {
             }}>
                 <DialogTrigger asChild>
                     <Button className="cursor-pointer">
-                        <Plus className="mr-2 h-4 w-4"/>
-                        Schedule Exam
+                        <Plus className="h-4 w-4"/>
+                        <span className="action-btn">Schedule Exam</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-4">
