@@ -137,7 +137,7 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
                                                             {i.name === "class" ? (
                                                                 <MultiSelector
                                                                     value={field.value || []}
-                                                                    classes={classes}
+                                                                    options={classes}
                                                                     onChange={(val) => field.onChange(val)}
                                                                 />
                                                             ) : (

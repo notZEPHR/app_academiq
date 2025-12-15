@@ -144,7 +144,7 @@ export interface Timetable {
 
 export type Assignment = Omit<Exam, "status">
 
-type AnnouncementCategory =
+export type AnnouncementCategory =
     "all"
     | "departments"
     | "classes"
@@ -152,13 +152,14 @@ type AnnouncementCategory =
 
 export type Announcement = Omit<Exam, "class" | "status"> & {
     category: AnnouncementCategory;
-    group: string | string[];
+    group: string[];
     priority: Priority;
+    unread: boolean;
 }
 
 export interface Message {
     id: number;
-    sender: string;
+    receiver: string[];
     title: string;
     preview: string;
     body: string;

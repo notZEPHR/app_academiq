@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {useEffect} from "react";
+import {useEffect, useMemo} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useTheme} from "next-themes";
@@ -25,6 +25,7 @@ import {Route} from "next";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {User} from "@/types/utils";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
+import {useMessageStore} from "@/lib/store/message-store";
 
 
 export function AppSidebar() {
@@ -39,9 +40,19 @@ export function AppSidebar() {
         role: "admin",
     };
     const announcements = useAnnouncementStore((state) => state.announcements)
+    const messages = useMessageStore((state) => state.messages)
+
+    const unreadCount = useMemo(() => {
+        return messages.filter(msg => msg.unread).length;
+    }, [messages])
+
+    const unseenCount = useMemo(() => {
+        return announcements.filter(ann => ann.unread).length
+    }, [announcements])
+
 
     const {role} = defaultUser
-    const data = getSidebarData(role, announcements);
+    const data = getSidebarData(role, unseenCount, unreadCount);
 
     const setRole = useAuthStore((state) => state.setRole);
     useEffect(() => {

@@ -5,7 +5,6 @@ import {SidebarInset, SidebarProvider} from "@/components/ui/sidebar";
 import {AppSidebar} from "@/components/app-sidebar";
 import {DashboardHeader} from "@/components/dashboard-header";
 import {useAuthStore} from "@/lib/store/auth-store";
-import AnnouncementInit from "@/app/(root)/_components/announcement-init";
 
 interface SidebarWrapperProps {
     children: React.ReactNode;
@@ -27,9 +26,10 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
                         role: role,
                     }}
                 />
-                <AnnouncementInit>
-                    {children}
-                </AnnouncementInit>
+                {children}
+                {/*<BadgeNumberInit>*/}
+                {/*    {children}*/}
+                {/*</BadgeNumberInit>*/}
             </SidebarInset>
         </SidebarProvider>
     )

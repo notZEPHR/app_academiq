@@ -33,7 +33,7 @@ export interface NavGroup {
     items: NavItem[];
 }
 
-export const getSidebarData = (role: Role, announcements: number | null): NavGroup[] => {
+export const getSidebarData = (role: Role, announcements: number | null, messages: number | null): NavGroup[] => {
 
     const baseNav: NavGroup[] = [
         {
@@ -79,13 +79,13 @@ export const getSidebarData = (role: Role, announcements: number | null): NavGro
                             title: "Announcements",
                             url: "/announcements",
                             icon: Bell,
-                            badge: announcements,
+                            badge: announcements === 0 ? null : announcements,
                         },
                         {
                             title: "Messages",
                             url: "/messages",
                             icon: MessageSquare,
-                            badge: announcements,
+                            badge: messages === 0 ? null : messages,
                         },
                     ],
                 },

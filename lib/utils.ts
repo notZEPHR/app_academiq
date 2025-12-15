@@ -1,6 +1,5 @@
 import {type ClassValue, clsx} from "clsx";
 import {twMerge} from "tailwind-merge";
-import {Announcement} from "@/types/utils";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -70,41 +69,36 @@ export const getPasswordStrength = (password: string) => {
     return {score, color}
 }
 
-export const mockAnnouncements = (): Announcement[] => {
-    return (
-        [
-            {
-                id: "1",
-                name: "Parent-Teacher Meeting",
-                category: "roles",
-                group: ["Parents", "Teachers"],
-                date: "2024-02-15",
-                priority: "high",
-            },
-            {
-                id: "2",
-                name: "Science Fair Registration",
-                category: "departments",
-                group: ["Science"],
-                date: "2024-02-20",
-                priority: "medium",
-            },
-            {
-                id: "3",
-                name: "Holiday Notice",
-                category: "all",
-                group: ["General", "Science", "Business", "Arts"],
-                date: "2024-01-10",
-                priority: "low",
-            },
-            {
-                id: "4",
-                name: "NECTA Examinations",
-                category: "all",
-                group: ["General", "Science", "Business", "Arts"],
-                date: "2024-01-10",
-                priority: "high",
-            },
-        ]
-    )
+export const getAvatarFallback = (receivers: string[]) => {
+    const getInitials = (name: string) =>
+        name
+            .replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, "")
+            .replace(/^parent\s*-\s*/i, "")
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((p) => p[0].toUpperCase())
+            .join("");
+
+    const primary = getInitials(receivers[0]);
+    const extraCount = receivers.length - 1;
+
+    return extraCount > 0 ? `${primary}+${extraCount}` : primary;
 }
+
+export const formatReceiver = (receivers: string[]) => {
+    if (receivers.length < 3) return receivers.join(", ");
+    return `${receivers[0]} +${receivers.length - 1}`;
+}
+
+export const formatTimeAgo = (timestamp: string) => {
+    const now = new Date();
+    const messageTime = new Date(timestamp);
+    console.log("The message time", timestamp);
+    const diff = Math.floor((now.getTime() - messageTime.getTime()) / 1000); // in seconds
+
+    if (diff < 60) return "Just now";
+    if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
+    return `${Math.floor(diff / 86400)} day${Math.floor(diff / 86400) > 1 ? "s" : ""} ago`;
+};

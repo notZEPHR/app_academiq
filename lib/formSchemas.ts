@@ -310,3 +310,11 @@ export const editAnnouncementSchema = z.object({
     date: z.string().min(1, "Please select a date"),
     priority: z.string().min(1, "Choose a priority"),
 })
+
+export const sendMessageSchema = z.object({
+    title: z.string().min(1, "Message title is required"),
+    category: z.string().min(1, "Please select a category"),
+    recipient: z.array(z.string().min(1)).min(1, "Please select a recipient"),
+    body: z.string().min(1, "Please enter a message"),
+
+})

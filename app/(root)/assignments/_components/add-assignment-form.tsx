@@ -103,7 +103,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                                             {i.name === "class" ? (
                                                                 <MultiSelector
                                                                     value={field.value || []}
-                                                                    classes={classes}
+                                                                    options={classes}
                                                                     onChange={(val) => field.onChange(val)}
                                                                 />
                                                             ) : (

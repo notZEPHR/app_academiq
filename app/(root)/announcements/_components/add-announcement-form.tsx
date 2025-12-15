@@ -15,7 +15,8 @@ import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
-import {Priority} from "@/types/utils";
+import {Announcement, AnnouncementCategory, Priority} from "@/types/utils";
+import {useAnnouncementStore} from "@/lib/store/announcement-store";
 
 
 type formSchema = z.infer<typeof addAnnouncementSchema>
@@ -65,6 +66,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
+    const addAnnouncements = useAnnouncementStore((state) => state.addAnnouncements);
 
 
     const defaultValues: formSchema = {
@@ -93,7 +95,24 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
     // Form Submission
     const onSubmit = (data: formSchema) => {
-        console.log("The data is:", data)
+        if (!data.name || !data.date || !data.category || !data.group || !data.priority) {
+            return;
+        }
+
+        const newAnnouncement: Announcement = {
+            id: new Date().toISOString(),
+            name: data.name,
+            date: data.date,
+            category: data.category as AnnouncementCategory,
+            group: Array.isArray(data.group)
+                ? data.group
+                : [data.group],
+            priority: data.priority as Priority,
+            unread: false,
+        };
+
+        addAnnouncements(newAnnouncement);
+
         setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);

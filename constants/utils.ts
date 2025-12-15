@@ -1,4 +1,13 @@
-import {ApplicationStatus, AttendanceStatus, ExamStatus, Grades, Priority, Status} from "@/types/utils";
+import {
+    Announcement,
+    ApplicationStatus,
+    AttendanceStatus,
+    ExamStatus,
+    Grades,
+    Message,
+    Priority,
+    Status
+} from "@/types/utils";
 import {BookOpen, DollarSign, GraduationCap, Users} from "lucide-react";
 
 export const socialIcons = [
@@ -211,3 +220,72 @@ export const classTeacher = [
     {class: "5A", teacher: "Mr.Kajuna Mbosso"},
     {class: "7D", teacher: "Mrs.Catherine Mbugani"},
 ];
+
+export const initialMessages: Message[] = [
+    {
+        id: 1,
+        receiver: ["Sarah Williams"],
+        title: "Regarding John's Performance",
+        preview: "Regarding John's performance...",
+        body: "I wanted to discuss John's recent performance in class. He has shown significant improvement in mathematics, but I've noticed some challenges with his science assignments. I think it would be beneficial to schedule a meeting to discuss how we can support him better.",
+        time: "2 hours ago",
+        unread: true,
+    },
+    {
+        id: 2,
+        receiver: ["Jane Smith"],
+        title: "Thank You for the Update",
+        preview: "Thank you for the update",
+        body: "Thank you for the update regarding my daughter's progress. I appreciate the detailed feedback and will make sure to review the suggestions you provided. Please let me know if there's anything else I should be aware of.",
+        time: "5 hours ago",
+        unread: true,
+    },
+    {
+        id: 3,
+        receiver: ["Michael Brown"],
+        title: "Meeting Scheduled",
+        preview: "Meeting scheduled for tomorrow",
+        body: "I wanted to confirm that our meeting is scheduled for tomorrow at 3:00 PM in the main office. Please bring the quarterly reports we discussed. Looking forward to our conversation.",
+        time: "1 day ago",
+        unread: false,
+    },
+];
+
+export const mockAnnouncements: Announcement[] = [
+    {
+        id: "1",
+        name: "Parent-Teacher Meeting",
+        category: "roles",
+        group: ["Parents", "Teachers"],
+        date: "2024-02-15",
+        priority: "high",
+        unread: true
+    },
+    {
+        id: "2",
+        name: "Science Fair Registration",
+        category: "departments",
+        group: ["Science"],
+        date: "2024-02-20",
+        priority: "medium",
+        unread: false
+    },
+    {
+        id: "3",
+        name: "Holiday Notice",
+        category: "all",
+        group: ["General", "Science", "Business", "Arts"],
+        date: "2024-01-10",
+        priority: "low",
+        unread: false
+    },
+    {
+        id: "4",
+        name: "NECTA Examinations",
+        category: "all",
+        group: ["General", "Science", "Business", "Arts"],
+        date: "2024-01-10",
+        priority: "high",
+        unread: true
+    },
+]

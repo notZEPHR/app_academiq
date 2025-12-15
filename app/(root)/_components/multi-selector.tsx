@@ -33,7 +33,7 @@ export function MultiSelector({
                                   value,
                                   onChange,
                                   className,
-                                  disabled
+                                  disabled,
                               }: MultiSelectorProps) {
     return (
         <Combobox
@@ -66,9 +66,7 @@ export function MultiSelector({
                     <ChevronDown className="h-4 w-4"/>
                 </ComboboxTrigger>
             </ComboboxAnchor>
-            <ComboboxContent
-                className="pointer-events-auto"
-            >
+            <ComboboxContent className="pointer-events-auto max-h-[300px] overflow-y-auto">
                 <ComboboxEmpty>No entries found.</ComboboxEmpty>
                 {options.map((opt) => (
                     <ComboboxItem key={opt.value} value={opt.value}>
