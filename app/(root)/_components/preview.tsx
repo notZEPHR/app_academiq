@@ -19,11 +19,11 @@ type ResultsPreviewProps = {
     className?: string;
 };
 
-export default function ResultsPreview({
-                                           results,
-                                           height = 360,
-                                           className,
-                                       }: ResultsPreviewProps) {
+export default function Preview({
+                                    results,
+                                    height = 360,
+                                    className,
+                                }: ResultsPreviewProps) {
     const [numPages, setNumPages] = useState<number | null>(null);
     const [pageNumber, setPageNumber] = React.useState(1);
     const [error, setError] = useState<string | null>(null);
