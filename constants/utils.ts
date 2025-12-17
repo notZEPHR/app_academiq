@@ -3,6 +3,7 @@ import {
     ApplicationStatus,
     AttendanceStatus,
     ExamStatus,
+    FeeStatus,
     Grades,
     Message,
     Priority,
@@ -144,6 +145,27 @@ export const priorityStatusConfig: Record<
         label: "Low",
         className:
             "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+};
+
+export const feeStatusConfig: Record<
+    FeeStatus,
+    { label: string; className: string }
+> = {
+    paid: {
+        label: "Paid",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    unpaid: {
+        label: "Unpaid",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+    partial: {
+        label: "Partial",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
 };
 
@@ -289,3 +311,5 @@ export const mockAnnouncements: Announcement[] = [
         unread: true
     },
 ]
+
+export const resourceTypes = ["PDF", "Image", "Other"]

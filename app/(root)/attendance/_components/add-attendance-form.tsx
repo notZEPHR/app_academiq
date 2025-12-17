@@ -4,7 +4,7 @@ import React, {useEffect, useState} from "react";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 
 import {AttendanceStatus} from "@/types/utils";
 import {useAttendanceStore} from "@/lib/store/attendance-store";
@@ -158,7 +158,7 @@ export default function AddAttendanceForm({classes, className, onCompleteChange}
         <div className={cn("contents", className)}>
             {!isComplete ? (
                 <AnimatePresence mode="wait">
-                    <motion.div initial="hidden" animate="visible" exit="exit" transition={{duration: 0.18}}>
+                    <MotionDiv initial="hidden" animate="visible" exit="exit" transition={{duration: 0.18}}>
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             <FieldGroup>
                                 <FieldSet>
@@ -362,10 +362,10 @@ export default function AddAttendanceForm({classes, className, onCompleteChange}
                                 </FieldSet>
                             </FieldGroup>
                         </form>
-                    </motion.div>
+                    </MotionDiv>
                 </AnimatePresence>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -384,7 +384,7 @@ export default function AddAttendanceForm({classes, className, onCompleteChange}
                     >
                         Start Over
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

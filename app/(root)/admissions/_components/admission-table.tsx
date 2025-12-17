@@ -144,8 +144,6 @@ export default function AdmissionTable() {
     const [isViewOpen, setIsViewOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState<AdmissionTable | null>(null);
 
-    console.log("The application selected is:", selectedApplication)
-
     const isApplicationActionPending = (action: ApplicationActionType, applicationId: string) =>
         pendingAction?.id === applicationId && pendingAction.type === action;
 
@@ -292,6 +290,7 @@ export default function AdmissionTable() {
         },
     ];
 
+    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         data,
         columns,

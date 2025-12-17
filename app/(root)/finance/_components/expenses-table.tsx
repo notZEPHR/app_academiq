@@ -1,3 +1,5 @@
+"use client"
+
 import React, {useState} from 'react'
 import {Expense} from "@/types/utils";
 import {
@@ -17,6 +19,12 @@ import CustomLoader from "@/components/custom-loader";
 import {ChevronLeft, ChevronRight, FileTextIcon} from "lucide-react";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {Card} from "@/components/ui/card";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {Input} from "@/components/ui/input";
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import dynamic from "next/dynamic";
+
+const ReceiptPreview = dynamic(() => import("../../_components/preview"));
 
 type ExpensesTable = Expense;
 
@@ -24,28 +32,28 @@ interface ExpensesTableProps {
     data: Expense[];
 }
 
-const ExpenseTable = ({data}: ExpensesTableProps) => {
+const ExpensesTable = ({data}: ExpensesTableProps) => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    const [selectedResult, setSelectedResult] = useState<string | null>(null);
+    const [selectedRecord, setSelectedRecord] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<{
         id: string;
         type: string;
     } | null>(null);
 
-    const handleAction = (fee: string, feeId: string, actionType = "view") => {
-        setPendingAction({id: feeId, type: actionType});
-        console.log("fee:", fee);
-        setSelectedResult(fee);
+    const handleAction = (expense: string, expenseId: string, actionType = "view") => {
+        setPendingAction({id: expenseId, type: actionType});
+        console.log("expense:", expense);
+        setSelectedRecord(expense);
         setOpen(true)
         setTimeout(() => {
             setPendingAction(null);
         }, 1000);
     };
 
-    const isResultBusy = (feeId: string) => pendingAction?.id === feeId;
+    const isRecordBusy = (expenseId: string) => pendingAction?.id === expenseId;
 
     const columns: ColumnDef<ExpensesTable>[] = [
         {
@@ -101,7 +109,7 @@ const ExpenseTable = ({data}: ExpensesTableProps) => {
         {
             id: "actions",
             cell: ({row}) => {
-                const busy = isResultBusy(row.original.id);
+                const busy = isRecordBusy(row.original.id);
                 const results = "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf";
 
                 return (
@@ -158,110 +166,154 @@ const ExpenseTable = ({data}: ExpensesTableProps) => {
     const currentPage = table.getState().pagination.pageIndex + 1;
 
     return (
-        <Card>
-            <div className="w-full space-y-4 p-4">
+        <>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent className="max-w-5xl w-[90vw] max-sm:rounded-lg">
+                    <DialogHeader>
+                        <DialogTitle></DialogTitle>
+                        <DialogDescription></DialogDescription>
+                    </DialogHeader>
+                    <ReceiptPreview className="contents" document={selectedRecord}/>
+                </DialogContent>
+            </Dialog>
 
-                <div className="rounded-lg border">
-                    <Table>
-                        <TableHeader>
-                            {table.getHeaderGroups().map((headerGroup) => (
-                                <TableRow key={headerGroup.id}>
-                                    {headerGroup.headers.map((header) => (
-                                        <TableHead key={header.id}>
-                                            {header.isPlaceholder
-                                                ? null
-                                                : flexRender(
-                                                    header.column.columnDef.header,
-                                                    header.getContext()
-                                                )}
-                                        </TableHead>
+            <Card>
+                <div className="w-full space-y-4 p-4">
+                    <div>
+                        <h1 className="text-3xl font-bold">Expense Records</h1>
+                        <p className="text-muted-foreground">All expense records</p>
+                    </div>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">Show</span>
+                            <Select
+                                value={String(table.getState().pagination.pageSize)}
+                                onValueChange={(value) => table.setPageSize(Number(value))}
+                            >
+                                <SelectTrigger className="h-8 w-16">
+                                    <SelectValue/>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {[5, 10, 20].map((size) => (
+                                        <SelectItem key={size} value={String(size)}>
+                                            {size}
+                                        </SelectItem>
                                     ))}
-                                </TableRow>
-                            ))}
-                        </TableHeader>
-                        <TableBody>
-                            {table.getRowModel().rows.length ? (
-                                table.getRowModel().rows.map((row) => (
-                                    <TableRow
-                                        key={row.id}
-                                        data-state={row.getIsSelected() && "selected"}
-                                    >
-                                        {row.getVisibleCells().map((cell) => (
-                                            <TableCell key={cell.id}>
-                                                {flexRender(
-                                                    cell.column.columnDef.cell,
-                                                    cell.getContext()
-                                                )}
-                                            </TableCell>
+                                </SelectContent>
+                            </Select>
+                            <span className="text-sm text-muted-foreground">entries</span>
+                        </div>
+                        <Input
+                            placeholder="Search..."
+                            value={globalFilter}
+                            onChange={(e) => setGlobalFilter(e.target.value)}
+                            className="h-8 w-full sm:w-64"
+                        />
+                    </div>
+
+                    <div className="rounded-lg border">
+                        <Table>
+                            <TableHeader>
+                                {table.getHeaderGroups().map((headerGroup) => (
+                                    <TableRow key={headerGroup.id}>
+                                        {headerGroup.headers.map((header) => (
+                                            <TableHead key={header.id}>
+                                                {header.isPlaceholder
+                                                    ? null
+                                                    : flexRender(
+                                                        header.column.columnDef.header,
+                                                        header.getContext()
+                                                    )}
+                                            </TableHead>
                                         ))}
                                     </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={columns.length}
-                                        className="h-24 text-center"
-                                    >
-                                        No results.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
+                                ))}
+                            </TableHeader>
+                            <TableBody>
+                                {table.getRowModel().rows.length ? (
+                                    table.getRowModel().rows.map((row) => (
+                                        <TableRow
+                                            key={row.id}
+                                            data-state={row.getIsSelected() && "selected"}
+                                        >
+                                            {row.getVisibleCells().map((cell) => (
+                                                <TableCell key={cell.id}>
+                                                    {flexRender(
+                                                        cell.column.columnDef.cell,
+                                                        cell.getContext()
+                                                    )}
+                                                </TableCell>
+                                            ))}
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell
+                                            colSpan={columns.length}
+                                            className="h-24 text-center"
+                                        >
+                                            No results.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
 
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-muted-foreground">
-                        Showing{" "}
-                        {table.getState().pagination.pageIndex *
-                            table.getState().pagination.pageSize +
-                            1}{" "}
-                        to{" "}
-                        {Math.min(
-                            (table.getState().pagination.pageIndex + 1) *
-                            table.getState().pagination.pageSize,
-                            table.getFilteredRowModel().rows.length
-                        )}{" "}
-                        of {table.getFilteredRowModel().rows.length} entries
-                    </p>
-                    <div className="flex items-center gap-1">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => table.previousPage()}
-                            disabled={!table.getCanPreviousPage()}
-                        >
-                            <ChevronLeft className="h-4 w-4"/>
-                            <span className="sr-only">Previous page</span>
-                        </Button>
-                        {Array.from({length: pageCount}, (_, i) => i + 1).map(
-                            (page) => (
-                                <Button
-                                    key={page}
-                                    variant={currentPage === page ? "default" : "outline"}
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => table.setPageIndex(page - 1)}
-                                >
-                                    {page}
-                                </Button>
-                            )
-                        )}
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => table.nextPage()}
-                            disabled={!table.getCanNextPage()}
-                        >
-                            <ChevronRight className="h-4 w-4"/>
-                            <span className="sr-only">Next page</span>
-                        </Button>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-muted-foreground">
+                            Showing{" "}
+                            {table.getState().pagination.pageIndex *
+                                table.getState().pagination.pageSize +
+                                1}{" "}
+                            to{" "}
+                            {Math.min(
+                                (table.getState().pagination.pageIndex + 1) *
+                                table.getState().pagination.pageSize,
+                                table.getFilteredRowModel().rows.length
+                            )}{" "}
+                            of {table.getFilteredRowModel().rows.length} entries
+                        </p>
+                        <div className="flex items-center gap-1">
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => table.previousPage()}
+                                disabled={!table.getCanPreviousPage()}
+                            >
+                                <ChevronLeft className="h-4 w-4"/>
+                                <span className="sr-only">Previous page</span>
+                            </Button>
+                            {Array.from({length: pageCount}, (_, i) => i + 1).map(
+                                (page) => (
+                                    <Button
+                                        key={page}
+                                        variant={currentPage === page ? "default" : "outline"}
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => table.setPageIndex(page - 1)}
+                                    >
+                                        {page}
+                                    </Button>
+                                )
+                            )}
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => table.nextPage()}
+                                disabled={!table.getCanNextPage()}
+                            >
+                                <ChevronRight className="h-4 w-4"/>
+                                <span className="sr-only">Next page</span>
+                            </Button>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </Card>
+            </Card>
+        </>
+
     )
 }
-export default ExpenseTable
+export default ExpensesTable

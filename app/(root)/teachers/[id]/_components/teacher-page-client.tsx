@@ -26,7 +26,7 @@ export function TeacherPageClient({
 
     useEffect(() => {
         setInitialData(initialData);
-    }, [initialData]);
+    }, [initialData, setInitialData]);
 
     if (!data) return null;
 

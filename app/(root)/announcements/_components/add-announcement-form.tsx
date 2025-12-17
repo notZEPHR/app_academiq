@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -15,7 +15,7 @@ import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
-import {Announcement, AnnouncementCategory, Priority} from "@/types/utils";
+import {Announcement, AnnouncementCategory, Fields, Priority} from "@/types/utils";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
 
 
@@ -49,7 +49,7 @@ const roles = [
     {label: "Accountants", value: "accountants"},
 ];
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "name", label: "Announcement Title", type: "text", placeholder: "Enter title"},
     {name: "category", label: "Announcement For", type: "select", placeholder: "Select Category"},
     {name: "group", label: "Specify receivers", type: "select", placeholder: "Select specific category"},
@@ -84,6 +84,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
         defaultValues,
     });
 
+    // eslint-disable-next-line react-hooks/incompatible-library
     const selectedCategory = form.watch("category")
     const isCategorySelected = selectedCategory == "departments" || selectedCategory == "classes" || selectedCategory == "roles"
 
@@ -134,7 +135,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                 <>
                     {/* Form */}
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -241,11 +242,11 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -264,7 +265,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                     >
                         Create another.
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

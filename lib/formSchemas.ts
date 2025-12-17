@@ -311,10 +311,30 @@ export const editAnnouncementSchema = z.object({
     priority: z.string().min(1, "Choose a priority"),
 })
 
+
+// Form Schema for sending a message
 export const sendMessageSchema = z.object({
     title: z.string().min(1, "Message title is required"),
     category: z.string().min(1, "Please select a category"),
     recipient: z.array(z.string().min(1)).min(1, "Please select a recipient"),
     body: z.string().min(1, "Please enter a message"),
 
+})
+
+// Form Schema for uploading a resource
+export const uploadResourceSchema = z.object({
+    name: z.string().min(1, "Resource name is required"),
+    type: z.string().min(1, "Please select the type of resource"),
+    resource: z.instanceof(File).nullable().refine((file) => file !== null, "Resource file is required"),
+})
+
+// Form Schema for uploading a finance record
+export const uploadFinanceRecordSchema = z.object({
+    type: z.string().min(1, "Please select record type"),
+    name: z.string().min(2, "Record name should have atleast 2 characters"),
+    class: z.string().min(2, "Please select a class"),
+    amount: z.string().min(1, "Enter amount"),
+    date: z.string().min(1, "Please select a date"),
+    category: z.string().optional(),
+    status: z.string().optional(),
 })

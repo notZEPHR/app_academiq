@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -20,14 +20,12 @@ type FormSchema = z.infer<typeof editResultSchema>;
 interface EditResultFormProps {
     className?: string;
     initialData?: Result;
-    exams?: string[];
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
 export default function EditResultForm({
                                            className,
                                            initialData,
-                                           exams = [],
                                            onCompleteChange,
                                        }: EditResultFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -87,7 +85,7 @@ export default function EditResultForm({
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -212,11 +210,11 @@ export default function EditResultForm({
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -235,7 +233,7 @@ export default function EditResultForm({
                     >
                         Edit Again
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

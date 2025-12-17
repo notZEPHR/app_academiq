@@ -58,7 +58,7 @@ export default function ResetPasswordForm() {
                         control={form.control}
                         render={({field, fieldState}) => (
                             <Field data-invalid={fieldState.invalid} className="input-group w-full">
-                                <FieldLabel htmlFor="password" className="form-label max-w-[96px] font-normal">New
+                                <FieldLabel htmlFor="password" className="form-label max-w-24 font-normal">New
                                     Password</FieldLabel>
                                 <Input
                                     {...field}

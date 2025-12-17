@@ -16,7 +16,7 @@ export function getMockDepartment(id: string): DepartmentBundle {
             name: "Science",
             head: "Mr.Alex Johnson",
         },
-        subjects: ["Physics", "Chemisty", "Biology"],
+        subjects: ["Physics", "Chemistry", "Biology"],
         classes: ["7A", "7B"],
         teachers: ["Baba", "Mama"],
     };

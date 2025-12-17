@@ -53,18 +53,22 @@ export function StudentTabs(props: StudentTabsProps) {
     return (
         <Tabs defaultValue="overview" className="w-full">
             <div className="flex items-center justify-between">
-                <TabsList className="flex-wrap">
+                <TabsList className="flex-wrap tabs">
                     <TabsTrigger value="overview" className="gap-2 cursor-pointer">
-                        <GraduationCap className="h-4 w-4"/> Overview
+                        <GraduationCap className="h-4 w-4"/>
+                        <span className="tabs-text">Overview</span>
                     </TabsTrigger>
                     <TabsTrigger value="subjects" className="gap-2 cursor-pointer">
-                        <BookOpen className="h-4 w-4"/> Subjects
+                        <BookOpen className="h-4 w-4"/>
+                        <span className="tabs-text">Subjects</span>
                     </TabsTrigger>
                     <TabsTrigger value="performance" className="gap-2 cursor-pointer">
-                        <ClipboardList className="h-4 w-4"/> Performance
+                        <ClipboardList className="h-4 w-4"/>
+                        <span className="tabs-text">Performance</span>
                     </TabsTrigger>
                     <TabsTrigger value="guardians" className="gap-2 cursor-pointer">
-                        <UserCircle2 className="h-4 w-4"/> Guardians
+                        <UserCircle2 className="h-4 w-4"/>
+                        <span className="tabs-text">Guardians</span>
                     </TabsTrigger>
                 </TabsList>
             </div>

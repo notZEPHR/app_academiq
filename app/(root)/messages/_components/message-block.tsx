@@ -13,7 +13,7 @@ import {formatReceiver, formatTimeAgo, getAvatarFallback} from "@/lib/utils";
 
 const MessageBlock = () => {
     const [searchQuery, setSearchQuery] = useState("");
-    const [now, setNow] = useState(new Date().toISOString())
+    const [, setNow] = useState(new Date().toISOString())
 
     useEffect(() => {
         const interval = setInterval(() => setNow(new Date().toISOString()), 60 * 1000);

@@ -4,7 +4,7 @@ import React, {useEffect, useState} from "react";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 
 import {AttendanceStatus} from "@/types/utils";
 import {useAttendanceStore} from "@/lib/store/attendance-store";
@@ -46,11 +46,11 @@ const classStudents: Record<string, string[]> = {
 /* --------------------------------------------------------------------- */
 
 export default function EditAttendanceForm({
-    classes,
-    className,
-    initialData,
-    onCompleteChange,
-}: EditAttendanceFormProps) {
+                                               classes,
+                                               className,
+                                               initialData,
+                                               onCompleteChange,
+                                           }: EditAttendanceFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
@@ -83,7 +83,7 @@ export default function EditAttendanceForm({
         mode: "onBlur",
     });
 
-    const {control, handleSubmit, setValue, getValues, reset} = form;
+    const {control, handleSubmit, setValue, getValues} = form;
 
     // Initialize form with initial data
     useEffect(() => {
@@ -191,7 +191,7 @@ export default function EditAttendanceForm({
         <div className={cn("contents", className)}>
             {!isComplete ? (
                 <AnimatePresence mode="wait">
-                    <motion.div initial="hidden" animate="visible" exit="exit" transition={{duration: 0.18}}>
+                    <MotionDiv initial="hidden" animate="visible" exit="exit" transition={{duration: 0.18}}>
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             <FieldGroup>
                                 <FieldSet>
@@ -300,7 +300,8 @@ export default function EditAttendanceForm({
 
                                                                     <DialogContent className="rounded-lg p-6 max-w-md">
                                                                         <DialogHeader>
-                                                                            <DialogTitle>Add note for {student}</DialogTitle>
+                                                                            <DialogTitle>Add note
+                                                                                for {student}</DialogTitle>
                                                                         </DialogHeader>
 
                                                                         <Textarea
@@ -393,10 +394,10 @@ export default function EditAttendanceForm({
                                 </FieldSet>
                             </FieldGroup>
                         </form>
-                    </motion.div>
+                    </MotionDiv>
                 </AnimatePresence>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -415,7 +416,7 @@ export default function EditAttendanceForm({
                     >
                         Edit Again
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

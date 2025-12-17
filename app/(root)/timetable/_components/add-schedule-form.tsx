@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -92,7 +92,7 @@ export default function AddScheduleForm({className, onCompleteChange}: AddSchedu
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -273,11 +273,11 @@ export default function AddScheduleForm({className, onCompleteChange}: AddSchedu
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -296,7 +296,7 @@ export default function AddScheduleForm({className, onCompleteChange}: AddSchedu
                     >
                         Add Another Schedule
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

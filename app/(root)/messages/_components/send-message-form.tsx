@@ -6,7 +6,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {Textarea} from "@/components/ui/textarea";
 import {cn} from "@/lib/utils";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
 import {Controller, useForm} from "react-hook-form";
 import {Button} from "@/components/ui/button";
@@ -15,7 +15,7 @@ import {z} from "zod";
 import {sendMessageSchema} from "@/lib/formSchemas";
 import {zodResolver} from "@hookform/resolvers/zod";
 import CustomLoader from "@/components/custom-loader";
-import {Message} from "@/types/utils";
+import {Fields, Message} from "@/types/utils";
 import {useMessageStore} from "@/lib/store/message-store";
 
 type formSchema = z.infer<typeof sendMessageSchema>
@@ -25,7 +25,7 @@ interface SendMessageProps {
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "title", label: "Message Title", type: "text", placeholder: "Enter message title"},
     {name: "category", label: "Recipient Category", type: "select", placeholder: "Select Category"},
     {name: "recipient", label: "Select recipients", type: "select", placeholder: "Select specific recipients"},
@@ -77,6 +77,7 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
         defaultValues,
     });
 
+    // eslint-disable-next-line react-hooks/incompatible-library
     const selectedCategory = form.watch("category")
     const isCategorySelected =
         selectedCategory == "admins" ||
@@ -136,7 +137,7 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -249,11 +250,11 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -272,7 +273,7 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
                     >
                         Send another.
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
 
         </div>

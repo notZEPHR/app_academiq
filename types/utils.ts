@@ -18,6 +18,8 @@ export type Grades = "A" | "B" | "C" | "D" | "F";
 
 export type Priority = "high" | "medium" | "low";
 
+export type FeeStatus = "paid" | "unpaid" | "partial";
+
 
 export interface Fields {
     name: string;
@@ -165,4 +167,32 @@ export interface Message {
     body: string;
     time: string;
     unread: boolean;
+}
+
+export interface Resource {
+    id: string,
+    name: string,
+    type: string,
+    size: string,
+    category: string,
+    uploadDate: string,
+}
+
+export interface Revenue {
+    id: string;
+    name: string;
+    amount: string;
+}
+
+export type Expense = Revenue & {
+    date: string;
+}
+
+export type Salary = Expense & {
+    category: string;
+}
+
+export type Fee = Expense & {
+    class: string;
+    status: FeeStatus
 }

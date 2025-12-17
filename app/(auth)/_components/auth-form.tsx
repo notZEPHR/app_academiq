@@ -137,7 +137,7 @@ export default function AuthForm() {
                                 </Link>
                             ))}
                         </div>
-                        <span className="text-xs mb-[10px]">
+                        <span className="text-xs mb-2.5">
               or use your email and password to login
             </span>
 
@@ -302,7 +302,7 @@ export default function AuthForm() {
                                 </Link>
                             ))}
                         </div>
-                        <span className="text-xs mb-[10px]">
+                        <span className="text-xs mb-2.5">
               or use your email for registration
             </span>
                         <FieldGroup className="w-full">

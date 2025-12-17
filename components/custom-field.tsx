@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useRef, useState} from "react";
 import {Field, FieldError, FieldLabel} from "@/components/ui/field";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Input} from "@/components/ui/input";
@@ -6,6 +6,8 @@ import {ControllerFieldState, ControllerRenderProps} from "react-hook-form";
 import {useClassStore} from "@/lib/store/class-store";
 import {useDepartmentStore} from "@/lib/store/department-store";
 import {departments} from "@/constants/utils";
+import {CheckCircle2} from "lucide-react";
+import {Progress} from "@/components/ui/progress";
 
 interface CustomFieldProps {
     f: {
@@ -22,12 +24,53 @@ interface CustomFieldProps {
 }
 
 const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelection}: CustomFieldProps) => {
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploaded, setUploaded] = useState(false);
+    const uploadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
     // Access the store to set the class
     const setClass = useClassStore((state) => state.setClass);
 
-
     // Access the store to set the department
     const setDepartment = useDepartmentStore((state) => state.setDepartment);
+
+    async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0];
+
+        // Clear any existing interval
+        if (uploadIntervalRef.current) {
+            clearInterval(uploadIntervalRef.current);
+            uploadIntervalRef.current = null;
+        }
+
+        if (file) {
+            setUploaded(false);
+            setIsUploading(true);
+            setUploadProgress(0);
+
+            // Simulate file upload progress
+            uploadIntervalRef.current = setInterval(() => {
+                setUploadProgress((prev) => {
+                    if (prev >= 100) {
+                        if (uploadIntervalRef.current) {
+                            clearInterval(uploadIntervalRef.current);
+                            uploadIntervalRef.current = null;
+                        }
+                        setUploaded(true);
+                        setIsUploading(false);
+                        // setUploadProgress(0);
+                        return 100;
+                    }
+                    return prev + 2;
+                });
+            }, 100);
+
+        } else {
+            setUploadProgress(0);
+            setIsUploading(false);
+        }
+    }
 
     return (
         <Field data-invalid={fieldState.invalid}>
@@ -144,12 +187,34 @@ const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelect
                         id={f.name}
                         type="file"
                         placeholder={f.placeholder}
-                        onChange={(e) => field.onChange(e.target.files?.[0])}
                         aria-invalid={fieldState.invalid}
                         aria-describedby={
                             fieldState.invalid ? `${f.name}-error` : undefined
                         }
+                        onChange={async (e) => {
+                            await handleFileChange(e);
+                            field.onChange(e.target.files?.[0] ?? null);
+                        }}
                     />
+
+                    {(isUploading || uploaded) && (
+                        <div className="mt-2 space-y-1">
+                            <div
+                                className="flex justify-between text-xs text-muted-foreground">
+                                <span>
+                                    {!uploaded ? "Uploading..." : "Uploaded"}
+                                </span>
+                                <span>
+                                    {!uploaded ? `${Math.round(uploadProgress)}%` :
+                                        <CheckCircle2
+                                            className="h-5 w-5 stroke-emerald-400"/>
+                                    }
+                                </span>
+                            </div>
+                            <Progress value={uploadProgress} className="h-2"/>
+                        </div>
+                    )}
+
                     {fieldState.invalid && (
                         <FieldError
                             id={`${f.name}-error`}

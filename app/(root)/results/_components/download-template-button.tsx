@@ -10,13 +10,7 @@ const DownloadTemplateButton = () => {
                 type="button"
                 onClick={() => {
                     // Create a sample Excel template CSV content
-                    const csvContent = `
-                    Student Name,Subject,Score,Grade
-                    John Doe,Mathematics,85,A
-                    Jane Smith,Mathematics,92,A
-                    Bob Johnson,Mathematics,78,B
-                    Alice Williams,Mathematics,65,C
-                    Charlie Brown,Mathematics,88,A`;
+                    const csvContent = `Student Name,Subject,Score,Grade`;
                     const blob = new Blob([csvContent], {type: 'text/csv;charset=utf-8;'});
                     const link = document.createElement('a');
                     const url = URL.createObjectURL(blob);

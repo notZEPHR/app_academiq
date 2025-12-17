@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -14,11 +14,12 @@ import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {departments} from "@/constants/utils";
+import {Fields} from "@/types/utils";
 
 
 type formSchema = z.infer<typeof addClassSchema>
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
     {name: "department", label: "Department", type: "text", placeholder: "Select department"},
     {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
@@ -71,7 +72,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                 <>
                     {/* Form */}
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -151,11 +152,11 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -164,17 +165,17 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                     <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
                         <CheckCircle2 className="h-8 w-8 text-primary"/>
                     </div>
-                    <h2 className="text-2xl font-bold mb-2">Form Submitted!</h2>
+                    <h2 className="text-2xl font-bold mb-2">Class Added!</h2>
                     <p className="text-muted-foreground mb-6">
-                        Thank you for completing the form. We&apos;ll be in touch soon.
+                        Class has been added successfully.
                     </p>
                     <Button
                         className="cursor-pointer"
                         onClick={resetAll}
                     >
-                        Start Over
+                        Create Another
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

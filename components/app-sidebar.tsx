@@ -4,7 +4,6 @@ import * as React from "react";
 import {useEffect, useMemo} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {useTheme} from "next-themes";
 import {SearchForm} from "@/components/search-form";
 import {SidebarBranding} from "@/components/sidebar-branding";
 import {
@@ -30,7 +29,6 @@ import {useMessageStore} from "@/lib/store/message-store";
 
 export function AppSidebar() {
     const pathname = usePathname();
-    const {theme} = useTheme();
     const {isMobile, setOpenMobile} = useSidebar();
 
     const defaultUser: User = {

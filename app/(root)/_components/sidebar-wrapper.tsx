@@ -27,9 +27,6 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
                     }}
                 />
                 {children}
-                {/*<BadgeNumberInit>*/}
-                {/*    {children}*/}
-                {/*</BadgeNumberInit>*/}
             </SidebarInset>
         </SidebarProvider>
     )

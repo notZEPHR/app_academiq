@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -13,7 +13,7 @@ import {editExamSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Exam} from "@/types/utils";
+import {Exam, Fields} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editExamSchema>;
 
@@ -28,7 +28,7 @@ const classes = [
     {label: "7D", value: "7D"},
 ];
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "type", label: "Exam Type", type: "text", placeholder: "Enter exam type"},
     {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
     {name: "date", label: "Exam Date", type: "date", placeholder: "Add Exam Date"},
@@ -56,7 +56,7 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
     // Parse class from Exam if it's a string, otherwise assume it's already an array
     const parseClassValue = (classValue: string | string[]): string[] => {
         if (Array.isArray(classValue)) return classValue;
-        if (typeof classValue === 'string' && classValue.trim()) {
+        if (classValue.trim()) {
             // If it's a comma-separated string, split it
             return classValue.split(',').map(c => c.trim()).filter(c => c);
         }
@@ -66,7 +66,7 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
     const defaultValues: FormSchema = initialData ? {
         id: initialData.id,
         type: initialData.name,
-        class: parseClassValue(initialData.class as any),
+        class: parseClassValue(initialData.class as string),
         date: toInputDate(initialData.date),
         status: initialData.status,
     } : {
@@ -87,7 +87,7 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
             form.reset({
                 id: initialData.id,
                 type: initialData.name,
-                class: parseClassValue(initialData.class as any),
+                class: parseClassValue(initialData.class as string),
                 date: toInputDate(initialData.date),
                 status: initialData.status,
             });
@@ -111,7 +111,7 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
             form.reset({
                 id: initialData.id,
                 type: initialData.name,
-                class: parseClassValue(initialData.class as any),
+                class: parseClassValue(initialData.class as string),
                 date: toInputDate(initialData.date),
                 status: initialData.status,
             });
@@ -123,7 +123,7 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -208,11 +208,11 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -231,7 +231,7 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
                     >
                         Edit Again
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

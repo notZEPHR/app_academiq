@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -13,7 +13,7 @@ import {editAnnouncementSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Announcement, Priority} from "@/types/utils";
+import {Announcement, Fields, Priority} from "@/types/utils";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
 import {toast} from "sonner";
@@ -40,7 +40,7 @@ const departments = [
     {label: "Arts", value: "arts"},
 ];
 
-const inputFields = [
+const inputFields: Fields[] = [
     {
         name: "name",
         label: "Announcement Title",
@@ -93,7 +93,7 @@ export default function EditAnnouncementForm({
     // Parse class from Announcement if it's a string, otherwise assume it's already an array
     const parseClassValue = (classValue: string | string[]): string[] => {
         if (Array.isArray(classValue)) return classValue;
-        if (typeof classValue === "string" && classValue.trim()) {
+        if (classValue.trim()) {
             // If it's a comma-separated string, split it
             return classValue
                 .split(",")
@@ -124,6 +124,7 @@ export default function EditAnnouncementForm({
         defaultValues,
     });
 
+    // eslint-disable-next-line react-hooks/incompatible-library
     const selectedCategory = form.watch("category");
     const isCategorySelected =
         selectedCategory == "departments" || selectedCategory == "classes";
@@ -196,7 +197,7 @@ export default function EditAnnouncementForm({
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -308,11 +309,11 @@ export default function EditAnnouncementForm({
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -328,7 +329,7 @@ export default function EditAnnouncementForm({
                     <Button className="cursor-pointer" onClick={resetAll}>
                         Edit Again
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

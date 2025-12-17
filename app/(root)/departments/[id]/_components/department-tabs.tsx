@@ -60,18 +60,22 @@ export function DepartmentTabs({
     return (
         <Tabs defaultValue="overview" className="w-full">
             <div className="flex items-center justify-between">
-                <TabsList className="flex-wrap">
+                <TabsList className="flex-wrap tabs">
                     <TabsTrigger value="overview" className="gap-2 cursor-pointer">
-                        <Info className="h-4 w-4"/> Overview
+                        <Info className="h-4 w-4"/>
+                        <span className="tabs-text">Overview</span>
                     </TabsTrigger>
                     <TabsTrigger value="subjects" className="gap-2 cursor-pointer">
-                        <BookOpen className="h-4 w-4"/> Subjects
+                        <BookOpen className="h-4 w-4"/>
+                        <span className="tabs-text">Subjects</span>
                     </TabsTrigger>
                     <TabsTrigger value="classes" className="gap-2 cursor-pointer">
-                        <Layers3 className="h-4 w-4"/> Classes
+                        <Layers3 className="h-4 w-4"/>
+                        <span className="tabs-text">Classes</span>
                     </TabsTrigger>
                     <TabsTrigger value="teachers" className="gap-2 cursor-pointer">
-                        <Users2 className="h-4 w-4"/> Teachers
+                        <Users2 className="h-4 w-4"/>
+                        <span className="tabs-text">Teachers</span>
                     </TabsTrigger>
                 </TabsList>
             </div>

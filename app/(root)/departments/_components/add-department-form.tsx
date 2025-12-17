@@ -10,14 +10,15 @@ import {Button} from "@/components/ui/button";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {CheckCircle2} from "lucide-react";
 import {addDepartmentSchema} from "@/lib/formSchemas";
+import {Fields} from "@/types/utils";
 
 
 type DepartmentFormValues = z.infer<typeof addDepartmentSchema>;
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "name", label: "Department Name", type: "text", placeholder: "e.g. Science"},
     {name: "head", label: "Head of Department", type: "text", placeholder: "e.g. Mr.Alex Johnson"},
 ];
@@ -67,7 +68,7 @@ export default function AddDepartmentForm({
             {!isComplete ? (
                 <>
                     <AnimatePresence>
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -121,11 +122,11 @@ export default function AddDepartmentForm({
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -144,7 +145,7 @@ export default function AddDepartmentForm({
                     >
                         Add Another
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
 
         </div>

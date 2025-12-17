@@ -3,7 +3,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2} from "lucide-react";
 import {cn} from "@/lib/utils";
@@ -36,7 +36,8 @@ export default function UploadResultForm({
     const [isComplete, setIsComplete] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
-    const uploadIntervalRef = useRef<NodeJS.Timeout | null>(null);
+    const [uploaded, setUploaded] = useState(false);
+    const uploadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const form = useForm<ResultsFormData>({
         resolver: zodResolver(uploadResultSchema),
@@ -86,6 +87,7 @@ export default function UploadResultForm({
         }
 
         if (file) {
+            setUploaded(false);
             setIsUploading(true);
             setUploadProgress(0);
 
@@ -97,16 +99,17 @@ export default function UploadResultForm({
                             clearInterval(uploadIntervalRef.current);
                             uploadIntervalRef.current = null;
                         }
+                        setUploaded(true);
                         setIsUploading(false);
-                        setUploadProgress(0);
-                        return 0;
+                        // setUploadProgress(0);
+                        return 100;
                     }
                     return prev + 2;
                 });
             }, 100);
 
             // Update form field value
-            form.setValue("results", file as any);
+            form.setValue("results", file as File);
         } else {
             setUploadProgress(0);
             setIsUploading(false);
@@ -117,7 +120,7 @@ export default function UploadResultForm({
         <div className={cn("contents", className)}>
             {!isComplete ? (
                 <AnimatePresence mode="wait">
-                    <motion.div
+                    <MotionDiv
                         initial="hidden"
                         animate="visible"
                         exit="exit"
@@ -173,17 +176,24 @@ export default function UploadResultForm({
                                                             aria-describedby={
                                                                 fieldState.invalid ? "results-error" : undefined
                                                             }
-                                                            onChange={(e) => {
-                                                                handleFileChange(e);
+                                                            onChange={async (e) => {
+                                                                await handleFileChange(e);
                                                                 field.onChange(e.target.files?.[0] ?? null);
                                                             }}
                                                         />
-                                                        {isUploading && (
+                                                        {(isUploading || uploaded) && (
                                                             <div className="mt-2 space-y-1">
                                                                 <div
                                                                     className="flex justify-between text-xs text-muted-foreground">
-                                                                    <span>Uploading...</span>
-                                                                    <span>{Math.round(uploadProgress)}%</span>
+                                                                    <span>
+                                                                        {!uploaded ? "Uploading..." : "Uploaded"}
+                                                                    </span>
+                                                                    <span>
+                                                                        {!uploaded ? `${Math.round(uploadProgress)}%` :
+                                                                            <CheckCircle2
+                                                                                className="h-5 w-5 stroke-emerald-400"/>
+                                                                        }
+                                                                    </span>
                                                                 </div>
                                                                 <Progress value={uploadProgress} className="h-2"/>
                                                             </div>
@@ -209,20 +219,20 @@ export default function UploadResultForm({
                                             {isSubmitting ? (
                                                 <>
                                                     <CustomLoader/>
-                                                    &nbsp;Saving...
+                                                    &nbsp;Uploading...
                                                 </>
                                             ) : (
-                                                "Save Attendance"
+                                                "Upload Results"
                                             )}
                                         </Button>
                                     </div>
                                 </FieldSet>
                             </FieldGroup>
                         </form>
-                    </motion.div>
+                    </MotionDiv>
                 </AnimatePresence>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -238,7 +248,7 @@ export default function UploadResultForm({
                     <Button className="cursor-pointer" onClick={resetAll}>
                         Start Over
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

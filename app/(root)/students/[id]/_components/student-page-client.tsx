@@ -25,7 +25,7 @@ export function StudentPageClient({
 
     useEffect(() => {
         setInitialData(initialData);
-    }, [initialData]);
+    }, [initialData, setInitialData]);
 
     if (!data) return null;
 

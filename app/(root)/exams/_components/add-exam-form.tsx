@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -13,6 +13,7 @@ import {addExamSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
+import {Fields} from "@/types/utils";
 
 
 type formSchema = z.infer<typeof addExamSchema>
@@ -28,7 +29,7 @@ const classes = [
     {label: "7D", value: "7D"},
 ];
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "type", label: "Exam Type", type: "text", placeholder: "Enter exam type"},
     {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
     {name: "date", label: "Exam Date", type: "date", placeholder: "Add Exam Date"},
@@ -82,7 +83,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                 <>
                     {/* Form */}
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -158,11 +159,11 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -181,7 +182,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                     >
                         Start Over
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

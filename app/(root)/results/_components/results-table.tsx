@@ -28,7 +28,7 @@ import UploadResults from "@/app/(root)/results/_components/upload-results";
 import dynamic from "next/dynamic";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 
-const ResultsPreview = dynamic(() => import("./results-preview"));
+const ResultsPreview = dynamic(() => import("../../_components/preview"));
 
 type ResultsTable = Result;
 
@@ -67,6 +67,10 @@ export default function ResultsTable({data}: ResultsTableProps) {
             setPendingAction(null);
         }, 1000);
     };
+
+    const handleDelete = () => {
+        console.log("The result was deleted");
+    }
 
     const isResultBusy = (resultId: string) => pendingAction?.id === resultId;
 
@@ -159,7 +163,7 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                         variant="outline"
                                         size="icon"
                                         className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
-                                        onClick={() => handleAction(results, row.original.id, "delete")}
+                                        onClick={() => handleDelete()}
                                         disabled={busy}
                                     >
                                         {busy && pendingAction?.type === "delete" ? (
@@ -178,6 +182,7 @@ export default function ResultsTable({data}: ResultsTableProps) {
         },
     ];
 
+    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         data,
         columns,
@@ -211,7 +216,7 @@ export default function ResultsTable({data}: ResultsTableProps) {
                         <DialogTitle></DialogTitle>
                         <DialogDescription></DialogDescription>
                     </DialogHeader>
-                    <ResultsPreview className="contents" results={selectedResult}/>
+                    <ResultsPreview className="contents" document={selectedResult}/>
                 </DialogContent>
             </Dialog>
             <Card>
@@ -241,8 +246,8 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                 <SelectValue placeholder="Select Class"/>
                             </SelectTrigger>
                             <SelectContent>
-                                {classes.map((cls) => (
-                                    <SelectItem key={cls} value={cls}>
+                                {classes.map((cls, index) => (
+                                    <SelectItem key={index} value={cls}>
                                         {cls}
                                     </SelectItem>
                                 ))}

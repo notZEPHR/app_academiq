@@ -45,7 +45,7 @@ export const getPasswordStrength = (password: string) => {
 
     // Variety scoring (max 60 pts)
     // give 15 pts for each character class present
-    let varietyScore = 0
+    let varietyScore: number
     const classes = [hasLower, hasUpper, hasNumber, hasSpecial]
     varietyScore = classes.reduce((acc, present) => acc + (present ? 15 : 0), 0)
     // bonus for having 3+ classes
@@ -102,3 +102,16 @@ export const formatTimeAgo = (timestamp: string) => {
     if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
     return `${Math.floor(diff / 86400)} day${Math.floor(diff / 86400) > 1 ? "s" : ""} ago`;
 };
+
+export const formatCurrency = (value: { amount: string }[]) => {
+    const total = value.reduce(
+        (sum, item) => sum + Number(item.amount), 0
+    );
+
+    return (
+        total.toLocaleString("sw-TZ", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0,
+        })
+    )
+}

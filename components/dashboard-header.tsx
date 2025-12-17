@@ -16,6 +16,7 @@ import {Bell, LogOut, Settings, User} from "lucide-react";
 import {useRouter} from "next/navigation";
 import {toast} from "sonner";
 import {AnimatedThemeToggler} from "./ui/animated-theme-toggler";
+import {Badge} from "@/components/ui/badge";
 
 interface DashboardHeaderProps {
     user?: {
@@ -63,7 +64,7 @@ export function DashboardHeader({user}: DashboardHeaderProps) {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56" align="end" forceMount>
-                        <DropdownMenuLabel className="font-normal">
+                        <DropdownMenuLabel className="flex justify-between font-normal">
                             <div className="flex flex-col space-y-1">
                                 <p className="text-sm font-medium leading-none">
                                     {user?.name || "User"}
@@ -72,6 +73,7 @@ export function DashboardHeader({user}: DashboardHeaderProps) {
                                     {user?.email || "user@school.edu"}
                                 </p>
                             </div>
+                            <Badge variant="outline" className="h-6 w-14">{user?.role}</Badge>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator/>
                         <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/settings")}>

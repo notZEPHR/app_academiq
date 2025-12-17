@@ -21,7 +21,7 @@ function Progress({
                 : color === "emerald-500"
                     ? "bg-emerald-500"
                     : typeof color === "string" && color.length
-                        ? `bg-${color}` // fallback (may be purged if dynamic)
+                        ? `bg-${color}` // fallback (maybe purged if dynamic)
                         : "bg-primary";
     return (
         <ProgressPrimitive.Root

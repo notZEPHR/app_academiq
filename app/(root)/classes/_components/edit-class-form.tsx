@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -14,11 +14,11 @@ import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {departments} from "@/constants/utils";
-import {Class} from "@/types/utils";
+import {Class, Fields} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editClassSchema>;
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
     {name: "department", label: "Department", type: "select", placeholder: "Select department"},
     {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
@@ -95,7 +95,7 @@ export default function EditClassForm({className, initialData, onCompleteChange}
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -182,11 +182,11 @@ export default function EditClassForm({className, initialData, onCompleteChange}
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -205,7 +205,7 @@ export default function EditClassForm({className, initialData, onCompleteChange}
                     >
                         Edit Again
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

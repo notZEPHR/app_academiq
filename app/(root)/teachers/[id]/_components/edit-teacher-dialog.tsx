@@ -39,11 +39,7 @@ export function EditTeacherDialog() {
     const [previewUrl, setPreviewUrl] = useState<string>(teacher?.image ?? "");
 
     // Access department and setDepartment from store
-    const selectedDepartment = useDepartmentStore((state) => state.department)
     const setDepartment = useDepartmentStore((state) => state.setDepartment)
-
-    const subjectSelection =
-        departmentSubjects.find((d) => d.department === selectedDepartment || teacher?.department)?.subjects ?? [];
 
     const defaultValues: FormSchema = teacher ? {
         id: teacher.id,
@@ -114,12 +110,13 @@ export function EditTeacherDialog() {
     }, [open, teacher, form, setDepartment]);
 
     // Update subject selection when department changes
+    const departmentValue = form.watch("department")
     useEffect(() => {
         const dept = form.watch("department");
         if (dept) {
             setDepartment(dept);
         }
-    }, [form.watch("department"), setDepartment]);
+    }, [departmentValue, setDepartment, form]);
 
     const onSubmit = async (data: FormSchema) => {
         setSaving(true);

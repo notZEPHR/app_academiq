@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -13,7 +13,7 @@ import {editAssignmentSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Assignment} from "@/types/utils";
+import {Assignment, Fields} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editAssignmentSchema>;
 
@@ -28,7 +28,7 @@ const classes = [
     {label: "7D", value: "7D"},
 ];
 
-const inputFields = [
+const inputFields: Fields[] = [
     {name: "name", label: "Assignment Name", type: "text", placeholder: "Enter assignment type"},
     {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
     {name: "date", label: "Assignment Date", type: "date", placeholder: "Add Assignment Date"},
@@ -55,7 +55,7 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
     // Parse class from Assignment if it's a string, otherwise assume it's already an array
     const parseClassValue = (classValue: string | string[]): string[] => {
         if (Array.isArray(classValue)) return classValue;
-        if (typeof classValue === 'string' && classValue.trim()) {
+        if (classValue.trim()) {
             // If it's a comma-separated string, split it
             return classValue.split(',').map(c => c.trim()).filter(c => c);
         }
@@ -114,7 +114,7 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             initial="hidden"
                             animate="visible"
                             exit="exit"
@@ -188,11 +188,11 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -211,7 +211,7 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
                     >
                         Edit Again
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

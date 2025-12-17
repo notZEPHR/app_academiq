@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -204,7 +204,7 @@ export default function AddStudentForm({
             shouldValidate: false,
             shouldDirty: true
         })
-    }, [selectedTeacher]);
+    }, [selectedTeacher, form]);
 
     // Calculate progress percentage
     const progress = ((step + 1) / steps.length) * 100;
@@ -288,7 +288,7 @@ export default function AddStudentForm({
 
                     {/* Form */}
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             key={step}
                             initial="hidden"
                             animate="visible"
@@ -351,11 +351,11 @@ export default function AddStudentForm({
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -374,7 +374,7 @@ export default function AddStudentForm({
                     >
                         Start Over
                     </Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );

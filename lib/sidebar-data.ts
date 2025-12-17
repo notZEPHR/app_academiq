@@ -18,6 +18,7 @@ import {
     UserPlus,
     Users,
 } from "lucide-react";
+import React from "react";
 
 export type Role = "admin" | "teacher" | "parent" | "accountant" | "secretary";
 

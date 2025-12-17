@@ -1,11 +1,22 @@
+"use client"
+
 import React from 'react'
 import {Card, CardContent, CardHeader} from "@/components/ui/card";
 import {Download, FileText, Search} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
+import {Resource} from "@/types/utils";
 
-const ResourceCards = () => {
+interface ResourceCardProps {
+    resources: Resource[];
+}
+
+const ResourceCards = ({resources}: ResourceCardProps) => {
+    const handleDownload = () => {
+        console.log("File Downloaded");
+    }
+
     return (
         <Card>
             <CardHeader>
@@ -29,17 +40,22 @@ const ResourceCards = () => {
                                     <p className="font-medium">{resource.name}</p>
                                     <div className="flex items-center gap-2 mt-1">
                                         <Badge variant="outline">{resource.type}</Badge>
-                                        <span className="text-sm text-muted-foreground">
-                        {resource.size}
-                      </span>
+                                        {/*<span className="text-sm text-muted-foreground">*/}
+                                        {/*  {resource.category}*/}
+                                        {/*</span>*/}
                                         <span className="text-sm text-muted-foreground">•</span>
                                         <span className="text-sm text-muted-foreground">
-                        {resource.category}
-                      </span>
+                                            {resource.size}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
-                            <Button variant="ghost" size="icon">
+                            <Button
+                                variant="ghost"
+                                onClick={handleDownload}
+                                size="icon"
+                                className="cursor-pointer"
+                            >
                                 <Download className="h-4 w-4"/>
                             </Button>
                         </div>

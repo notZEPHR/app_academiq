@@ -25,18 +25,22 @@ export function TeacherTabs(props: TeacherTabsProps) {
     return (
         <Tabs defaultValue="overview" className="w-full">
             <div className="flex items-center justify-between">
-                <TabsList className="flex-wrap">
+                <TabsList className="flex-wrap tabs">
                     <TabsTrigger value="overview" className="gap-2">
-                        <Info className="h-4 w-4"/> Overview
+                        <Info className="h-4 w-4"/>
+                        <span className="tabs-text">Overview</span>
                     </TabsTrigger>
                     <TabsTrigger value="subjects" className="gap-2">
-                        <BookOpen className="h-4 w-4"/> Subjects
+                        <BookOpen className="h-4 w-4"/>
+                        <span className="tabs-text">Subjects</span>
                     </TabsTrigger>
                     <TabsTrigger value="resume" className="gap-2">
-                        <FileSpreadsheet className="h-4 w-4"/> Resume
+                        <FileSpreadsheet className="h-4 w-4"/>
+                        <span className="tabs-text">Resume</span>
                     </TabsTrigger>
                     <TabsTrigger value="schedule" className="gap-2">
-                        <Clock className="h-4 w-4"/> Schedule
+                        <Clock className="h-4 w-4"/>
+                        <span className="tabs-text">Schedule</span>
                     </TabsTrigger>
                 </TabsList>
             </div>

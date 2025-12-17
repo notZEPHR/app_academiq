@@ -4,7 +4,7 @@ import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {Field, FieldDescription, FieldGroup, FieldLabel,} from "@/components/ui/field";
 import {InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot,} from "@/components/ui/input-otp";
-import {useEffect, useRef, useState, useTransition} from "react";
+import React, {useEffect, useRef, useState, useTransition} from "react";
 // import { verifyOTP } from "@/lib/actions";
 import {useRouter} from "next/navigation";
 import {Input} from "@/components/ui/input";
@@ -44,7 +44,8 @@ export function OTPForm({
     };
 
     useEffect(() => {
-        startOtpResendCountdown();
+        const id = setTimeout(() => startOtpResendCountdown(), 0)
+        return () => clearTimeout(id);
     }, []);
 
     return (

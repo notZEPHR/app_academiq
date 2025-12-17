@@ -11,8 +11,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
     import.meta.url
 ).toString();
 
-type ResultsPreviewProps = {
-    results: string | null;
+type PreviewProps = {
+    document: string | null;
     width?: number;
     height?: number;
     page?: number;
@@ -20,10 +20,10 @@ type ResultsPreviewProps = {
 };
 
 export default function Preview({
-                                    results,
+                                    document,
                                     height = 360,
                                     className,
-                                }: ResultsPreviewProps) {
+                                }: PreviewProps) {
     const [numPages, setNumPages] = useState<number | null>(null);
     const [pageNumber, setPageNumber] = React.useState(1);
     const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function Preview({
         }
     };
 
-    if (error && results) {
+    if (error && document) {
         setError(null);
     }
 
@@ -118,7 +118,7 @@ export default function Preview({
 
                 <div className="border rounded-md p-2 overflow-auto max-h-[70vh] max-w-[80vw]">
                     <Document
-                        file={results}
+                        file={document}
                         onLoadSuccess={({numPages}) => setNumPages(numPages)}
                     >
                         <Page

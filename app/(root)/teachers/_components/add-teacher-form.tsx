@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useState} from "react";
-import {AnimatePresence, motion} from "framer-motion";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -133,9 +133,9 @@ const variants = {
 };
 
 export default function AddTeacherForm({
-                        className,
-                        onSubmit,
-                    }: MultiStepFormProps & { className?: string }) {
+                                           className,
+                                           onSubmit,
+                                       }: MultiStepFormProps & { className?: string }) {
     const [step, setStep] = useState(0);
     const [formData, setFormData] = useState<Partial<FormData>>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -221,12 +221,12 @@ export default function AddTeacherForm({
                     {/* Progress bar */}
                     <div className="mb-8">
                         <div className="flex justify-between mb-2">
-              <span className="text-sm font-medium">
-                Step {step + 1} of {steps.length}
-              </span>
+                          <span className="text-sm font-medium">
+                            Step {step + 1} of {steps.length}
+                          </span>
                             <span className="text-sm font-medium">
-                {Math.round(progress)}%
-              </span>
+                                {Math.round(progress)}%
+                            </span>
                         </div>
                         <Progress value={progress} className="h-2"/>
                     </div>
@@ -254,7 +254,7 @@ export default function AddTeacherForm({
 
                     {/* Form */}
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <MotionDiv
                             key={step}
                             initial="hidden"
                             animate="visible"
@@ -289,6 +289,8 @@ export default function AddTeacherForm({
                                                             type="teacher"
                                                             subjectSelection={subjectSelection}
                                                         />
+
+
                                                     )}
                                                 />
                                             </div>
@@ -325,11 +327,11 @@ export default function AddTeacherForm({
                                     </Button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </AnimatePresence>
                 </>
             ) : (
-                <motion.div
+                <MotionDiv
                     initial={{opacity: 0, scale: 0.9}}
                     animate={{opacity: 1, scale: 1}}
                     transition={{duration: 0.5}}
@@ -343,7 +345,7 @@ export default function AddTeacherForm({
                         Thank you for completing the form. We&apos;ll be in touch soon.
                     </p>
                     <Button className="cursor-pointer" onClick={resetAll}>Start Over</Button>
-                </motion.div>
+                </MotionDiv>
             )}
         </div>
     );
