@@ -60,7 +60,6 @@ export default function EditScheduleForm({
                                              initialData,
                                              selectedClass,
                                          }: EditScheduleFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     // Parse time string like "08:00 - 08:55" into start and end times
@@ -97,12 +96,12 @@ export default function EditScheduleForm({
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = (data: FormSchema) => {
         console.log("Updated schedule data:", data);
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

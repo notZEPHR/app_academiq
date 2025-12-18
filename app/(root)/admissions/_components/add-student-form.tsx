@@ -154,7 +154,6 @@ export default function AddStudentForm({
                                        }: MultiStepFormProps) {
     const [step, setStep] = useState(0);
     const [formData, setFormData] = useState<Partial<FormData>>({});
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
 
@@ -206,6 +205,8 @@ export default function AddStudentForm({
         })
     }, [selectedTeacher, form]);
 
+    const {isSubmitting} = form.formState;
+
     // Calculate progress percentage
     const progress = ((step + 1) / steps.length) * 100;
 
@@ -221,13 +222,11 @@ export default function AddStudentForm({
         } else {
             // Final step submission
             console.log("the updated data is:", updatedData);
-            setIsSubmitting(true);
             setTimeout(() => {
                 if (onSubmit) {
                     onSubmit(updatedData as FormData);
                 }
                 setIsComplete(true);
-                setIsSubmitting(false);
             }, 1500);
         }
     };

@@ -15,11 +15,15 @@ import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
-import {Announcement, AnnouncementCategory, Fields, Priority} from "@/types/utils";
+import {Announcement, AnnouncementCategory, Priority} from "@/types/utils";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
 
 
 type formSchema = z.infer<typeof addAnnouncementSchema>
+
+type AddAnnouncementFields = keyof formSchema;
+
+type InputType = "text" | "select" | "date";
 
 const priorities: Priority[] = ["high", "medium", "low"];
 
@@ -49,7 +53,12 @@ const roles = [
     {label: "Accountants", value: "accountants"},
 ];
 
-const inputFields: Fields[] = [
+const inputFields: {
+    name: AddAnnouncementFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Announcement Title", type: "text", placeholder: "Enter title"},
     {name: "category", label: "Announcement For", type: "select", placeholder: "Select Category"},
     {name: "group", label: "Specify receivers", type: "select", placeholder: "Select specific category"},
@@ -63,8 +72,6 @@ interface AnnouncementFormProps {
 }
 
 export default function AddAnnouncementForm({className, onCompleteChange}: AnnouncementFormProps) {
-
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
     const addAnnouncements = useAnnouncementStore((state) => state.addAnnouncements);
 
@@ -94,6 +101,8 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
         }
     }, [selectedCategory, form]);
 
+    const {isSubmitting} = form.formState;
+
     // Form Submission
     const onSubmit = (data: formSchema) => {
         if (!data.name || !data.date || !data.category || !data.group || !data.priority) {
@@ -114,10 +123,8 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
         addAnnouncements(newAnnouncement);
 
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

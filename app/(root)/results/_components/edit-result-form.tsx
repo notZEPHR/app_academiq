@@ -28,7 +28,6 @@ export default function EditResultForm({
                                            initialData,
                                            onCompleteChange,
                                        }: EditResultFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
@@ -57,12 +56,12 @@ export default function EditResultForm({
         }
     }, [initialData, form]);
 
+    const {isSubmitting} = form.formState
+
     const onSubmit = async (data: FormSchema) => {
         console.log("Updated result data:", data);
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

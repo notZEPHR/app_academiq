@@ -13,10 +13,13 @@ import {addAssignmentSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Fields} from "@/types/utils";
 
 
 type formSchema = z.infer<typeof addAssignmentSchema>
+
+type ClassFields = keyof formSchema
+
+type InputType = "text" | "date" | "select";
 
 const classes = [
     {label: "6A", value: "6A"},
@@ -29,7 +32,12 @@ const classes = [
     {label: "7D", value: "7D"},
 ];
 
-const inputFields: Fields[] = [
+const inputFields: {
+    name: ClassFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Assignment Name", type: "text", placeholder: "Enter assignment name"},
     {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
     {name: "date", label: "Exam Date", type: "date", placeholder: "Add deadline Date"},
@@ -41,8 +49,6 @@ interface ClassFormProps {
 }
 
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
-
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: formSchema = {
@@ -57,13 +63,13 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     // Form Submission
     const onSubmit = (data: formSchema) => {
         console.log("The data is:", data)
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };
@@ -72,7 +78,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset({});
+        form.reset(defaultValues);
     }
 
     return (
@@ -96,14 +102,14 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                         {inputFields.map((i) => (
                                             <div key={i.name} className="space-y-2">
                                                 <Controller
-                                                    name={i.name as any}
+                                                    name={i.name}
                                                     control={form.control}
                                                     render={({field, fieldState}) => (
                                                         <Field data-invalid={fieldState.invalid}>
                                                             <FieldLabel>{i.label}</FieldLabel>
                                                             {i.name === "class" ? (
                                                                 <MultiSelector
-                                                                    value={field.value || []}
+                                                                    value={Array.isArray(field.value) ? field.value : []}
                                                                     options={classes}
                                                                     onChange={(val) => field.onChange(val)}
                                                                 />

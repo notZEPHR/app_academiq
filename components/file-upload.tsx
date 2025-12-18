@@ -139,7 +139,7 @@ const UploadIllustration = () => (
 );
 
 const UploadingAnimation = ({progress}: { progress: number }) => (
-    <div className="relative w-16 h-16">
+    <div className="relative w-12 h-12">
         <svg
             viewBox="0 0 240 240"
             fill="none"
@@ -509,9 +509,9 @@ export default function FileUpload({
                                             </>
                                         ) : (
                                             <>
-                                                <div className="mb-4">
-                                                    <UploadIllustration/>
-                                                </div>
+                                                {/*<div className="mb-4">*/}
+                                                {/*  <UploadIllustration />*/}
+                                                {/*</div>*/}
 
                                                 <div className="text-center space-y-1.5 mb-4">
                                                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">
@@ -561,7 +561,7 @@ export default function FileUpload({
                                         exit={{opacity: 0, scale: 0.95}}
                                         className="absolute inset-0 flex flex-col items-center justify-center p-6"
                                     >
-                                        <div className="mb-4">
+                                        <div className="mb-2">
                                             <UploadingAnimation progress={progress}/>
                                         </div>
 

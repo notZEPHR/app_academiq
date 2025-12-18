@@ -52,7 +52,6 @@ interface AddScheduleFormProps {
 }
 
 export default function AddScheduleForm({className, onCompleteChange}: AddScheduleFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: FormSchema = {
@@ -71,12 +70,12 @@ export default function AddScheduleForm({className, onCompleteChange}: AddSchedu
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = (data: FormSchema) => {
         console.log("Schedule data:", data);
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

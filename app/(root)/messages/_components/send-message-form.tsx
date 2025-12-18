@@ -15,17 +15,26 @@ import {z} from "zod";
 import {sendMessageSchema} from "@/lib/formSchemas";
 import {zodResolver} from "@hookform/resolvers/zod";
 import CustomLoader from "@/components/custom-loader";
-import {Fields, Message} from "@/types/utils";
+import {Message} from "@/types/utils";
 import {useMessageStore} from "@/lib/store/message-store";
 
 type formSchema = z.infer<typeof sendMessageSchema>
+
+type SendMessageFields = keyof formSchema;
+
+type InputType = "text" | "select";
 
 interface SendMessageProps {
     className?: string
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
-const inputFields: Fields[] = [
+const inputFields: {
+    name: SendMessageFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "title", label: "Message Title", type: "text", placeholder: "Enter message title"},
     {name: "category", label: "Recipient Category", type: "select", placeholder: "Select Category"},
     {name: "recipient", label: "Select recipients", type: "select", placeholder: "Select specific recipients"},
@@ -59,7 +68,6 @@ const teachers = [
 ]
 
 const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
     const setSelectedMessage = useMessageStore((state) => state.setSelectedMessage);
     const addMessages = useMessageStore((state) => state.addMessages);
@@ -98,6 +106,8 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
         }
     }, [selectedCategory, form]);
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = (data: formSchema) => {
         if (!data.title || !data.recipient || !data.body) {
             return;
@@ -118,10 +128,8 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
         addMessages(newMessage);
         setSelectedMessage(newMessage);
 
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

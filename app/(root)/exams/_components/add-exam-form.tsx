@@ -13,10 +13,13 @@ import {addExamSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Fields} from "@/types/utils";
 
 
 type formSchema = z.infer<typeof addExamSchema>
+
+type AddClassFields = keyof formSchema;
+
+type InputType = "text" | "select" | "date";
 
 const classes = [
     {label: "6A", value: "6A"},
@@ -29,7 +32,12 @@ const classes = [
     {label: "7D", value: "7D"},
 ];
 
-const inputFields: Fields[] = [
+const inputFields: {
+    name: AddClassFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "type", label: "Exam Type", type: "text", placeholder: "Enter exam type"},
     {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
     {name: "date", label: "Exam Date", type: "date", placeholder: "Add Exam Date"},
@@ -42,8 +50,6 @@ interface ClassFormProps {
 }
 
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
-
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: formSchema = {
@@ -59,13 +65,13 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     // Form Submission
     const onSubmit = (data: formSchema) => {
         console.log("The data is:", data)
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

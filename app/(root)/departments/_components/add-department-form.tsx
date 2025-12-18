@@ -13,12 +13,20 @@ import CustomLoader from "@/components/custom-loader";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {CheckCircle2} from "lucide-react";
 import {addDepartmentSchema} from "@/lib/formSchemas";
-import {Fields} from "@/types/utils";
 
 
 type DepartmentFormValues = z.infer<typeof addDepartmentSchema>;
 
-const inputFields: Fields[] = [
+type AddDepartmentFields = keyof DepartmentFormValues;
+
+type InputType = "text";
+
+const inputFields: {
+    name: AddDepartmentFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Department Name", type: "text", placeholder: "e.g. Science"},
     {name: "head", label: "Head of Department", type: "text", placeholder: "e.g. Mr.Alex Johnson"},
 ];
@@ -39,7 +47,6 @@ export default function AddDepartmentForm({
                                               submitLabel = "Submit",
                                               onCompleteChange,
                                           }: AddDepartmentFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const form = useForm<DepartmentFormValues>({
@@ -47,12 +54,12 @@ export default function AddDepartmentForm({
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = () => {
         // In a real app this is where you'd call your API/mutation
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

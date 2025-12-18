@@ -13,12 +13,16 @@ import {editAnnouncementSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Announcement, Fields, Priority} from "@/types/utils";
+import {Announcement, Priority} from "@/types/utils";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
 import {toast} from "sonner";
 
 type FormSchema = z.infer<typeof editAnnouncementSchema>;
+
+type EditAnnouncementFields = keyof FormSchema;
+
+type InputType = "text" | "select" | "date";
 
 const priorities: Priority[] = ["high", "medium", "low"];
 
@@ -40,7 +44,12 @@ const departments = [
     {label: "Arts", value: "arts"},
 ];
 
-const inputFields: Fields[] = [
+const inputFields: {
+    name: EditAnnouncementFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {
         name: "name",
         label: "Announcement Title",
@@ -87,7 +96,6 @@ export default function EditAnnouncementForm({
                                                  initialData,
                                                  onCompleteChange,
                                              }: EditAnnouncementFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     // Parse class from Announcement if it's a string, otherwise assume it's already an array
@@ -149,6 +157,8 @@ export default function EditAnnouncementForm({
         }
     }, [initialData, form]);
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = async (data: FormSchema) => {
         if (!initialData?.id) {
             toast.error("Announcement ID is missing");
@@ -169,11 +179,9 @@ export default function EditAnnouncementForm({
             return;
         }
 
-        setIsSubmitting(true);
         toast.success("Announcement updated successfully!");
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

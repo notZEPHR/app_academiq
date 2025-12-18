@@ -2,7 +2,7 @@
 
 import React from 'react'
 import dynamic from "next/dynamic";
-import {barData, pieData} from "@/constants/utils";
+import {barData, pieData, stackedBarData} from "@/constants/utils";
 
 const AnalyticsCharts = dynamic(() => import("./analytics-charts"), {ssr: false});
 
@@ -24,6 +24,12 @@ const AnalyticsChartWrapper = ({className}: WrapperProps) => {
                 title="Student Status Distribution"
                 description="Active vs Inactive students"
                 pieData={pieData}
+            />
+            <AnalyticsCharts
+                type="stacked-bar-chart"
+                title="Student NECTA Performance"
+                description="Yearly comparison"
+                stackedBarData={stackedBarData}
             />
         </div>
     )

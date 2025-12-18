@@ -14,11 +14,19 @@ import {CheckCircle2} from "lucide-react";
 import {editDepartmentSchema} from "@/lib/formSchemas";
 import {Separator} from "@/components/ui/separator";
 import type {DepartmentBundle} from "./mock-data";
-import {Fields} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editDepartmentSchema>;
 
-const inputFields: Fields[] = [
+type EditDepartmentFields = keyof FormSchema
+
+type InputType = "text";
+
+const inputFields: {
+    name: EditDepartmentFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {
         name: "name",
         label: "Department Name",
@@ -44,7 +52,6 @@ export default function EditDepartmentForm({
                                                initialData,
                                                onCompleteChange,
                                            }: EditDepartmentFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: FormSchema = initialData
@@ -74,12 +81,12 @@ export default function EditDepartmentForm({
         }
     }, [initialData, form]);
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = async (data: FormSchema) => {
         console.log("Updated department data:", data);
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

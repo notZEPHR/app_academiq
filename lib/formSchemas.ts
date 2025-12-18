@@ -26,7 +26,7 @@ export const resetPasswordSchema = z
         path: ["confirmPassword"],
     });
 
-export const TwoFactorSchema = z.object({
+export const TwoFactorCodeSchema = z.object({
     code: z.string().length(6, "Code must be 6 digits"),
 });
 
@@ -337,4 +337,39 @@ export const uploadFinanceRecordSchema = z.object({
     date: z.string().min(1, "Please select a date"),
     category: z.string().optional(),
     status: z.string().optional(),
+})
+
+// Form Schema for updating user profile
+export const userProfileSchema = z.object({
+    name: z.string().optional(),
+    email: z.email().optional(),
+    phone: z.string().min(1, "Please enter a valid phone number"),
+    photo: z.instanceof(File).nullable()
+})
+
+// Form Schema for updating notifications preferences
+export const notificationsSchema = z.object({
+    emailNotifications: z.boolean(),
+    pushNotifications: z.boolean(),
+})
+
+// Form Schema for updating system preferences
+export const systemPreferenceSchema = z.object({
+    language: z.string().min(1, "Please select a language"),
+    timezone: z.string().min(1, "Please select a timezone"),
+})
+
+// Form Schema for updating user password
+export const updatePasswordSchema = z.object({
+    currentPassword: z.string().min(1, "Current password required"),
+    newPassword: z.string().min(1, "New password required"),
+    confirmPassword: z.string().min(1, "Please confirm your new password"),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+});
+
+// Form Schema for two-factor authentication
+export const twoFactorAuthSchema = z.object({
+    password: z.string().min(1, "Password is required"),
 })

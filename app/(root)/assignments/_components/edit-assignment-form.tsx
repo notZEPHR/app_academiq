@@ -13,9 +13,13 @@ import {editAssignmentSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Assignment, Fields} from "@/types/utils";
+import {Assignment} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editAssignmentSchema>;
+
+type EditAssignmentFields = keyof FormSchema;
+
+type InputType = "text" | "date" | "select";
 
 const classes = [
     {label: "6A", value: "6A"},
@@ -28,7 +32,12 @@ const classes = [
     {label: "7D", value: "7D"},
 ];
 
-const inputFields: Fields[] = [
+const inputFields: {
+    name: EditAssignmentFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Assignment Name", type: "text", placeholder: "Enter assignment type"},
     {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
     {name: "date", label: "Assignment Date", type: "date", placeholder: "Add Assignment Date"},
@@ -49,7 +58,6 @@ function toInputDate(dateString: string) {
 }
 
 export default function EditAssignmentForm({className, initialData, onCompleteChange}: EditAssignmentFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     // Parse class from Assignment if it's a string, otherwise assume it's already an array
@@ -87,12 +95,12 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
         }
     }, [initialData, form]);
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = async (data: FormSchema) => {
         console.log("Updated exam data:", data);
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };
@@ -129,14 +137,14 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
                                         {inputFields.map((i) => (
                                             <div key={i.name} className="space-y-2">
                                                 <Controller
-                                                    name={i.name as any}
+                                                    name={i.name}
                                                     control={form.control}
                                                     render={({field, fieldState}) => (
                                                         <Field data-invalid={fieldState.invalid}>
                                                             <FieldLabel>{i.label}</FieldLabel>
                                                             {i.name === "class" ? (
                                                                 <MultiSelector
-                                                                    value={field.value || []}
+                                                                    value={Array.isArray(field.value) ? field.value : []}
                                                                     options={classes}
                                                                     onChange={(val) => field.onChange(val)}
                                                                 />

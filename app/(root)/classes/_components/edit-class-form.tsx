@@ -14,11 +14,20 @@ import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {departments} from "@/constants/utils";
-import {Class, Fields} from "@/types/utils";
+import {Class} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editClassSchema>;
 
-const inputFields: Fields[] = [
+type EditClassFields = keyof FormSchema;
+
+type InputType = "text" | "select";
+
+const inputFields: {
+    name: EditClassFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
     {name: "department", label: "Department", type: "select", placeholder: "Select department"},
     {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
@@ -32,7 +41,6 @@ interface EditClassFormProps {
 }
 
 export default function EditClassForm({className, initialData, onCompleteChange}: EditClassFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: FormSchema = initialData ? {
@@ -66,12 +74,12 @@ export default function EditClassForm({className, initialData, onCompleteChange}
         }
     }, [initialData, form]);
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = async (data: FormSchema) => {
         console.log("Updated class data:", data);
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

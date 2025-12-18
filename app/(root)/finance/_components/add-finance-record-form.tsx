@@ -3,7 +3,6 @@
 import React, {useState} from 'react'
 import {uploadFinanceRecordSchema} from "@/lib/formSchemas";
 import z from "zod";
-import {Fields} from "@/types/utils";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {cn} from "@/lib/utils";
@@ -17,7 +16,14 @@ import {CheckCircle2} from "lucide-react";
 
 type formSchema = z.infer<typeof uploadFinanceRecordSchema>
 
-const inputFields: Fields[] = [
+type FinanceRecordField = keyof formSchema
+
+const inputFields: {
+    name: FinanceRecordField,
+    label: string,
+    type: string,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Name", type: "text", placeholder: "Enter name"},
     {name: "amount", label: "Amount", type: "text", placeholder: "Enter amount"},
     {name: "date", label: "Date", type: "date", placeholder: "Add Date"},
@@ -40,7 +46,6 @@ interface RecordFormProps {
 }
 
 const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) => {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const classes = ["7A", "7B", "7C"];
@@ -65,13 +70,13 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
     // eslint-disable-next-line react-hooks/incompatible-library
     const selectedType = form.watch("type");
 
+    const {isSubmitting} = form.formState;
+
     // Form Submission
     const onSubmit = (data: formSchema) => {
         console.log("The data is:", data)
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };
@@ -176,7 +181,7 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
                                             {selectedType === "" ? null : inputFields.map((i) => (
                                                 <div key={i.name} className="space-y-2">
                                                     <Controller
-                                                        name={i.name as any}
+                                                        name={i.name}
                                                         control={form.control}
                                                         render={({field, fieldState}) => (
                                                             <Field data-invalid={fieldState.invalid}>

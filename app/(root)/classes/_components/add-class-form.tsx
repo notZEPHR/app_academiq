@@ -14,12 +14,20 @@ import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {departments} from "@/constants/utils";
-import {Fields} from "@/types/utils";
 
 
 type formSchema = z.infer<typeof addClassSchema>
 
-const inputFields: Fields[] = [
+type AddClassFields = keyof formSchema;
+
+type InputType = "text";
+
+const inputFields: {
+    name: AddClassFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
     {name: "department", label: "Department", type: "text", placeholder: "Select department"},
     {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
@@ -33,7 +41,6 @@ interface ClassFormProps {
 
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
 
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: formSchema = {
@@ -49,12 +56,12 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     // Form Submission
     const onSubmit = () => {
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

@@ -46,7 +46,6 @@ const defaultValues: AttendanceFormData = {
 };
 
 export default function AddAttendanceForm({classes, className, onCompleteChange}: AttendanceFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     // local note dialog state (for editing a single student's note)
@@ -67,6 +66,7 @@ export default function AddAttendanceForm({classes, className, onCompleteChange}
     });
 
     const {control, handleSubmit, setValue, getValues, reset} = form;
+    const {isSubmitting} = form.formState;
 
     // When store's selectedClass changes (maybe from other UI), update the form value
     useEffect(() => {
@@ -132,16 +132,14 @@ export default function AddAttendanceForm({classes, className, onCompleteChange}
     }
 
     async function onSubmit() {
-        setIsSubmitting(true);
         try {
             // simulate api call - replace with real fetch/mutation later
             await new Promise((res) => setTimeout(res, 900));
             setIsComplete(true);
             onCompleteChange?.(true);
-        } finally {
-            setIsSubmitting(false);
+        } catch (error) {
+            console.log(error);
         }
-
         // you could reset() here if needed, but we keep the data visible
         // reset(defaultValues);
     }

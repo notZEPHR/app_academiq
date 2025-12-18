@@ -3,7 +3,6 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {uploadResourceSchema} from "@/lib/formSchemas";
 import {z} from "zod";
-import {Fields} from "@/types/utils";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
@@ -19,7 +18,16 @@ import {cn} from "@/lib/utils";
 
 type formSchema = z.infer<typeof uploadResourceSchema>
 
-const inputFields: Fields[] = [
+type UploadResourceFields = keyof formSchema;
+
+type InputType = "text" | "file";
+
+const inputFields: {
+    name: UploadResourceFields,
+    label: string,
+    type: InputType,
+    placeholder: string,
+}[] = [
     {name: "name", label: "Resource Name", type: "text", placeholder: "Enter resource name"},
     {name: "type", label: "Resource Type", type: "text", placeholder: "Select type"},
     {name: "resource", label: "Upload File", type: "file", placeholder: "Upload the file"},
@@ -31,7 +39,6 @@ interface ResourceFormProps {
 }
 
 const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) => {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
@@ -50,12 +57,12 @@ const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) =>
         defaultValues,
     });
 
+    const {isSubmitting} = form.formState;
+
     // Form Submission
     const onSubmit = () => {
-        setIsSubmitting(true);
         setTimeout(() => {
             setIsComplete(true);
-            setIsSubmitting(false);
             onCompleteChange?.(true);
         }, 1000);
     };

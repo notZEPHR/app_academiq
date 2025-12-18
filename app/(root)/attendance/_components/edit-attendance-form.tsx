@@ -51,7 +51,6 @@ export default function EditAttendanceForm({
                                                initialData,
                                                onCompleteChange,
                                            }: EditAttendanceFormProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     // local note dialog state (for editing a single student's note)
@@ -97,6 +96,8 @@ export default function EditAttendanceForm({
             });
         }
     }, [initialData, form, setAttendanceStore]);
+
+    const {isSubmitting} = form.formState;
 
     // When store's selectedClass changes, update the form value
     useEffect(() => {
@@ -162,14 +163,13 @@ export default function EditAttendanceForm({
     }
 
     async function onSubmit() {
-        setIsSubmitting(true);
         try {
             // simulate api call - replace with real fetch/mutation later
             await new Promise((res) => setTimeout(res, 900));
             setIsComplete(true);
             onCompleteChange?.(true);
-        } finally {
-            setIsSubmitting(false);
+        } catch (error) {
+            console.error(error);
         }
     }
 

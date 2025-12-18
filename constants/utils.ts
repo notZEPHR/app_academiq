@@ -204,6 +204,14 @@ export const pieData = [
     {name: "Inactive", value: 34, color: "#A1C9F2"},
 ];
 
+export const stackedBarData = [
+    {year: "2020", A: 44, B: 80, C: 2, D: 10, F: 52},
+    {year: "2021", A: 70, B: 50, C: 31, D: 8, F: 34},
+    {year: "2022", A: 97, B: 78, C: 30, D: 10, F: 22},
+    {year: "2023", A: 102, B: 90, C: 18, D: 10, F: 10},
+    {year: "2024", A: 150, B: 88, C: 40, D: 8, F: 2},
+];
+
 export const recentActivities = [
     {title: "New student enrolled", description: "2 minutes ago"},
     {title: "Assignment submitted", description: "15 minutes ago"},

@@ -32,7 +32,6 @@ export default function UploadResultForm({
                                              className,
                                              onCompleteChange,
                                          }: ResultsFormDataProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
@@ -45,14 +44,13 @@ export default function UploadResultForm({
     });
 
     async function onSubmit() {
-        setIsSubmitting(true);
         try {
             // simulate api call - replace with real fetch/mutation later
             await new Promise((res) => setTimeout(res, 900));
             setIsComplete(true);
             onCompleteChange?.(true);
-        } finally {
-            setIsSubmitting(false);
+        } catch (error) {
+            console.error(error);
         }
     }
 
@@ -64,6 +62,8 @@ export default function UploadResultForm({
             }
         };
     }, []);
+
+    const {isSubmitting} = form.formState;
 
     function resetAll() {
         setIsComplete(false);
