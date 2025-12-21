@@ -13,7 +13,16 @@ import {
     useReactTable,
 } from "@tanstack/react-table";
 import {ChevronLeft, ChevronRight, FileTextIcon, Trash2} from "lucide-react";
-
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
@@ -27,6 +36,7 @@ import CustomLoader from "@/components/custom-loader";
 import UploadResults from "@/app/(root)/results/_components/upload-results";
 import dynamic from "next/dynamic";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import {toast} from "sonner";
 
 const ResultsPreview = dynamic(() => import("../../_components/preview"));
 
@@ -51,6 +61,7 @@ export default function ResultsTable({data}: ResultsTableProps) {
     const [globalFilter, setGlobalFilter] = useState("");
     const [selectedResult, setSelectedResult] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<{
         id: string;
         type: string;
@@ -58,18 +69,26 @@ export default function ResultsTable({data}: ResultsTableProps) {
 
     const classes = ["7A", "7B", "7C", "7D", "6A", "6B", "6C", "6D"];
 
-    const handleAction = (results: string, resultId: string, actionType = "view") => {
-        setPendingAction({id: resultId, type: actionType});
-        console.log("result", results);
-        setSelectedResult(results);
-        setOpen(true)
+    const handleAction = (results: string, resultId: string, actionType: string) => {
+        if (actionType === "view") {
+            setPendingAction({id: resultId, type: actionType});
+            console.log("result", results);
+            setSelectedResult(results);
+            setOpen(true)
+        }
+
+        if (actionType === "delete") {
+            setDeleteDialogOpen(true);
+        }
+
         setTimeout(() => {
             setPendingAction(null);
         }, 1000);
     };
 
     const handleDelete = () => {
-        console.log("The result was deleted");
+        toast.success("The results has been deleted.");
+        setDeleteDialogOpen(false);
     }
 
     const isResultBusy = (resultId: string) => pendingAction?.id === resultId;
@@ -163,7 +182,7 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                         variant="outline"
                                         size="icon"
                                         className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
-                                        onClick={() => handleDelete()}
+                                        onClick={() => handleAction(results, row.original.id, "delete")}
                                         disabled={busy}
                                     >
                                         {busy && pendingAction?.type === "delete" ? (
@@ -356,6 +375,27 @@ export default function ResultsTable({data}: ResultsTableProps) {
                     </div>
                 </div>
             </Card>
+
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the
+                            results and remove all associated data.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDelete}
+                            className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

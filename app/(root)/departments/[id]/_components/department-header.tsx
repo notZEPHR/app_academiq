@@ -6,12 +6,12 @@ import {Separator} from "@/components/ui/separator";
 import {Button} from "@/components/ui/button";
 import {Building2, Edit3, GraduationCap, Layers3, Users2} from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import type {DepartmentBundle} from "./mock-data";
 import EditDepartmentForm from "./edit-department-form";
@@ -48,7 +48,7 @@ export function DepartmentHeader({data}: Props) {
                             </DialogTrigger>
                             <DialogContent className="rounded-lg p-0 max-w-lg">
                                 <DialogHeader className="px-6 pt-6">
-                                    <DialogTitle>Edit Department</DialogTitle>
+                                    <DialogTitle className="text-3xl">Edit Department</DialogTitle>
                                     <DialogDescription>
                                         Update the department name and head of department.
                                     </DialogDescription>

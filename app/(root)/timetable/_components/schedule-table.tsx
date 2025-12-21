@@ -153,9 +153,9 @@ const Scheduletable = () => {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl rounded-lg p-4">
-                            <DialogHeader>
-                                <DialogTitle></DialogTitle>
-                                <DialogDescription></DialogDescription>
+                            <DialogHeader className="px-6 pt-6">
+                                <DialogTitle className="text-3xl">Update schedule</DialogTitle>
+                                <DialogDescription>Update schedule information</DialogDescription>
                             </DialogHeader>
                             <EditScheduleForm/>
                         </DialogContent>
@@ -168,9 +168,9 @@ const Scheduletable = () => {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl rounded-lg p-4">
-                            <DialogHeader>
-                                <DialogTitle></DialogTitle>
-                                <DialogDescription></DialogDescription>
+                            <DialogHeader className="px-6 pt-6">
+                                <DialogTitle className="text-3xl">Create a schedule</DialogTitle>
+                                <DialogDescription>Add a schedule for all classes in your school</DialogDescription>
                             </DialogHeader>
                             <AddScheduleForm/>
                         </DialogContent>

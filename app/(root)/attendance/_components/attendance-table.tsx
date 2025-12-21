@@ -20,7 +20,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {Calendar, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Trash2,} from "lucide-react";
+import {Calendar, ChevronLeft, ChevronRight, Pencil, Trash2,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
@@ -33,7 +33,18 @@ import {attendanceStatusConfig} from "@/constants/utils";
 import {useAttendanceStore} from "@/lib/store/attendance-store";
 import AddAttendanceForm from "@/app/(root)/attendance/_components/add-attendance-form";
 import EditAttendanceForm from "@/app/(root)/attendance/_components/edit-attendance-form";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
+import {toast} from "sonner";
 
 type AttendanceTable = Omit<Attendance, "class">;
 
@@ -157,6 +168,8 @@ export default function AttendanceTable() {
     const [editingRow, setEditingRow] = useState<AttendanceTable | null>(null);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
 
     const selectedClass = useAttendanceStore((state) => state.attendance);
     const setAttendance = useAttendanceStore((state) => state.setAttendance);
@@ -187,6 +200,16 @@ export default function AttendanceTable() {
         };
     };
 
+    const handleAction = () => {
+        setDeleteDialogOpen(true)
+    };
+
+    const handleDelete = () => {
+        console.log("The attendance is deleted")
+        toast.success("The attendance has been deleted.");
+        setDeleteDialogOpen(false);
+    }
+
     const handleEdit = React.useCallback((row: AttendanceTable) => {
         setEditingRow(row);
         setEditDialogOpen(true);
@@ -199,35 +222,36 @@ export default function AttendanceTable() {
             id: "actions",
             cell: ({row}) => {
                 return (
-                    <div className="text-right">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="cursor-pointer h-8 w-8"
-                                >
-                                    <MoreHorizontal className="h-4 w-4"/>
-                                    <span className="sr-only">Open menu</span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                    className="cursor-pointer"
-                                    onClick={() => handleEdit(row.original)}
-                                >
-                                    <div className="flex items-center gap-2">
-                                        <Pencil className="mr-2 h-4 w-4"/>
-                                        <span>Edit</span>
-                                    </div>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive cursor-pointer">
-                                    <Trash2 className="mr-2 h-4 w-4"/>
-                                    Delete
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
+                    <TooltipProvider>
+                        <div className="flex gap-1 text-right">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="cursor-pointer h-8 w-8"
+                                        onClick={() => handleEdit(row.original)}
+                                    >
+                                        <Pencil className="size-4"/>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Edit</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                        onClick={handleAction}
+                                    >
+                                        <Trash2 className="size-4"/>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Delete</TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
                 );
             },
         },
@@ -282,8 +306,8 @@ export default function AttendanceTable() {
                     </DialogTrigger>
                     <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
                         {!isFormComplete && (
-                            <DialogHeader className="space-y-1">
-                                <DialogTitle>Mark Attendance</DialogTitle>
+                            <DialogHeader>
+                                <DialogTitle className="text-3xl">Mark Attendance</DialogTitle>
                                 <DialogDescription>
                                     Choose a class, optionally set a default status, then mark
                                     each student.
@@ -311,8 +335,8 @@ export default function AttendanceTable() {
                 >
                     <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
                         {!isEditFormComplete && (
-                            <DialogHeader className="space-y-1">
-                                <DialogTitle>Edit Attendance</DialogTitle>
+                            <DialogHeader>
+                                <DialogTitle className="text-3xl">Edit Attendance</DialogTitle>
                                 <DialogDescription>
                                     Update attendance records for the selected date and class.
                                 </DialogDescription>
@@ -338,6 +362,28 @@ export default function AttendanceTable() {
                     </DialogContent>
                 </Dialog>
             </div>
+
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the
+                            attendance and remove all associated data.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDelete}
+                            className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             <Card>
                 <div className="w-full space-y-4 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

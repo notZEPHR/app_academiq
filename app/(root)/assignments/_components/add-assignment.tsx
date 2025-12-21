@@ -39,7 +39,7 @@ const AddAssignment = () => {
                 <DialogContent className="rounded-lg p-4">
                     {!isFormComplete && (
                         <DialogHeader className="px-6 pt-6">
-                            <DialogTitle>Add Assignment</DialogTitle>
+                            <DialogTitle className="text-3xl">Add Assignment</DialogTitle>
                             <DialogDescription>
                                 Add class assignments
                             </DialogDescription>

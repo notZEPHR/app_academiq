@@ -37,8 +37,8 @@ const UploadResults = () => {
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-6 max-w-xl space-y-4">
                     {!isFormComplete && (
-                        <DialogHeader className="space-y-1">
-                            <DialogTitle>Upload Results</DialogTitle>
+                        <DialogHeader>
+                            <DialogTitle className="text-3xl">Upload Results</DialogTitle>
                             <DialogDescription>
                                 Add exam type, download the excel template, fill it and upload.
                             </DialogDescription>
@@ -50,6 +50,8 @@ const UploadResults = () => {
                     />
                 </DialogContent>
             </Dialog>
+
+
         </div>
     )
 }

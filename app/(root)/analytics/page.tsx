@@ -1,7 +1,10 @@
 import React from "react";
 import AnalyticsChartWrapper from "./_components/analytics-chart-wrapper";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
-export default function AnalyticsPage() {
+export default async function AnalyticsPage() {
+    const session = await getCurrentUser()
+
     return (
         <div className="space-y-6">
             <div>

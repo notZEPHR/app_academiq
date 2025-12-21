@@ -1,5 +1,6 @@
 import ResultsTableWrapper from "./_components/results-table-wrapper";
 import {Result} from "@/types/utils";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
 const data: Result[] = [
     {
@@ -75,7 +76,9 @@ const data: Result[] = [
     },
 ];
 
-export default function ResultsPage() {
+export default async function ResultsPage() {
+    const session = await getCurrentUser()
+
     return (
         <ResultsTableWrapper data={data}/>
     );

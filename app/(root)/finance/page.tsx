@@ -1,6 +1,7 @@
 import {FinanceTabs} from "@/app/(root)/finance/_components/finance-tabs";
 import {Expense, Fee, Revenue, Salary} from "@/types/utils";
 import AddFinanceRecord from "@/app/(root)/finance/_components/add-finance-record";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
 const revenue: Revenue[] = [
     {
@@ -92,7 +93,9 @@ const expenses: Expense[] = [
     },
 ];
 
-export default function FinancePage() {
+export default async function FinancePage() {
+    const session = await getCurrentUser()
+
     return (
         <div className="space-y-6">
             <AddFinanceRecord/>

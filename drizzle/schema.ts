@@ -1,1 +1,1 @@
-export * from "./schema/auth-schema"
+export * from "@/drizzle/schema/auth-schema"

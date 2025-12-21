@@ -4,22 +4,22 @@ export type TeacherProfile = Teacher
 
 export type TeacherSubject = {
     name: string;
-    class: string; // e.g., Grade 10
+    class: string;
     room: string;
 };
 
 export type TeacherClass = {
     id: string;
-    name: string; // e.g., Grade 10 – A
+    name: string;
     role: "Class Teacher";
     size: number;
-    term: string; // e.g., 2025 – T1
+    term: string
 };
 
 export type ScheduleEntry = {
     id: string;
     day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri";
-    time: string; // 10:00–11:00
+    time: string;
     subject: string;
     class: string;
     room: string;
@@ -27,7 +27,7 @@ export type ScheduleEntry = {
 
 export type TeacherNote = {
     id: string;
-    date: string; // ISO
+    date: string;
     title: string;
     message: string;
     type: "info" | "warning" | "success";
@@ -63,7 +63,7 @@ export function getMockTeacher(id: string): TeacherBundle {
             hireDate: "2012-08-20",
             headOf: "7A",
             subject: "Mathematics",
-            department: "Science",
+            department: "General",
             status: "active",
         },
         subjects: [

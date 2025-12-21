@@ -40,15 +40,14 @@ interface EditClassFormProps {
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
+const normalize = (v: string) => v.toLowerCase();
+
 export default function EditClassForm({className, initialData, onCompleteChange}: EditClassFormProps) {
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: FormSchema = initialData ? {
-        id: initialData.id,
-        name: initialData.name,
-        teacher: initialData.teacher,
-        department: initialData.department,
-        students: initialData.students,
+        ...initialData,
+        department: normalize(initialData.department)
     } : {
         id: "",
         name: "",
@@ -65,11 +64,8 @@ export default function EditClassForm({className, initialData, onCompleteChange}
     useEffect(() => {
         if (initialData) {
             form.reset({
-                id: initialData.id,
-                name: initialData.name,
-                teacher: initialData.teacher,
-                department: initialData.department,
-                students: initialData.students,
+                ...initialData,
+                department: normalize(initialData.department),
             });
         }
     }, [initialData, form]);
@@ -89,11 +85,8 @@ export default function EditClassForm({className, initialData, onCompleteChange}
         onCompleteChange?.(false);
         if (initialData) {
             form.reset({
-                id: initialData.id,
-                name: initialData.name,
-                teacher: initialData.teacher,
-                department: initialData.department,
-                students: initialData.students,
+                ...initialData,
+                department: normalize(initialData.department),
             });
         }
     };

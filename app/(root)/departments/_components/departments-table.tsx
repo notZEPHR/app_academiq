@@ -20,135 +20,29 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2,} from "lucide-react";
+import {ChevronLeft, ChevronRight, FileTextIcon, Plus, Trash2,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import {Route} from "next";
 import {Department} from "@/types/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import AddDepartmentForm from "@/app/(root)/departments/_components/add-department-form";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
+import {toast} from "sonner";
 
-
-const columns: ColumnDef<Department>[] = [
-    {
-        id: "select",
-        header: ({table}) => (
-            <Checkbox
-                checked={
-                    table.getIsAllPageRowsSelected() ||
-                    (table.getIsSomePageRowsSelected() && "indeterminate")
-                }
-                onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-                aria-label="Select all"
-            />
-        ),
-        cell: ({row}) => (
-            <Checkbox
-                checked={row.getIsSelected()}
-                onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label="Select row"
-            />
-        ),
-        enableSorting: false,
-        enableHiding: false,
-    },
-    {
-        accessorKey: "name",
-        header: "Name",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("name")}</span>
-        ),
-    },
-    {
-        accessorKey: "head",
-        header: "Head",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("head")}</span>
-        ),
-    },
-    {
-        accessorKey: "classes",
-        header: "Classes",
-        cell: ({row}) => {
-            const classes = row.original.classes;
-            const limited = classes.slice(0, 3)
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className="font-medium cursor-help truncate">
-                                {limited.join(", ")}
-                                {classes.length > 2 && "..."}
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {limited.join(", ")}
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            )
-        },
-    },
-    {
-        accessorKey: "teachers",
-        header: "Teachers",
-        cell: ({row}) => {
-            const teachers = row.original.teachers;
-            const limited = teachers.slice(0, 3)
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                                <span className="font-medium cursor-help truncate">
-                                    {limited.join(", ")}
-                                    {teachers.length > 2 && "..."}
-                                </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {limited.join(", ")}
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            )
-        },
-    },
-    {
-        id: "actions",
-        cell: ({row}) => (
-            <div className="text-right">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="cursor-pointer h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4"/>
-                            <span className="sr-only">Open menu</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                            <Link href={`/departments/${row.original.id}` as Route} className="cursor-pointer">
-                                <div className="flex items-center gap-2">
-                                    <Pencil className="mr-2 h-4 w-4"/>
-                                    <span>Edit</span>
-                                </div>
-                            </Link>
-                        </DropdownMenuItem>
-                        {/*<DropdownMenuSeparator/>*/}
-                        <DropdownMenuItem className="text-destructive cursor-pointer">
-                            <Trash2 className="mr-2 h-4 w-4"/>
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-        ),
-    },
-];
 
 const data: Department[] = [
     {
@@ -190,6 +84,134 @@ export default function DepartmentsTable() {
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
+    const handleAction = () => {
+        setDeleteDialogOpen(true)
+    };
+
+    const handleDelete = () => {
+        console.log("The department is deleted")
+        toast.success("The department has been deleted.");
+        setDeleteDialogOpen(false);
+    }
+
+    const columns: ColumnDef<Department>[] = [
+        {
+            id: "select",
+            header: ({table}) => (
+                <Checkbox
+                    checked={
+                        table.getIsAllPageRowsSelected() ||
+                        (table.getIsSomePageRowsSelected() && "indeterminate")
+                    }
+                    onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+                    aria-label="Select all"
+                />
+            ),
+            cell: ({row}) => (
+                <Checkbox
+                    checked={row.getIsSelected()}
+                    onCheckedChange={(value) => row.toggleSelected(!!value)}
+                    aria-label="Select row"
+                />
+            ),
+            enableSorting: false,
+            enableHiding: false,
+        },
+        {
+            accessorKey: "name",
+            header: "Name",
+            cell: ({row}) => (
+                <span className="font-medium">{row.getValue("name")}</span>
+            ),
+        },
+        {
+            accessorKey: "head",
+            header: "Head",
+            cell: ({row}) => (
+                <span className="font-medium">{row.getValue("head")}</span>
+            ),
+        },
+        {
+            accessorKey: "classes",
+            header: "Classes",
+            cell: ({row}) => {
+                const classes = row.original.classes;
+                const limited = classes.slice(0, 3)
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                            <span className="font-medium cursor-help truncate">
+                                {limited.join(", ")}
+                                {classes.length > 2 && "..."}
+                            </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {limited.join(", ")}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )
+            },
+        },
+        {
+            accessorKey: "teachers",
+            header: "Teachers",
+            cell: ({row}) => {
+                const teachers = row.original.teachers;
+                const limited = teachers.slice(0, 3)
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="font-medium cursor-help truncate">
+                                    {limited.join(", ")}
+                                    {teachers.length > 2 && "..."}
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {limited.join(", ")}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )
+            },
+        },
+        {
+            id: "actions",
+            cell: ({row}) => (
+                <TooltipProvider>
+                    <div className="flex gap-1 text-right">
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="outline" className="h-8 w-8" asChild>
+                                    <Link href={`/departments/${row.original.id}`}>
+                                        <FileTextIcon className="size-4"/>
+                                    </Link>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>View Details</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                    onClick={handleAction}
+                                >
+                                    <Trash2 className="size-4"/>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Delete</TooltipContent>
+                        </Tooltip>
+                    </div>
+                </TooltipProvider>
+            ),
+        },
+    ];
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
@@ -239,7 +261,7 @@ export default function DepartmentsTable() {
                     <DialogContent className="rounded-lg p-0 max-w-lg">
                         {!isFormComplete && (
                             <DialogHeader className="px-6 pt-6">
-                                <DialogTitle>Add Department</DialogTitle>
+                                <DialogTitle className="text-3xl">Add Department</DialogTitle>
                                 <DialogDescription>
                                     Create a new department and assign a head of department.
                                 </DialogDescription>
@@ -252,6 +274,28 @@ export default function DepartmentsTable() {
                     </DialogContent>
                 </Dialog>
             </div>
+
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the
+                            application and remove all associated data.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDelete}
+                            className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             <Card>
                 <div className="w-full space-y-4 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

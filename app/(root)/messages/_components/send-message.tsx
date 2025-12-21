@@ -41,8 +41,8 @@ const SendMessage = () => {
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-4">
                     {!isFormComplete && (
-                        <DialogHeader>
-                            <DialogTitle>New Message</DialogTitle>
+                        <DialogHeader className="px-6 pt-6">
+                            <DialogTitle className="text-3xl">New Message</DialogTitle>
                             <DialogDescription>
                                 Send a message to teachers, students, or parents
                             </DialogDescription>

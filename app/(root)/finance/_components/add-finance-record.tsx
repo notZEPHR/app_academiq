@@ -37,8 +37,8 @@ const AddFinanceRecord = () => {
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
                     {!isFormComplete && (
-                        <DialogHeader className="space-y-1">
-                            <DialogTitle>Add Record</DialogTitle>
+                        <DialogHeader>
+                            <DialogTitle className="text-3xl">Add Record</DialogTitle>
                             <DialogDescription>
                                 Create a finance record for your school
                             </DialogDescription>

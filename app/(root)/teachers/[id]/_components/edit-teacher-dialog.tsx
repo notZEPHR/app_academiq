@@ -29,6 +29,8 @@ function toInputDate(isoOrDate: string) {
     return `${yyyy}-${mm}-${dd}`;
 }
 
+const normalize = (v: string) => v.toLowerCase();
+
 export function EditTeacherDialog() {
     const open = useTeacherStore((s) => s.open)
     const closeDialog = useTeacherStore((s) => s.closeDialog)
@@ -84,23 +86,13 @@ export function EditTeacherDialog() {
 
     useEffect(() => {
         if (open && teacher) {
+            const normalizedDepartment = normalize(teacher.department);
             const values: FormSchema = {
-                id: teacher.id,
-                userId: teacher.userId,
-                name: teacher.name,
-                email: teacher.email,
-                phone: teacher.phone,
-                gender: teacher.gender,
-                nida: teacher.nida,
+                ...teacher,
                 dob: toInputDate(teacher.dob),
-                address: teacher.address,
-                image: teacher.image ?? "",
-                resume: teacher.resume,
                 hireDate: toInputDate(teacher.hireDate),
-                department: teacher.department,
-                headOf: teacher.headOf,
+                department: normalizedDepartment,
                 subject: teacher.subject,
-                status: teacher.status,
             };
             form.reset(values);
             setDepartment(teacher.department);
@@ -142,7 +134,7 @@ export function EditTeacherDialog() {
         <Dialog open={open} onOpenChange={closeDialog}>
             <DialogContent className="w-[95vw] sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Edit Teacher</DialogTitle>
+                    <DialogTitle className="text-3xl">Edit Teacher</DialogTitle>
                     <DialogDescription>
                         Update teacher profile information. Changes reflect immediately on
                         the page.
@@ -337,7 +329,8 @@ export function EditTeacherDialog() {
                                     <Field data-invalid={fieldState.invalid}>
                                         <FieldLabel>Department</FieldLabel>
                                         <Select
-                                            value={field.value}
+                                            key={field.value}
+                                            value={field.value ?? ""}
                                             onValueChange={(value) => {
                                                 field.onChange(value);
                                                 setDepartment(value);
@@ -368,7 +361,8 @@ export function EditTeacherDialog() {
                                     <Field data-invalid={fieldState.invalid}>
                                         <FieldLabel>Subject</FieldLabel>
                                         <Select
-                                            value={field.value}
+                                            key={field.value}
+                                            value={field.value ?? ""}
                                             onValueChange={field.onChange}
                                             disabled={!form.watch("department")}
                                         >

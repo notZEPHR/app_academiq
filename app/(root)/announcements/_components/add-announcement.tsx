@@ -39,7 +39,7 @@ const AddAnnouncement = () => {
                 <DialogContent className="rounded-lg p-4">
                     {!isFormComplete && (
                         <DialogHeader className="px-6 pt-6">
-                            <DialogTitle>Create Announcement</DialogTitle>
+                            <DialogTitle className="text-3xl">Create Announcement</DialogTitle>
                             <DialogDescription>
                                 Create announcements for all or specific users
                             </DialogDescription>

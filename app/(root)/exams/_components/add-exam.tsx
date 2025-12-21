@@ -39,7 +39,7 @@ const AddExam = () => {
                 <DialogContent className="rounded-lg p-4">
                     {!isFormComplete && (
                         <DialogHeader className="px-6 pt-6">
-                            <DialogTitle>Add Exam</DialogTitle>
+                            <DialogTitle className="text-3xl">Add Exam</DialogTitle>
                             <DialogDescription>
                                 Schedule the next school Exam
                             </DialogDescription>

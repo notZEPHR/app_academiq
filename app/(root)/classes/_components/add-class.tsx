@@ -36,7 +36,7 @@ const AddClass = () => {
                 <DialogContent className="rounded-lg p-4">
                     {!isFormComplete && (
                         <DialogHeader className="px-6 pt-6">
-                            <DialogTitle>Add Class</DialogTitle>
+                            <DialogTitle className="text-3xl">Add Class</DialogTitle>
                             <DialogDescription>
                                 Create a new class and add a class teacher and students
                             </DialogDescription>

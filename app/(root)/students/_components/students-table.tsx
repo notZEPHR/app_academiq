@@ -12,7 +12,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Trash2,} from "lucide-react";
+import {ChevronLeft, ChevronRight, FileTextIcon,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
@@ -23,11 +23,12 @@ import {Badge} from "@/components/ui/badge";
 import {cn} from "@/lib/utils";
 import {Status, Student} from "@/types/utils";
 import {statusConfig} from "@/constants/utils";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import Link from "next/link";
 
 type StudentsTable = Omit<
     Student,
+    | "organizationId"
     | "address"
     | "dob"
     | "gender"
@@ -113,31 +114,20 @@ const columns: ColumnDef<StudentsTable>[] = [
     {
         id: "actions",
         cell: ({row}) => (
-            <div className="text-right">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="cursor-pointer h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4"/>
-                            <span className="sr-only">Open menu</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                            <Link href={`/students/${row.original.id}`} className="cursor-pointer">
-                                <div className="flex items-center gap-2">
-                                    <Pencil className="mr-2 h-4 w-4"/>
-                                    <span>Edit</span>
-                                </div>
-                            </Link>
-                        </DropdownMenuItem>
-                        {/*<DropdownMenuSeparator/>*/}
-                        <DropdownMenuItem className="text-destructive cursor-pointer">
-                            <Trash2 className="mr-2 h-4 w-4"/>
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
+            <TooltipProvider>
+                <div className="flex gap-1 text-right">
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button variant="outline" asChild>
+                                <Link href={`/teachers/${row.original.id}`}>
+                                    <FileTextIcon className="size-4"/>
+                                </Link>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>View Receipt</TooltipContent>
+                    </Tooltip>
+                </div>
+            </TooltipProvider>
         ),
     },
 ];
@@ -151,7 +141,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mrs.Sarah Johnson",
         status: "active",
     },
-
     {
         id: "2",
         name: "Nishai Kitwango",
@@ -160,7 +149,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mrs.Sarah Johnson",
         status: "active",
     },
-
     {
         id: "3",
         name: "Asha Bundala",
@@ -169,7 +157,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mrs.Sarah Johnson",
         status: "active",
     },
-
     {
         id: "4",
         name: "George Kazungu",
@@ -178,7 +165,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mr.Benedict Sanga",
         status: "suspended",
     },
-
     {
         id: "5",
         name: "Folimbopele Shaiza",
@@ -187,7 +173,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mr.Aloyce Luchiga",
         status: "active",
     },
-
     {
         id: "6",
         name: "Kabuku Mitungi",
@@ -196,7 +181,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mrs.Jane Doe",
         status: "suspended",
     },
-
     {
         id: "7",
         name: "Chanika Chanua",
@@ -205,7 +189,6 @@ const data: StudentsTable[] = [
         classTeacher: "Mr.Kajuna Mbosso",
         status: "active",
     },
-
     {
         id: "8",
         name: "Zombi Hajui",

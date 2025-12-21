@@ -1,17 +1,17 @@
 "use client";
 
+import React, {useEffect, useRef, useState, useTransition} from "react";
 import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {Field, FieldDescription, FieldGroup, FieldLabel,} from "@/components/ui/field";
 import {InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot,} from "@/components/ui/input-otp";
-import React, {useEffect, useRef, useState, useTransition} from "react";
-// import { verifyOTP } from "@/lib/actions";
 import {useRouter} from "next/navigation";
 import {Input} from "@/components/ui/input";
 import {toast} from "sonner";
 import CustomLoader from "@/components/custom-loader";
+import {authClient} from "@/lib/auth/auth-client";
+import {verifyOTP} from "@/lib/auth/actions";
 
-// import { authClient } from "@/lib/auth-client";
 
 export function OTPForm({
                             email,
@@ -23,19 +23,19 @@ export function OTPForm({
     const isOtpCompleted = otp.length === 6;
     const {push} = useRouter();
     const [timeToNextResend, setTimeToNextResend] = useState(30);
-    const interval = useRef<NodeJS.Timeout>(undefined);
+    const interval = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const startOtpResendCountdown = (time = 30) => {
 
         setTimeToNextResend(time);
 
-        clearInterval(interval.current);
+        if (interval.current) clearInterval(interval.current);
         interval.current = setInterval(() => {
             setTimeToNextResend((t) => {
                 const newT = t - 1;
 
                 if (newT <= 0) {
-                    clearInterval(interval.current);
+                    if (interval.current) clearInterval(interval.current);
                     return 0;
                 }
                 return newT;
@@ -44,8 +44,11 @@ export function OTPForm({
     };
 
     useEffect(() => {
-        const id = setTimeout(() => startOtpResendCountdown(), 0)
-        return () => clearTimeout(id);
+        const id = setTimeout(() => startOtpResendCountdown(), 0);
+        return () => {
+            clearTimeout(id);
+            if (interval.current) clearInterval(interval.current);
+        };
     }, []);
 
     return (
@@ -54,7 +57,7 @@ export function OTPForm({
                 action={async (formData: FormData) => {
                     startTransition(async () => {
                         try {
-                            // await verifyOTP(formData, email);
+                            await verifyOTP(formData, email);
                             toast.success("Email Verified");
                             setTimeout(() => {
                                 push("/");
@@ -66,7 +69,7 @@ export function OTPForm({
                                 toast.error("Verification Failed");
                             }
                         }
-                    });
+                    })
                 }}
             >
                 <FieldGroup>
@@ -110,7 +113,11 @@ export function OTPForm({
                             Enter the 6-digit code sent to your email.
                         </FieldDescription>
                     </Field>
-                    <Button type="submit" disabled={isPending || !isOtpCompleted}>
+                    <Button
+                        type="submit"
+                        className="cursor-pointer"
+                        disabled={isPending || !isOtpCompleted}
+                    >
                         {isPending ? (
                             <>
                                 <CustomLoader/>
@@ -121,7 +128,6 @@ export function OTPForm({
                         )}
                     </Button>
                     <FieldDescription className="text-center">
-                        {/* Didn&apos;t receive the code? <Link href="#" >Resend</Link> <span>30</span> */}
                         Didn&apos;t receive the code?{" "}
                         <button
                             type="button"
@@ -133,15 +139,15 @@ export function OTPForm({
                             disabled={timeToNextResend > 0}
                             onClick={async () => {
                                 startOtpResendCountdown(30);
-                                // const {data, error} = await authClient.emailOtp.sendVerificationOtp({
-                                //     email,
-                                //     type: 'email-verification'
-                                // })
-                                // if (data?.success) {
-                                //     toast.success('OTP sent!')
-                                // } else {
-                                //     toast.error(error?.message || 'Failed to send OTP')
-                                // }
+                                const {data, error} = await authClient.emailOtp.sendVerificationOtp({
+                                    email,
+                                    type: 'email-verification'
+                                })
+                                if (data?.success) {
+                                    toast.success('OTP sent!')
+                                } else {
+                                    toast.error(error?.message || 'Failed to send OTP')
+                                }
                             }}
                         >
                             {timeToNextResend > 0 ? `${timeToNextResend}` : "Resend"}

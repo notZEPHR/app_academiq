@@ -1,12 +1,13 @@
-"use client";
+import AdmissionTableWrapper from "./_components/admission-table-wrapper";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
-import AdmissionTable from "@/app/(root)/admissions/_components/admission-table";
 
+export default async function AdmissionsPage() {
+    const session = await getCurrentUser()
 
-export default function AdmissionsPage() {
     return (
         <div className="space-y-6">
-            <AdmissionTable/>
+            <AdmissionTableWrapper/>
         </div>
     );
 }

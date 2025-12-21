@@ -111,8 +111,8 @@ const AssignmentCards = ({assignmentItem}: AssignmentCardProps) => {
 
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
                 <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Edit Exam</DialogTitle>
+                    <DialogHeader className="px-6 pt-6">
+                        <DialogTitle className="text-3xl">Edit Exam</DialogTitle>
                         <DialogDescription>
                             Update exam information
                         </DialogDescription>

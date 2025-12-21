@@ -1,6 +1,7 @@
 import ExamCards from "./_components/exam-cards";
 import {Exam} from "@/types/utils";
 import AddExamWrapper from "./_components/add-exam-wrapper";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
 const examsList: Exam[] = [
     {
@@ -26,7 +27,8 @@ const examsList: Exam[] = [
     },
 ];
 
-export default function ExamsPage() {
+export default async function ExamsPage() {
+    const session = await getCurrentUser()
 
     return (
         <div className="space-y-6">

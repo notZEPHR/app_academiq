@@ -153,8 +153,8 @@ export default function EditExamForm({className, initialData, onCompleteChange}:
                                                             <FieldLabel>{i.label}</FieldLabel>
                                                             {i.name === "class" ? (
                                                                 <MultiSelector
-                                                                    value={Array.isArray(field.value) ? field.value : []}
                                                                     options={classes}
+                                                                    value={Array.isArray(field.value) ? field.value : []}
                                                                     onChange={(val) => field.onChange(val)}
                                                                 />
                                                             ) : (

@@ -20,7 +20,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2,} from "lucide-react";
+import {ChevronLeft, ChevronRight, FileTextIcon, Plus,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
@@ -31,9 +31,9 @@ import {Badge} from "@/components/ui/badge";
 import {cn} from "@/lib/utils";
 import {Status, Teacher} from "@/types/utils";
 import {statusConfig} from "@/constants/utils";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import AddTeacherForm from "./add-teacher-form";
 import Link from "next/link";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 
 type TeachersTable = Omit<
     Teacher,
@@ -123,31 +123,20 @@ const columns: ColumnDef<TeachersTable>[] = [
     {
         id: "actions",
         cell: ({row}) => (
-            <div className="text-right">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="cursor-pointer h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4"/>
-                            <span className="sr-only">Open menu</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                            <Link href={`/teachers/${row.original.id}`} className="cursor-pointer">
-                                <div className="flex items-center gap-2">
-                                    <Pencil className="mr-2 h-4 w-4"/>
-                                    <span>Edit</span>
-                                </div>
-                            </Link>
-                        </DropdownMenuItem>
-                        {/*<DropdownMenuSeparator/>*/}
-                        <DropdownMenuItem className="text-destructive cursor-pointer">
-                            <Trash2 className="mr-2 h-4 w-4"/>
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
+            <TooltipProvider>
+                <div className="flex gap-1 text-right">
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button variant="outline" asChild>
+                                <Link href={`/teachers/${row.original.id}`}>
+                                    <FileTextIcon className="size-4"/>
+                                </Link>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>View Receipt</TooltipContent>
+                    </Tooltip>
+                </div>
+            </TooltipProvider>
         ),
     },
 ];

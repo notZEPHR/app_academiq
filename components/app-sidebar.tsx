@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {useEffect, useMemo} from "react";
+import {useMemo} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {SearchForm} from "@/components/search-form";
@@ -19,24 +19,25 @@ import {
     SidebarRail,
     useSidebar,
 } from "@/components/ui/sidebar";
-import {getSidebarData} from "@/lib/sidebar-data";
+import {getSidebarData, Role} from "@/lib/sidebar-data";
 import {Route} from "next";
-import {useAuthStore} from "@/lib/store/auth-store";
-import {User} from "@/types/utils";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMessageStore} from "@/lib/store/message-store";
 
+interface AppSidebarProps {
+    role: Role;
+}
 
-export function AppSidebar() {
+export function AppSidebar({role}: AppSidebarProps) {
     const pathname = usePathname();
     const {isMobile, setOpenMobile} = useSidebar();
 
-    const defaultUser: User = {
-        id: "1",
-        name: "Admin",
-        email: "admin@example.com",
-        role: "admin",
-    };
+    // const defaultUser: User = {
+    //     id: "1",
+    //     name: "Admin",
+    //     email: "admin@example.com",
+    //     role: "admin",
+    // };
     const announcements = useAnnouncementStore((state) => state.announcements)
     const messages = useMessageStore((state) => state.messages)
 
@@ -49,13 +50,13 @@ export function AppSidebar() {
     }, [announcements])
 
 
-    const {role} = defaultUser
+    // const {role} = defaultUser
     const data = getSidebarData(role, unseenCount, unreadCount);
 
-    const setRole = useAuthStore((state) => state.setRole);
-    useEffect(() => {
-        setRole(role)
-    }, [role, setRole]);
+    // const setRole = useAuthStore((state) => state.setRole);
+    // useEffect(() => {
+    //     setRole(role)
+    // }, [role, setRole]);
 
     return (
         <Sidebar>

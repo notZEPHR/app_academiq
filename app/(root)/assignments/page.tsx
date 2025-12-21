@@ -1,6 +1,7 @@
 import {Assignment} from "@/types/utils";
 import AssignmentCards from "@/app/(root)/assignments/_components/assignment-cards";
 import AddAssignmentWrapper from "@/app/(root)/assignments/_components/add-assignment-wrapper";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
 const assignmentList: Assignment[] = [
     {
@@ -23,7 +24,9 @@ const assignmentList: Assignment[] = [
     },
 ];
 
-export default function AssignmentsPage() {
+export default async function AssignmentsPage() {
+    const session = await getCurrentUser()
+
     return (
         <div className="space-y-6">
             <AddAssignmentWrapper/>

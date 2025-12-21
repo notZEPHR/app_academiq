@@ -17,16 +17,18 @@ import CustomLoader from "@/components/custom-loader";
 import {SignInSchema, SignUpSchema} from "@/lib/formSchemas";
 import {cn, getPasswordStrength} from "@/lib/utils";
 import {Progress} from "@/components/ui/progress";
+import {authClient} from "@/lib/auth/auth-client";
 
 type SignUpValues = z.input<typeof SignUpSchema>;
 type SignInValues = z.input<typeof SignInSchema>;
+type SocialProvider = (typeof socialIcons)[number]["name"];
 
 export default function AuthForm() {
     const router = useRouter();
     const pathname = usePathname();
     const [showPassword, setShowPassword] = useState(false);
     const [strength, setStrength] = useState({score: 0, color: "red-600"})
-    const [loading, setLoading] = useState(false);
+    const [socialLoading, setSocialLoading] = useState(false);
 
     // Determine initial panel from route: sign-up route activates sign-up panel
     const initialActive = useMemo(
@@ -60,47 +62,59 @@ export default function AuthForm() {
         },
     });
 
+    const {isSubmitting: isSigningUp} = signUpForm.formState;
+
+    const {isSubmitting: isSigningIn} = signInForm.formState;
+
     const onSignUp = async (values: SignUpValues) => {
-        setLoading(true);
-        try {
-            // const res = await fetch("/api/auth/sign-in", {
-            //   method: "POST",
-            //   headers: { "Content-Type": "application/json" },
-            //   body: JSON.stringify(values),
-            // });
-            // if (!res.ok) throw new Error("Invalid credentials");
-            console.log(values);
-            toast.success("Welcome to Academiq");
-            signUpForm.reset()
-            router.push("/");
-            router.refresh();
-        } catch (e: any) {
-            toast.error(e.message ?? "Login failed");
-        } finally {
-            setLoading(false);
-        }
+        await authClient.signUp.email({
+            ...values,
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to Sign Up");
+            },
+            onSuccess: () => {
+                signUpForm.reset()
+                toast.info("Email OTP has been sent, check your inbox");
+                router.refresh();
+                setTimeout(() => {
+                    router.push(`/otp?email=${values.email}`);
+                }, 500)
+            }
+        })
     };
 
     const onSignIn = async (values: SignInValues) => {
-        setLoading(true);
-        try {
-            // const res = await fetch("/api/auth/sign-in", {
-            //   method: "POST",
-            //   headers: { "Content-Type": "application/json" },
-            //   body: JSON.stringify(values),
-            // });
-            // if (!res.ok) throw new Error("Invalid credentials");
-            console.log(values);
-            toast.success("Welcome back to Academiq");
-            signInForm.reset()
-            router.push("/");
-            router.refresh();
-        } catch (e: any) {
-            toast.error(e.message ?? "Login failed");
-        } finally {
-            setLoading(false);
-        }
+        await authClient.signIn.email({
+            ...values,
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to Sign In");
+            },
+            onSuccess: () => {
+                signInForm.reset()
+                toast.success("Welcome back to Academiq");
+                router.refresh();
+                setTimeout(() => {
+                    router.push("/");
+
+                }, 500)
+            }
+        })
     };
+
+    const handleSocialSignIn = async (provider: SocialProvider) => {
+        setSocialLoading(true);
+        await authClient.signIn.social({
+            provider,
+            callbackURL: "/"
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "An unexpected error occurred.");
+            }
+        })
+        setSocialLoading(false);
+    }
 
     return (
         <div className="auth-form">
@@ -117,24 +131,32 @@ export default function AuthForm() {
                         onSubmit={signInForm.handleSubmit(onSignIn)}
                     >
                         <h1>Sign In</h1>
-                        <div className="social-icons">
+                        <div className="social-icons space-x-3">
                             {socialIcons.map((icon) => (
-                                <Link key={icon.name} href="#" className="icon">
-                                    <Image
-                                        src={`${icon.src}-light.svg`}
-                                        alt={icon.alt}
-                                        width={20}
-                                        height={20}
-                                        className="dark:hidden"
-                                    />
-                                    <Image
-                                        src={`${icon.src}-dark.svg`}
-                                        alt={icon.alt}
-                                        width={20}
-                                        height={20}
-                                        className="hidden dark:block"
-                                    />
-                                </Link>
+                                <Button
+                                    key={icon.name}
+                                    variant="outline"
+                                    disabled={socialLoading}
+                                    onClick={() => handleSocialSignIn(icon.name)}
+                                    className="cursor-pointer"
+                                >
+                                    <div>
+                                        <Image
+                                            src={`${icon.src}-light.svg`}
+                                            alt={icon.alt}
+                                            width={20}
+                                            height={20}
+                                            className="dark:hidden"
+                                        />
+                                        <Image
+                                            src={`${icon.src}-dark.svg`}
+                                            alt={icon.alt}
+                                            width={20}
+                                            height={20}
+                                            className="hidden dark:block"
+                                        />
+                                    </div>
+                                </Button>
                             ))}
                         </div>
                         <span className="text-xs mb-2.5">
@@ -245,8 +267,8 @@ export default function AuthForm() {
                             </Link>
                         </Field>
                         <Field className="w-full">
-                            <Button className="auth-btn" type="submit" disabled={loading} aria-busy={loading}>
-                                {loading ? (
+                            <Button className="auth-btn" type="submit" disabled={isSigningIn} aria-busy={isSigningIn}>
+                                {isSigningIn ? (
                                     <>
                                         <CustomLoader/>
                                         <p>Logging in...</p>
@@ -282,24 +304,32 @@ export default function AuthForm() {
                         onSubmit={signUpForm.handleSubmit(onSignUp)}
                     >
                         <h1>Create Account</h1>
-                        <div className="social-icons">
+                        <div className="social-icons space-x-3">
                             {socialIcons.map((icon) => (
-                                <Link key={icon.name} href="#" className="icon">
-                                    <Image
-                                        src={`${icon.src}-light.svg`}
-                                        alt={icon.alt}
-                                        width={20}
-                                        height={20}
-                                        className="dark:hidden"
-                                    />
-                                    <Image
-                                        src={`${icon.src}-dark.svg`}
-                                        alt={icon.alt}
-                                        width={20}
-                                        height={20}
-                                        className="hidden dark:block"
-                                    />
-                                </Link>
+                                <Button
+                                    key={icon.name}
+                                    variant="outline"
+                                    disabled={socialLoading}
+                                    onClick={() => handleSocialSignIn(icon.name)}
+                                    className="cursor-pointer"
+                                >
+                                    <div>
+                                        <Image
+                                            src={`${icon.src}-light.svg`}
+                                            alt={icon.alt}
+                                            width={20}
+                                            height={20}
+                                            className="dark:hidden"
+                                        />
+                                        <Image
+                                            src={`${icon.src}-dark.svg`}
+                                            alt={icon.alt}
+                                            width={20}
+                                            height={20}
+                                            className="hidden dark:block"
+                                        />
+                                    </div>
+                                </Button>
                             ))}
                         </div>
                         <span className="text-xs mb-2.5">
@@ -442,8 +472,8 @@ export default function AuthForm() {
                             </FieldSet>
                         </FieldGroup>
                         <Field className="w-full">
-                            <Button className="auth-btn" type="submit" disabled={loading} aria-busy={loading}>
-                                {loading ? (
+                            <Button className="auth-btn" type="submit" disabled={isSigningUp} aria-busy={isSigningUp}>
+                                {isSigningUp ? (
                                     <>
                                         <CustomLoader/>
                                         <p>Registering...</p>

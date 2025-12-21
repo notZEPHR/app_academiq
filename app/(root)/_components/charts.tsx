@@ -4,20 +4,18 @@ import React from 'react'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from "recharts";
 
-interface ChartData {
-    name: string;
-    students: number;
-    revenue: number;
-}
-
 interface ChartProps {
     title: string;
     description: string;
     type: "bar-chart" | "line-chart";
-    chartData: ChartData[];
+    data: any[];
+    dataKey: string | string[];
 }
 
-const Charts = ({title, description, type, chartData}: ChartProps) => {
+const Charts = ({title, description, type, data, dataKey}: ChartProps) => {
+    const keys = Array.isArray(dataKey) ? dataKey : [dataKey];
+    const lineColors = ["#6C5CE7", "#00B894", "#FD79A8", "#E17055"]
+
     return (
         <div>
             <Card>
@@ -28,25 +26,30 @@ const Charts = ({title, description, type, chartData}: ChartProps) => {
                 <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
                         {type === 'bar-chart' ? (
-                            <BarChart data={chartData}>
+                            <BarChart data={data}>
                                 <CartesianGrid strokeDasharray="3 3"/>
                                 <XAxis dataKey="name"/>
                                 <YAxis/>
                                 <Tooltip/>
-                                <Bar dataKey="students" fill="#6C5CE7"/>
+                                {keys.map((key, index) => (
+                                    <Bar key={index} dataKey={key} fill={lineColors[index % lineColors.length]}/>
+                                ))}
                             </BarChart>
                         ) : (
-                            <LineChart data={chartData}>
+                            <LineChart data={data}>
                                 <CartesianGrid strokeDasharray="3 3"/>
                                 <XAxis dataKey="name"/>
                                 <YAxis/>
                                 <Tooltip/>
-                                <Line
-                                    type="monotone"
-                                    dataKey="revenue"
-                                    stroke="#6C5CE7"
-                                    strokeWidth={2}
-                                />
+                                {keys.map((key, index) => (
+                                    <Line
+                                        key={index}
+                                        type="monotone"
+                                        dataKey={key}
+                                        stroke={lineColors[index % lineColors.length]}
+                                        strokeWidth={2}
+                                    />
+                                ))}
                             </LineChart>
                         )}
                     </ResponsiveContainer>

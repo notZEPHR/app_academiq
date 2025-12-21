@@ -2,7 +2,20 @@
 
 import React from 'react'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
-import {Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from "recharts";
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Cell,
+    Line,
+    LineChart,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis
+} from "recharts";
 
 interface BarData {
     name: string;
@@ -27,16 +40,32 @@ interface StackedBarData {
     F: number;
 }
 
+interface LineData {
+    year: string;
+    averageScore: number;
+    passRate: number;
+    enrollment: number;
+}
+
 interface ChartProps {
     title: string;
     description: string;
-    type: "bar-chart" | "pie-chart" | "stacked-bar-chart";
+    type: "bar-chart" | "pie-chart" | "stacked-bar-chart" | "line-chart";
     barData?: BarData[];
     pieData?: PieData[];
     stackedBarData?: StackedBarData[];
+    lineData?: LineData[];
 }
 
-const AnalyticsCharts = ({title, description, type, barData = [], pieData = [], stackedBarData = []}: ChartProps) => {
+const AnalyticsCharts = ({
+                             title,
+                             description,
+                             type,
+                             barData = [],
+                             pieData = [],
+                             stackedBarData = [],
+                             lineData = []
+                         }: ChartProps) => {
     return (
         <div>
             <Card>
@@ -91,6 +120,27 @@ const AnalyticsCharts = ({title, description, type, barData = [], pieData = [], 
                                 <Bar dataKey="D" stackId="grades" fill="#e67e22"/>
                                 <Bar dataKey="F" stackId="grades" fill="#e74c3c"/>
                             </BarChart>
+                        )}
+
+                        {type === "line-chart" && (
+                            <LineChart data={lineData}>
+                                <CartesianGrid strokeDasharray="3 3"/>
+                                <XAxis dataKey="year"/>
+                                <YAxis/>
+                                <Tooltip/>
+                                <Line
+                                    type="monotone"
+                                    dataKey="averageScore"
+                                    stroke="#6C5CE7"
+                                    strokeWidth={2}
+                                />
+                                <Line
+                                    type="monotone"
+                                    dataKey="passRate"
+                                    stroke="#000000"
+                                    strokeWidth={2}
+                                />
+                            </LineChart>
                         )}
                     </ResponsiveContainer>
                 </CardContent>

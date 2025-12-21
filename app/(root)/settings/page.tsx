@@ -1,6 +1,9 @@
 import SettingsTabs from "@/app/(root)/settings/_components/settings-tabs";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+    const session = await getCurrentUser()
+
     return (
         <div className="space-y-6">
             <div>

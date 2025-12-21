@@ -67,7 +67,13 @@ const SettingsTabs = () => {
                             <div className="flex items-center justify-between">
                                 <CardTitle>Two Factor Authentication</CardTitle>
                                 <Badge
-                                    variant={isEnabled ? "default" : "outline"}>{isEnabled ? "Enabled" : "Disabled"}</Badge>
+                                    className={isEnabled
+                                        ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                        : "border border-gray-300 text-gray-700 dark:border-[#3a3533] dark:text-white bg-transparent"
+                                    }
+                                >
+                                    {isEnabled ? "Enabled" : "Disabled"}
+                                </Badge>
                             </div>
                             <CardDescription>
                                 Improve account protection with an extra layer of security

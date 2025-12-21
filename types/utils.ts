@@ -1,4 +1,5 @@
 import {statusConfig} from "@/constants/utils";
+import {Role} from "@/lib/sidebar-data";
 
 type StudentStatus = keyof typeof statusConfig
 type TeacherStatus = keyof typeof statusConfig
@@ -28,24 +29,37 @@ export interface Fields {
     placeholder: string;
 }
 
-export interface User {
+export interface Organization {
     id: string;
     name: string;
+    address: string;
+    region: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface User {
+    id: string;
+    organizationId: string;
+    name: string;
     email: string;
-    role: "admin" | "teacher" | "parent" | "accountant";
+    phone: string;
+    gender: "Male" | "Female";
+    role: Role;
     avatar?: string;
 }
 
 export interface Student {
     id: string;
+    organizationId: string;
     name: string;
     gender: "Male" | "Female";
     dob: string;
     address: string;
     image: string;
+    admissionNumber: string;
     guardian1: string;
     guardian2: string;
-    admissionNumber: string;
     class: string;
     classTeacher: string;
     enrollmentDate: string;
@@ -195,4 +209,14 @@ export type Salary = Expense & {
 export type Fee = Expense & {
     class: string;
     status: FeeStatus
+}
+
+export type Notification = {
+    id: string;
+    type: "announcement" | "message";
+    title: string;
+    description?: string;
+    href?: string;
+    createdAt: string;
+    read: boolean;
 }

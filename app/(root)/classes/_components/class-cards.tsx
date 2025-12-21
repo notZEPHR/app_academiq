@@ -1,11 +1,7 @@
 "use client"
 
 import React, {useState} from 'react'
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
-import {Badge} from "@/components/ui/badge";
-import {MoreVertical, Pencil, Trash2, Users} from "lucide-react";
 import {Class} from "@/types/utils";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -16,24 +12,25 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {Button} from "@/components/ui/button";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import EditClassForm from "./edit-class-form";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
+import {Badge} from "@/components/ui/badge";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import {Button} from "@/components/ui/button";
+import {MoreVertical, Pencil, Trash2, Users} from "lucide-react";
 
 interface ClassCardsProps {
     classItem: Class;
-    onDelete?: (id: string) => void;
 }
 
-const ClassCards = ({classItem, onDelete}: ClassCardsProps) => {
+const ClassCards = ({classItem}: ClassCardsProps) => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
     const handleDelete = () => {
-        if (onDelete) {
-            onDelete(classItem.id);
-        }
+        console.log("This will delete the exam");
         setDeleteDialogOpen(false);
     };
 
@@ -44,7 +41,7 @@ const ClassCards = ({classItem, onDelete}: ClassCardsProps) => {
 
     return (
         <>
-            <div className="cursor-pointer hover:shadow-lg rounded-lg h-fit relative min-w-[250px]">
+            <div className="cursor-pointer hover:shadow-lg rounded-lg relative min-w-[250px]">
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center justify-between">
@@ -116,8 +113,8 @@ const ClassCards = ({classItem, onDelete}: ClassCardsProps) => {
 
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
                 <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Edit Class</DialogTitle>
+                    <DialogHeader className="px-6 pt-6">
+                        <DialogTitle className="text-3xl">Edit Class</DialogTitle>
                         <DialogDescription>
                             Update class information
                         </DialogDescription>

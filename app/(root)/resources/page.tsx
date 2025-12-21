@@ -1,6 +1,7 @@
 import {Resource} from "@/types/utils";
 import ResourceCards from "./_components/resource-cards";
 import UploadResourceWrapper from "@/app/(root)/resources/_components/upload-resource-wrapper";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
 const resources: Resource[] = [
     {
@@ -29,7 +30,9 @@ const resources: Resource[] = [
     },
 ];
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+    const session = await getCurrentUser()
+
     return (
         <div className="space-y-6">
             <UploadResourceWrapper/>

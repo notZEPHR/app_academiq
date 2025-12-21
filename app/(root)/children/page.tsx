@@ -1,7 +1,10 @@
 import React from 'react'
 import Children from "./_components/children";
+import {getCurrentUser} from "@/lib/server/user-authentication";
 
-const ChildrenPage = () => {
+const ChildrenPage = async () => {
+    const session = await getCurrentUser()
+
     // Fetch the child ID from the database using the parent ID
     const children = [
         {id: "001", name: "John Doe", class: "10A", grade: "A", status: "Active"},

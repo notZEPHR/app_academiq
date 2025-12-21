@@ -110,7 +110,7 @@ export function EditStudentDialog() {
         <Dialog open={open} onOpenChange={closeDialog}>
             <DialogContent className="w-[95vw] sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Edit Student</DialogTitle>
+                    <DialogTitle className="text-3xl">Edit Student</DialogTitle>
                     <DialogDescription>
                         Update student profile information. Changes reflect immediately on
                         the page.

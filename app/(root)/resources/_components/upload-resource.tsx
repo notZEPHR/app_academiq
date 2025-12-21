@@ -39,8 +39,8 @@ const UploadResource = () => {
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-6 max-w-xl space-y-4">
                     {!isFormComplete && (
-                        <DialogHeader className="space-y-1">
-                            <DialogTitle>Upload Resource</DialogTitle>
+                        <DialogHeader>
+                            <DialogTitle className="text-3xl">Upload Resource</DialogTitle>
                             <DialogDescription>
                                 Upload a new resource
                             </DialogDescription>

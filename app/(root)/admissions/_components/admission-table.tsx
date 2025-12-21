@@ -34,6 +34,17 @@ import {applicationStatusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import AddStudentForm from "./add-student-form";
 import CustomLoader from "@/components/custom-loader";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from "@/components/ui/alert-dialog";
+import {toast} from "sonner";
 
 // Extend the application row locally to include guardians for the details view
 type AdmissionTable = Application & {
@@ -143,6 +154,7 @@ export default function AdmissionTable() {
     } | null>(null);
     const [isViewOpen, setIsViewOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState<AdmissionTable | null>(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
     const isApplicationActionPending = (action: ApplicationActionType, applicationId: string) =>
         pendingAction?.id === applicationId && pendingAction.type === action;
@@ -156,12 +168,23 @@ export default function AdmissionTable() {
             setIsViewOpen(true);
             return;
         }
+
+        if (actionType === "reject") {
+            setDeleteDialogOpen(true)
+        }
+
         // Simulate async action for accept/reject
         setPendingAction({id: applicationId, type: actionType});
         setTimeout(() => {
             setPendingAction(null);
         }, 1000);
     };
+
+    const handleDelete = () => {
+        console.log("The application is rejected")
+        toast.success("The application has been rejected.");
+        setDeleteDialogOpen(false);
+    }
 
     const columns: ColumnDef<AdmissionTable>[] = [
         {
@@ -391,6 +414,27 @@ export default function AdmissionTable() {
                     )}
                 </DialogContent>
             </Dialog>
+
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently reject the application.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDelete}
+                            className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
+                        >
+                            Reject
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             <Card>
                 <div className="w-full space-y-4 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
