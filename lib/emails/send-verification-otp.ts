@@ -5,7 +5,7 @@ interface EmailVerificationData {
     otp: string;
 }
 
-export const sendVerificationOTP = async ({email, otp,}: EmailVerificationData) => {
+export const sendVerificationOTP = async ({email, otp}: EmailVerificationData) => {
     await sendEmail({
         to: email,
         subject: "Verify your email address",
@@ -22,7 +22,7 @@ export const sendVerificationOTP = async ({email, otp,}: EmailVerificationData) 
             font-weight: bold;
             letter-spacing: 8px;
             padding: 12px 0;
-            color: #28a745;
+            color: #6c5ce7;
           ">
             ${otp}
           </div>
@@ -33,11 +33,11 @@ export const sendVerificationOTP = async ({email, otp,}: EmailVerificationData) 
         
           <p style="margin-top: 24px;">
             Best regards,<br>
-            Your App Team
+            Academiq Team
           </p>
         </div>
 
       `,
-        text: `Hello,\n\nThank you for signing up! Please verify your email address using this code: ${otp}\n\nIf you didn't create an account, please ignore this email.\n\nThis link will expire in 24 hours.\n\nBest regards,\nYour App Team`,
+        text: `Hello,\n\nThank you for signing up! Please verify your email address using this code: ${otp}\n\nIf you didn't create an account, please ignore this email.\n\nBest regards,\nAcademiq Team`,
     });
 };

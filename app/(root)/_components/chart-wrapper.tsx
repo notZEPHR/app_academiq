@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import dynamic from "next/dynamic";
 import {Role} from "@/lib/sidebar-data";
 import {
     attendanceChartData,
@@ -15,8 +14,9 @@ import {
     revenueVsExpensesData
 } from "@/constants/utils";
 import {useRole} from "@/app/(root)/_components/dashboard-component";
+import Charts from "@/app/(root)/_components/charts";
 
-const Charts = dynamic(() => import("./charts"), {ssr: false});
+// const Charts = dynamic(() => import("./charts"), {ssr: false});
 
 interface WrapperProps {
     className?: string;
@@ -124,7 +124,7 @@ const ChartWrapper = ({className}: WrapperProps) => {
 
 
     return (
-        <div className={className}>
+        <div className="grid gap-4 md:grid-cols-2">
             {charts.map((chart) => (
                 <Charts
                     key={chart.title}

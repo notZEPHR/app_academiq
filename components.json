@@ -23,6 +23,7 @@
     "@kokonutui": "https://kokonutui.com/r/{name}.json",
     "@blocks": "https://blocks.so/r/{name}.json",
     "@rigidui": "https://rigidui.com/r/{name}.json",
-    "@diceui": "https://diceui.com/r/{name}.json"
+    "@diceui": "https://diceui.com/r/{name}.json",
+    "@smoothui": "https://smoothui.dev/r/{name}.json"
   }
 }

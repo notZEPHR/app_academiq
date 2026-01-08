@@ -13,8 +13,8 @@ const TeacherDashboard = () => {
                 })}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <ChartWrapper className="contents"/>
+            <div>
+                <ChartWrapper/>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">

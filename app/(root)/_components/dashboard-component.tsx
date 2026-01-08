@@ -7,6 +7,11 @@ import {TeacherDashboard} from "./teacher-dashboard";
 import {ParentDashboard} from "./parent-dashboard";
 import {AccountantDashboard} from "./accountant-dashboard";
 import {SecretaryDashboard} from "./secretary-dashboard";
+import {UserDashboard} from "@/app/(root)/_components/non-user-dashboard";
+import {authClient} from "@/lib/auth/auth-client";
+import {isRole} from "@/lib/utils";
+import {DashboardSkeleton} from "@/components/global-skeletons";
+import {useOrgStore} from "@/lib/store/organization";
 
 const RoleContext = createContext<Role | null>(null);
 
@@ -18,21 +23,31 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
     parent: ParentDashboard,
     accountant: AccountantDashboard,
     secretary: SecretaryDashboard,
+    user: UserDashboard,
 };
 
 const DashboardComponent = () => {
-    // Get user role from the database using react query
-    const userRole = "admin";
+    const isOrgLoading = useOrgStore((state) => state.isLoading);
 
-    // if (isLoading) return <div>Loading...</div>;
-    // if (isError || !user) return <div>Unable to load user data</div>;
+    const {data, isPending} = authClient.useSession()
 
-    const DashboardByRole = DASHBOARD_BY_ROLE[userRole]
+    if (isPending || isOrgLoading) return (
+        <DashboardSkeleton/>
+    )
+
+    if (!data) return (
+        <div>No Data found</div>
+    )
+    const user = data.user;
+    const role: Role = isRole(user.userRole) ? user.userRole : "user"
+
+    const DashboardByRole = DASHBOARD_BY_ROLE[role]
 
     return (
-        <RoleContext.Provider value={userRole}>
+        <RoleContext.Provider value={role}>
             <DashboardByRole/>
         </RoleContext.Provider>
     )
 }
 export default DashboardComponent
+

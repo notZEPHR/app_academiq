@@ -19,5 +19,6 @@ export const sendEmail = ({
         Subject: subject,
         HtmlBody: html,
         TextBody: text,
+        MessageStream: "broadcast"
     })
 }

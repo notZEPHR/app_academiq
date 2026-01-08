@@ -1,0 +1,272 @@
+"use client";
+
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "@/components/ui/card";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
+import {AlertTriangle, Building2, CircleUserRound, Key, Settings, ShieldBan} from "lucide-react";
+import {Badge} from "@/components/ui/badge";
+import ProfileForm from "./profile-form";
+import NotificationsForm from "./notifications-form";
+import SystemPreferencesForm from "./system-preferences-form";
+import PasswordUpdateForm from "./password-update-form";
+import TwoFactorForm from "./two-factor-form";
+import React from "react";
+import {authClient} from "@/lib/auth/auth-client";
+import SetAccountPassword from "./set-account-password";
+import SessionsTab from "./sessions-tab";
+import {Session} from "better-auth";
+import {Passkey} from "@better-auth/passkey";
+import PasskeyForm from "@/app/(root)/(system)/settings/_components/passkey-form";
+import {Skeleton} from "@/components/ui/skeleton";
+import dynamic from "next/dynamic";
+import {Organization} from "better-auth/client";
+
+
+interface SettingsTabsProps {
+    currentSessionId: string;
+    selfId: string;
+    allUserSessions: Session[];
+    hasPasswordAccount: boolean;
+    isTwoFactorEnabled?: boolean | null;
+    passkeys: Passkey[];
+    organizations?: Organization[]
+    totalOrganizations?: number;
+    // users?: object[]
+    // total?: number;
+    // hasPermission: { error: null, success: boolean };
+}
+
+const ProfileFormMemo = React.memo(ProfileForm)
+const NotificationsFormMemo = React.memo(NotificationsForm)
+const SystemPreferencesFormMemo = React.memo(SystemPreferencesForm)
+const UsersTable = dynamic(() => import("./users-table"));
+const MembersTable = dynamic(() => import("./members-table"));
+const OrganizationsTable = dynamic(() => import("./organizations-table"));
+const InvitationsTable = dynamic(() => import("./invitations-table"));
+
+const SettingsTabs = ({
+                          currentSessionId,
+                          selfId,
+                          allUserSessions,
+                          hasPasswordAccount,
+                          isTwoFactorEnabled,
+                          passkeys,
+                          organizations,
+                          totalOrganizations,
+                          // users,
+                          // total,
+                          // hasPermission,
+                      }: SettingsTabsProps) => {
+    const {data} = authClient.useSession();
+    const {data: activeOrganization} = authClient.useActiveOrganization()
+    const members = activeOrganization?.members
+    const total = members?.length ?? 0
+    const pendingInvitations = activeOrganization?.invitations?.filter(
+        invites => invites.status === "pending"
+    )
+    const totalInvites = pendingInvitations?.length ?? 0
+
+    if (!data) {
+        return (
+            <div className="flex flex-col gap-6">
+                <Skeleton className="h-10 w-[600px] max-sm:w-[380px] rounded-md bg-muted-foreground/15"/>
+                <Skeleton className="h-[610px] w-full rounded-md bg-muted-foreground/15"/>
+            </div>
+        )
+    }
+    const user = data.user
+
+    return (
+        <div>
+            <Tabs defaultValue="profile" className="space-y-4">
+                <TabsList className="flex-wrap settings tabs">
+                    <TabsTrigger value="profile" className="gap-2 cursor-pointer">
+                        <CircleUserRound className="h-4 w-4"/>
+                        <span className="tabs-text">Profile</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="security" className="gap-2 cursor-pointer">
+                        <ShieldBan className="h-4 w-4"/>
+                        <span className="tabs-text">Security</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="sessions" className="gap-2 cursor-pointer">
+                        <Key className="h-4 w-4"/>
+                        <span className="tabs-text">Sessions</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="organizations" className="gap-2 cursor-pointer">
+                        <Building2 className="h-4 w-4"/>
+                        <span className="tabs-text">Organizations</span>
+                    </TabsTrigger>
+                    {/*{(hasPermission && user.userRole === "admin") && (*/}
+                    {/*    <TabsTrigger value="users" className="gap-2 cursor-pointer">*/}
+                    {/*        <Users2 className="h-4 w-4"/>*/}
+                    {/*        <span className="tabs-text">Users</span>*/}
+                    {/*    </TabsTrigger>*/}
+                    {/*)}*/}
+                    <TabsTrigger value="preferences" className="gap-2 cursor-pointer">
+                        <Settings className="h-4 w-4"/>
+                        <span className="tabs-text">Preferences</span>
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="profile" className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Profile Information</CardTitle>
+                            <CardDescription>
+                                Update your personal information
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <ProfileFormMemo user={user}/>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="security" className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                {hasPasswordAccount ? (
+                                    "Change Account Password"
+                                ) : (
+                                    "Set Account Password"
+                                )}
+                            </CardTitle>
+                            <CardDescription>
+                                {hasPasswordAccount ? (
+                                    "Manage your passwords"
+                                ) : (
+                                    "We will send you a password reset email to set up a password"
+                                )}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {hasPasswordAccount ? (
+                                <PasswordUpdateForm/>
+                            ) : (
+                                <SetAccountPassword/>
+                            )}
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center justify-between">
+                                <CardTitle>Two Factor Authentication</CardTitle>
+                                <Badge
+                                    className={isTwoFactorEnabled
+                                        ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                        : "border border-gray-300 text-gray-700 dark:border-[#3a3533] dark:text-white bg-transparent"
+                                    }
+                                >
+                                    {isTwoFactorEnabled ? "Enabled" : "Disabled"}
+                                </Badge>
+                            </div>
+                            <CardDescription>
+                                Improve account protection with an extra layer of security
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4 my-2">
+                            {hasPasswordAccount ? (
+                                <TwoFactorForm isEnabled={isTwoFactorEnabled ?? false}/>
+
+                            ) : (
+                                <div className="flex items-start gap-4">
+                                    <AlertTriangle className="h-6 w-6 mt-1 text-destructive"/>
+                                    <div>
+                                        <h2 className="text-lg font-semibold text-destructive">
+                                            Password not set
+                                        </h2>
+                                        <p className="mt-1 text-sm text-muted-foreground dark:text-white">
+                                            Please set account password to setup Two Factor Authentication.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Passkeys</CardTitle>
+                            <CardDescription>
+                                Create passkeys to add ease of access to your account
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4 my-2">
+                            <PasskeyForm passkeys={passkeys}/>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="sessions" className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle></CardTitle>
+                            <CardDescription></CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <SessionsTab
+                                currentSessionId={currentSessionId}
+                                allUserSessions={allUserSessions}
+                            />
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="organizations" className="space-y-4">
+                    <OrganizationsTable
+                        data={organizations}
+                        total={totalOrganizations}
+                    />
+                    {user.userRole === "admin" && (
+                        <MembersTable
+                            data={members}
+                            total={total}
+                            selfId={selfId}
+                        />
+                    )}
+                    <InvitationsTable
+                        data={pendingInvitations}
+                        organizations={organizations}
+                        total={totalInvites}
+                    />
+                </TabsContent>
+                <TabsContent value="invitations" className="space-y-4">
+
+                </TabsContent>
+                {/*{(hasPermission && user.userRole === "admin") && (*/}
+                {/*    <TabsContent value="users" className="space-y-4">*/}
+                {/*        <UsersTable*/}
+                {/*            data={users}*/}
+                {/*            total={total}*/}
+                {/*            selfId={selfId}*/}
+                {/*        />*/}
+                {/*    </TabsContent>*/}
+                {/*)}*/}
+                <TabsContent value="preferences" className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Notification Preferences</CardTitle>
+                            <CardDescription>
+                                Configure how you receive notifications
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <NotificationsFormMemo/>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>System Preferences</CardTitle>
+                            <CardDescription>
+                                Customize your system preferences
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <SystemPreferencesFormMemo/>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+        </div>
+    )
+}
+export default SettingsTabs

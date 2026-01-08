@@ -14,12 +14,13 @@ import Link from "next/link";
 
 const TwoFactorForm = () => {
     const [code, setCode] = useState("");
+    const [backupCode, setBackupCode] = useState("")
     const isCodeCompleted = code.length === 6;
     const [isPending, startTransition] = useTransition();
     const {push} = useRouter();
     const pathname = usePathname();
     const initialActive = useMemo(
-        () => !!pathname?.includes("/sign-up"),
+        () => !!pathname?.includes("/backups"),
         [pathname]
     );
     const [isActive, setIsActive] = useState(initialActive); // controls panel slide
@@ -99,7 +100,8 @@ const TwoFactorForm = () => {
                                         </FieldDescription>
                                     </div>
                                 </Field>
-                                <Button className="mt-3" type="submit" disabled={isPending || !isCodeCompleted}
+                                <Button className="auth-btn w-full! mt-3!" type="submit"
+                                        disabled={isPending || !isCodeCompleted}
                                         aria-busy={isPending}>
                                     {isPending ? (
                                         <>
@@ -166,12 +168,14 @@ const TwoFactorForm = () => {
                                         <Input
                                             type="text"
                                             name="backup_code"
-                                            onChange={(e) => e.target.value}
+                                            onChange={(e) => setBackupCode(e.target.value)}
                                             className="form-input"
                                             placeholder=" "
                                         />
                                     </Field>
-                                    <Button type="submit" disabled={isPending} aria-busy={isPending}>
+                                    <Button className="auth-btn w-full!" type="submit"
+                                            disabled={isPending || backupCode.trim() === ""}
+                                            aria-busy={isPending}>
                                         {isPending ? (
                                             <>
                                                 <CustomLoader/>

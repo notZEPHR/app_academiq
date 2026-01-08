@@ -20,7 +20,16 @@ import {
 } from "lucide-react";
 import React from "react";
 
-export type Role = "admin" | "teacher" | "parent" | "accountant" | "secretary";
+export const ROLES = [
+    "admin",
+    "teacher",
+    "parent",
+    "accountant",
+    "secretary",
+    "user"
+] as const;
+
+export type Role = (typeof ROLES)[number];
 
 export interface NavItem {
     title: string;
@@ -34,7 +43,7 @@ export interface NavGroup {
     items: NavItem[];
 }
 
-export const getSidebarData = (role: Role, announcements: number | null, messages: number | null): NavGroup[] => {
+export const getSidebarData = (user_role: Role, announcements: number | null, messages: number | null): NavGroup[] => {
 
     const baseNav: NavGroup[] = [
         {
@@ -49,7 +58,7 @@ export const getSidebarData = (role: Role, announcements: number | null, message
         },
     ];
 
-    switch (role) {
+    switch (user_role) {
         case "admin":
             return [
                 ...baseNav,
@@ -284,6 +293,11 @@ export const getSidebarData = (role: Role, announcements: number | null, message
                     items: [{title: "Settings", url: "/settings", icon: Settings}],
                 },
             ];
+
+        case "user":
+            return [
+                ...baseNav,
+            ]
 
         default:
             return baseNav;

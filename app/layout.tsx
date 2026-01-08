@@ -37,6 +37,7 @@ export default function RootLayout(props: LayoutProps<"/">) {
         >
             {props.children}
             <Toaster position="top-right" duration={1500}/>
+            {/*<ImpersonationIndicator/>*/}
         </ThemeProvider>
         </body>
         </html>

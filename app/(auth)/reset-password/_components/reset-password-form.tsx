@@ -1,6 +1,5 @@
 "use client";
 
-import {useState} from "react";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {z} from "zod";
@@ -11,11 +10,11 @@ import {toast} from "sonner";
 import {resetPasswordSchema} from "@/lib/formSchemas";
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel,} from "@/components/ui/field";
 import CustomLoader from "@/components/custom-loader";
+import {authClient} from "@/lib/auth/auth-client";
 
 type FormValues = z.infer<typeof resetPasswordSchema>;
 
-export default function ResetPasswordForm() {
-    const [loading, setLoading] = useState(false);
+export default function ResetPasswordForm({token}: { token: string }) {
     const form = useForm<FormValues>({
         resolver: zodResolver(resetPasswordSchema),
         defaultValues: {
@@ -24,23 +23,22 @@ export default function ResetPasswordForm() {
         }
     });
 
+    const {isSubmitting} = form.formState;
+
     const onSubmit = async (values: FormValues) => {
-        setLoading(true);
-        try {
-            console.log(values);
-            // const res = await fetch("/api/auth/forgot-password", {
-            //     method: "POST",
-            //     headers: {"Content-Type": "application/json"},
-            //     body: JSON.stringify(values),
-            // });
-            // if (!res.ok) throw new Error("Failed to send reset email");
-            toast.success("Password changed successfully.");
-            form.reset();
-        } catch (e: any) {
-            toast.error(e.message ?? "Failed to change password. Please try again.");
-        } finally {
-            setLoading(false);
-        }
+        const {password: newPassword} = values
+        await authClient.resetPassword({
+            newPassword,
+            token,
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message ?? "Failed to reset password");
+            },
+            onSuccess: () => {
+                form.reset()
+                toast.success("Password reset successfully.");
+            }
+        })
     };
 
     return (
@@ -64,7 +62,8 @@ export default function ResetPasswordForm() {
                                     {...field}
                                     id="password"
                                     type="password"
-                                    placeholder=""
+                                    className="form-input"
+                                    placeholder=" "
                                     aria-invalid={fieldState.invalid}
                                     aria-describedby={
                                         fieldState.invalid ? "password-change-error" : undefined
@@ -113,10 +112,10 @@ export default function ResetPasswordForm() {
                         <Button
                             type="submit"
                             className="w-full cursor-pointer"
-                            disabled={loading}
-                            aria-busy={loading}
+                            disabled={isSubmitting}
+                            aria-busy={isSubmitting}
                         >
-                            {loading ? (
+                            {isSubmitting ? (
                                 <>
                                     <CustomLoader/>
                                     <p>Updating...</p>

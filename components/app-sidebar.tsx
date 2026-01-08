@@ -25,19 +25,13 @@ import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMessageStore} from "@/lib/store/message-store";
 
 interface AppSidebarProps {
-    role: Role;
+    user_role: Role;
 }
 
-export function AppSidebar({role}: AppSidebarProps) {
+export function AppSidebar({user_role}: AppSidebarProps) {
     const pathname = usePathname();
     const {isMobile, setOpenMobile} = useSidebar();
 
-    // const defaultUser: User = {
-    //     id: "1",
-    //     name: "Admin",
-    //     email: "admin@example.com",
-    //     role: "admin",
-    // };
     const announcements = useAnnouncementStore((state) => state.announcements)
     const messages = useMessageStore((state) => state.messages)
 
@@ -50,13 +44,13 @@ export function AppSidebar({role}: AppSidebarProps) {
     }, [announcements])
 
 
-    // const {role} = defaultUser
-    const data = getSidebarData(role, unseenCount, unreadCount);
+    // const {user_role} = defaultUser
+    const data = getSidebarData(user_role, unseenCount, unreadCount);
 
     // const setRole = useAuthStore((state) => state.setRole);
     // useEffect(() => {
-    //     setRole(role)
-    // }, [role, setRole]);
+    //     setRole(user_role)
+    // }, [user_role, setRole]);
 
     return (
         <Sidebar>

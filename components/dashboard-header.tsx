@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {SidebarTrigger} from "@/components/ui/sidebar";
 import {
     DropdownMenu,
@@ -20,24 +20,36 @@ import {AnimatedThemeToggler} from "./ui/animated-theme-toggler";
 import {Badge} from "@/components/ui/badge";
 import NotificationDialog from "@/components/notification-dialog";
 import {authClient} from "@/lib/auth/auth-client";
+import {useAuthStore} from "@/lib/store/auth-store";
+import {Role} from "@/lib/sidebar-data";
+import {Gender} from "@/types/utils";
 
 interface DashboardHeaderProps {
     user?: {
-        name?: string;
-        email?: string;
-        avatar?: string;
-        role?: string;
+        id: string;
+        organizationId: string;
+        name: string;
+        email: string;
+        phone?: string | null;
+        gender: Gender;
+        avatar?: string | null;
+        user_role: Role;
     };
 }
 
 export function DashboardHeader({user}: DashboardHeaderProps) {
     const [open, setOpen] = useState(false);
+    const setUser = useAuthStore((state) => state.setUser);
+
+    useEffect(() => {
+        setUser(user)
+    }, [user, setUser]);
 
     const router = useRouter();
 
     const handleLogout = async () => {
         await authClient.signOut()
-        router.refresh()
+        router.replace("/sign-in")
         toast.success("Logged out successfully");
     };
 
@@ -58,7 +70,7 @@ export function DashboardHeader({user}: DashboardHeaderProps) {
                             className="relative h-10 w-10 rounded-full cursor-pointer"
                         >
                             <Avatar className="h-10 w-10">
-                                <AvatarImage src={user?.avatar} alt={user?.name}/>
+                                <AvatarImage src={user?.avatar || undefined} alt={user?.name}/>
                                 <AvatarFallback>
                                     {user?.name
                                         ?.split(" ")
@@ -79,17 +91,19 @@ export function DashboardHeader({user}: DashboardHeaderProps) {
                                     {user?.email || "user@school.edu"}
                                 </p>
                             </div>
-                            <Badge variant="outline" className="h-6 w-14">
-                                {user?.role}
-                            </Badge>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator/>
                         <DropdownMenuItem
-                            className="cursor-pointer"
+                            className="flex justify-between font-normal cursor-pointer"
                             onClick={() => router.push("/settings")}
                         >
-                            <User className="mr-2 h-4 w-4"/>
-                            <span>Profile</span>
+                            <div className="inline-flex gap-2">
+                                <User className="mr-2 h-4 w-4"/>
+                                <span>Profile</span>
+                            </div>
+                            <Badge variant="outline" className="h-6 w-fit">
+                                {user?.user_role}
+                            </Badge>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             className="cursor-pointer"

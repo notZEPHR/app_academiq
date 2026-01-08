@@ -11,11 +11,11 @@ import {toast} from "sonner";
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel,} from "@/components/ui/field";
 import CustomLoader from "@/components/custom-loader";
 import {forgotPasswordSchema} from "@/lib/formSchemas";
+import {authClient} from "@/lib/auth/auth-client";
 
 type FormValues = z.infer<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordForm() {
-    const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
     const form = useForm<FormValues>({
         resolver: zodResolver(forgotPasswordSchema),
@@ -24,23 +24,22 @@ export default function ForgotPasswordForm() {
         }
     });
 
+    const {isSubmitting} = form.formState
+
     const onSubmit = async (values: FormValues) => {
-        setLoading(true);
-        try {
-            console.log(values);
-            // const res = await fetch("/api/auth/forgot-password", {
-            //     method: "POST",
-            //     headers: {"Content-Type": "application/json"},
-            //     body: JSON.stringify(values),
-            // });
-            // if (!res.ok) throw new Error("Failed to send reset email");
-            toast.success("Reset link sent to your email");
-            setSent(true);
-        } catch (e: any) {
-            toast.error(e.message ?? "Failed to send reset email");
-        } finally {
-            setLoading(false);
-        }
+        await authClient.requestPasswordReset({
+            ...values,
+            redirectTo: "/reset-password"
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message ?? "Failed to send reset email");
+            },
+            onSuccess: () => {
+                form.reset()
+                toast.success("Password reset link has been sent to your email");
+                setSent(true);
+            }
+        })
     };
 
     if (sent) {
@@ -61,7 +60,9 @@ export default function ForgotPasswordForm() {
 
     return (
         <div className="flex flex-col gap-6">
-            <form onSubmit={form.handleSubmit(onSubmit)}>
+            <form
+                onSubmit={form.handleSubmit(onSubmit)}
+            >
                 <FieldGroup>
                     <div className="flex flex-col items-center gap-1 text-center">
                         <h1 className="text-3xl font-bold">Forgot password</h1>
@@ -80,7 +81,8 @@ export default function ForgotPasswordForm() {
                                     {...field}
                                     id="email"
                                     type="email"
-                                    placeholder=""
+                                    className="form-input"
+                                    placeholder=" "
                                     aria-invalid={fieldState.invalid}
                                     aria-describedby={
                                         fieldState.invalid ? "email-forget-password-error" : undefined
@@ -101,10 +103,10 @@ export default function ForgotPasswordForm() {
                         <Button
                             type="submit"
                             className="w-full cursor-pointer"
-                            disabled={loading}
-                            aria-busy={loading}
+                            disabled={isSubmitting}
+                            aria-busy={isSubmitting}
                         >
-                            {loading ? (
+                            {isSubmitting ? (
                                 <>
                                     <CustomLoader/>
                                     <p>Sending...</p>

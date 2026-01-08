@@ -4,7 +4,8 @@ export const SignUpSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
-    role: z.string().default("admin"),
+    gender: z.string().min(1, "Gender must be at least 1 characters"),
+    user_role: z.string().default("admin"),
 });
 
 export const SignInSchema = z.object({
@@ -26,16 +27,27 @@ export const resetPasswordSchema = z
         path: ["confirmPassword"],
     });
 
-export const TwoFactorCodeSchema = z.object({
-    code: z.string().length(6, "Code must be 6 digits"),
+export const emailOTPSchema = z.object({
+    otp: z.string().length(6, "OTP should have 6 digits"),
+})
+
+export const TwoFactorSchema = z.object({
+    token: z.string().length(6, "Code must be 6 digits"),
 });
+
+export const PasskeySchema = z.object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
+})
 
 export const AddUserSchema = z.object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
-    role: z.enum(["admin", "teacher", "student", "parent"]),
+    gender: z.string().min(1, "Gender must be at least 1 characters"),
+    phone: z.string().min(1, "Phone number must be at least 1 characters"),
+    organizationId: z.string().min(1, "Please select an Organization"),
+    user_role: z.string().min(1, "Please select a role"),
 });
-
 
 // Form schema for each step in student registration and editing
 export const personalInfoSchema = z.object({
@@ -95,6 +107,45 @@ export const editStudentSchema = z.object({
     enrollmentDate: z.string().min(1, "Please choose an enrollment date"),
     status: z.enum(["active", "suspended", "expelled"]),
 });
+
+// Form schema for each step in creating an organization
+export const organizationInfoSchema = z.object({
+    name: z.string().min(2, "Organization name must be at least 2 characters"),
+    email: z.email("Invalid email address"),
+    address: z.string().min(2, "Address must be at least 2 characters"),
+    region: z.string().min(2, "Region must be at least 2 characters"),
+});
+
+export const gradeScaleSchema = z.array(
+    z.object({
+        grade: z.string().min(1),
+        min: z.number().min(0).max(100),
+        max: z.number().min(0).max(100),
+    })
+)
+    .min(1, "At least one grade is required")
+    .superRefine((grades, ctx) => {
+        grades.forEach((g, i) => {
+            if (g.min > g.max) {
+                ctx.addIssue({
+                    path: [i, "min"],
+                    message: "Minimum value cannot be greater than maximum value",
+                    code: "custom"
+                })
+            }
+        });
+        const sorted = [...grades].sort((a, b) => a.min - b.min);
+        for (let i = 1; i < sorted.length; i++) {
+            if (sorted[i].min <= sorted[i - 1].max) {
+                ctx.addIssue({
+                    message: "Grade ranges cannot overlap",
+                    code: "custom"
+                });
+                break;
+            }
+        }
+
+    })
 
 
 // Form schema for each step in teacher registration and editing
@@ -341,10 +392,10 @@ export const uploadFinanceRecordSchema = z.object({
 
 // Form Schema for updating user profile
 export const userProfileSchema = z.object({
-    name: z.string().optional(),
-    email: z.email().optional(),
-    phone: z.string().min(1, "Please enter a valid phone number"),
-    photo: z.instanceof(File).nullable()
+    name: z.string().min(1, "Name should be at least 3 characters"),
+    email: z.email().min(1, "Please enter a valid email address"),
+    phone: z.string().nullable().optional(),
+    photo: z.instanceof(File).nullable().optional(),
 })
 
 // Form Schema for updating notifications preferences
@@ -361,9 +412,10 @@ export const systemPreferenceSchema = z.object({
 
 // Form Schema for updating user password
 export const updatePasswordSchema = z.object({
-    currentPassword: z.string().min(1, "Current password required"),
-    newPassword: z.string().min(1, "New password required"),
-    confirmPassword: z.string().min(1, "Please confirm your new password"),
+    currentPassword: z.string().min(6, "Password must be atleast 6 characters"),
+    newPassword: z.string().min(6, "Password must be atleast 6 characters"),
+    confirmPassword: z.string().min(6, "Please confirm your new password"),
+    revokeOtherSessions: z.boolean(),
 }).refine((data) => data.newPassword === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],

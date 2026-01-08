@@ -464,7 +464,7 @@ export const mockAnnouncements: Announcement[] = [
     {
         id: "1",
         name: "Parent-Teacher Meeting",
-        category: "roles",
+        category: "user_roles",
         group: ["Parents", "Teachers"],
         date: "2024-02-15",
         priority: "high",

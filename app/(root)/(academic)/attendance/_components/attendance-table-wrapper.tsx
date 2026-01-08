@@ -1,0 +1,25 @@
+"use client"
+
+import React from 'react'
+import dynamic from "next/dynamic";
+import {Role} from "@/lib/sidebar-data";
+
+interface AttendanceTableWrapperProps {
+    user_role?: Role
+}
+
+const AttendanceTable = dynamic(() => import("./attendance-table"))
+const ChildAttendanceTable = dynamic(() => import("./child-attendance-table"))
+
+const AttendanceTableWrapper = ({user_role}: AttendanceTableWrapperProps) => {
+    return (
+        <div>
+            {user_role === "admin" || user_role === "teacher" ? (
+                <AttendanceTable/>
+            ) : (
+                <ChildAttendanceTable/>
+            )}
+        </div>
+    )
+}
+export default AttendanceTableWrapper

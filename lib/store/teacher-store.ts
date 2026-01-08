@@ -1,5 +1,5 @@
 import {create} from "zustand";
-import {TeacherBundle, TeacherProfile} from "@/app/(root)/teachers/[id]/_components/mock-data";
+import {TeacherBundle, TeacherProfile} from "@/app/(root)/(management)/teachers/[id]/_components/mock-data";
 
 type TeacherStore = {
     data: TeacherBundle | null,

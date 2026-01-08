@@ -1,8 +1,11 @@
 import React from 'react'
+import TwoFactorForm from "@/app/(auth)/_components/two-factor-form";
 
-const Page = () => {
+const Backups = () => {
     return (
-        <div>BackUp codes</div>
+        <main>
+            <TwoFactorForm/>
+        </main>
     )
 }
-export default Page
+export default Backups

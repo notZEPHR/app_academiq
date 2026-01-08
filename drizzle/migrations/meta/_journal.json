@@ -15,6 +15,97 @@
       "when": 1766322112566,
       "tag": "0001_red_blue_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1766668251595,
+      "tag": "0002_shiny_ser_duncan",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1766708189234,
+      "tag": "0003_normal_terror",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1766768951016,
+      "tag": "0004_lively_betty_brant",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1766769094908,
+      "tag": "0005_productive_hairball",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1767194804401,
+      "tag": "0006_sour_mercury",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1767196393955,
+      "tag": "0007_bright_chamber",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1767363896131,
+      "tag": "0008_massive_spacker_dave",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1767363995371,
+      "tag": "0009_low_fenris",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1767386633008,
+      "tag": "0010_wide_stryfe",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1767388004799,
+      "tag": "0011_violet_strong_guy",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1767388202386,
+      "tag": "0012_illegal_infant_terrible",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1767610778626,
+      "tag": "0013_talented_sinister_six",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1767789099898,
+      "tag": "0014_swift_thing",
+      "breakpoints": true
     }
   ]
 }

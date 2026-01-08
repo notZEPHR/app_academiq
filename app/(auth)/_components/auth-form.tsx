@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import React, {useEffect, useMemo, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -18,6 +18,8 @@ import {SignInSchema, SignUpSchema} from "@/lib/formSchemas";
 import {cn, getPasswordStrength} from "@/lib/utils";
 import {Progress} from "@/components/ui/progress";
 import {authClient} from "@/lib/auth/auth-client";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import PasskeyButton from "@/app/(auth)/_components/passkey-button";
 
 type SignUpValues = z.input<typeof SignUpSchema>;
 type SignInValues = z.input<typeof SignInSchema>;
@@ -28,7 +30,7 @@ export default function AuthForm() {
     const pathname = usePathname();
     const [showPassword, setShowPassword] = useState(false);
     const [strength, setStrength] = useState({score: 0, color: "red-600"})
-    const [socialLoading, setSocialLoading] = useState(false);
+    const [activeProvider, setActiveProvider] = useState<SocialProvider | null>(null);
 
     // Determine initial panel from route: sign-up route activates sign-up panel
     const initialActive = useMemo(
@@ -50,7 +52,8 @@ export default function AuthForm() {
             name: "",
             email: "",
             password: "",
-            role: "admin",
+            gender: "",
+            user_role: "admin",
         },
     });
 
@@ -71,7 +74,11 @@ export default function AuthForm() {
             ...values,
         }, {
             onError: (error) => {
-                toast.error(error.error.message || "Failed to Sign Up");
+                if (error.error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+                    toast.error("Failed to Sign Up. Please try again.");
+                } else {
+                    toast.error("An unexpected error occurred. Please try again.");
+                }
             },
             onSuccess: () => {
                 signUpForm.reset()
@@ -104,16 +111,19 @@ export default function AuthForm() {
     };
 
     const handleSocialSignIn = async (provider: SocialProvider) => {
-        setSocialLoading(true);
-        await authClient.signIn.social({
-            provider,
-            callbackURL: "/"
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "An unexpected error occurred.");
-            }
-        })
-        setSocialLoading(false);
+        setActiveProvider(provider);
+        try {
+            await authClient.signIn.social({
+                provider,
+                callbackURL: "/"
+            }, {
+                onError: (error) => {
+                    toast.error(error.error.message || "An unexpected error occurred.");
+                }
+            })
+        } finally {
+            setActiveProvider(null);
+        }
     }
 
     return (
@@ -132,32 +142,41 @@ export default function AuthForm() {
                     >
                         <h1>Sign In</h1>
                         <div className="social-icons space-x-3">
-                            {socialIcons.map((icon) => (
-                                <Button
-                                    key={icon.name}
-                                    variant="outline"
-                                    disabled={socialLoading}
-                                    onClick={() => handleSocialSignIn(icon.name)}
-                                    className="cursor-pointer"
-                                >
-                                    <div>
-                                        <Image
-                                            src={`${icon.src}-light.svg`}
-                                            alt={icon.alt}
-                                            width={20}
-                                            height={20}
-                                            className="dark:hidden"
-                                        />
-                                        <Image
-                                            src={`${icon.src}-dark.svg`}
-                                            alt={icon.alt}
-                                            width={20}
-                                            height={20}
-                                            className="hidden dark:block"
-                                        />
-                                    </div>
-                                </Button>
-                            ))}
+                            {socialIcons.map((icon) => {
+                                const isActive = activeProvider === icon.name;
+
+                                return (
+                                    <Button
+                                        key={icon.name}
+                                        type="button"
+                                        variant="outline"
+                                        disabled={activeProvider !== null}
+                                        onClick={() => handleSocialSignIn(icon.name)}
+                                        className="cursor-pointer"
+                                    >
+                                        {isActive ? (
+                                            <CustomLoader className="h-5 w-5 border-primary"/>
+                                        ) : (
+                                            <div>
+                                                <Image
+                                                    src={`${icon.src}-light.svg`}
+                                                    alt={icon.alt}
+                                                    width={20}
+                                                    height={20}
+                                                    className="dark:hidden"
+                                                />
+                                                <Image
+                                                    src={`${icon.src}-dark.svg`}
+                                                    alt={icon.alt}
+                                                    width={20}
+                                                    height={20}
+                                                    className="hidden dark:block"
+                                                />
+                                            </div>
+                                        )}
+                                    </Button>
+                                )
+                            })}
                         </div>
                         <span className="text-xs mb-2.5">
               or use your email and password to login
@@ -185,6 +204,7 @@ export default function AuthForm() {
                                                 id="email-sign-in"
                                                 className="form-input"
                                                 placeholder=" "
+                                                autoComplete="email webauthn"
                                                 aria-invalid={fieldState.invalid}
                                                 aria-describedby={
                                                     fieldState.invalid ? "email-sign-in-error" : undefined
@@ -222,6 +242,7 @@ export default function AuthForm() {
                                                     id="password-sign-in"
                                                     className="form-input"
                                                     placeholder=" "
+                                                    autoComplete="current-password webauthn"
                                                     aria-invalid={fieldState.invalid}
                                                     aria-describedby={
                                                         fieldState.invalid
@@ -275,6 +296,7 @@ export default function AuthForm() {
                                     </>
                                 ) : "SIGN IN"}
                             </Button>
+                            <PasskeyButton/>
                         </Field>
                         {/* Mobile-only switch to Sign Up */}
                         <Field>
@@ -305,32 +327,41 @@ export default function AuthForm() {
                     >
                         <h1>Create Account</h1>
                         <div className="social-icons space-x-3">
-                            {socialIcons.map((icon) => (
-                                <Button
-                                    key={icon.name}
-                                    variant="outline"
-                                    disabled={socialLoading}
-                                    onClick={() => handleSocialSignIn(icon.name)}
-                                    className="cursor-pointer"
-                                >
-                                    <div>
-                                        <Image
-                                            src={`${icon.src}-light.svg`}
-                                            alt={icon.alt}
-                                            width={20}
-                                            height={20}
-                                            className="dark:hidden"
-                                        />
-                                        <Image
-                                            src={`${icon.src}-dark.svg`}
-                                            alt={icon.alt}
-                                            width={20}
-                                            height={20}
-                                            className="hidden dark:block"
-                                        />
-                                    </div>
-                                </Button>
-                            ))}
+                            {socialIcons.map((icon) => {
+                                const isActive = activeProvider === icon.name;
+
+                                return (
+                                    <Button
+                                        key={icon.name}
+                                        type="button"
+                                        variant="outline"
+                                        disabled={activeProvider !== null}
+                                        onClick={() => handleSocialSignIn(icon.name)}
+                                        className="cursor-pointer"
+                                    >
+                                        {isActive ? (
+                                            <CustomLoader className="h-5 w-5 border-primary"/>
+                                        ) : (
+                                            <div>
+                                                <Image
+                                                    src={`${icon.src}-light.svg`}
+                                                    alt={icon.alt}
+                                                    width={20}
+                                                    height={20}
+                                                    className="dark:hidden"
+                                                />
+                                                <Image
+                                                    src={`${icon.src}-dark.svg`}
+                                                    alt={icon.alt}
+                                                    width={20}
+                                                    height={20}
+                                                    className="hidden dark:block"
+                                                />
+                                            </div>
+                                        )}
+                                    </Button>
+                                )
+                            })}
                         </div>
                         <span className="text-xs mb-2.5">
               or use your email for registration
@@ -365,6 +396,50 @@ export default function AuthForm() {
                                             {fieldState.invalid && (
                                                 <FieldError
                                                     id="name-error"
+                                                    errors={[fieldState.error]}
+                                                    className="form-error"
+                                                />
+                                            )}
+                                            {/* <div className="error-container"></div> */}
+                                        </Field>
+                                    )}
+                                />
+                                <Controller
+                                    name="gender"
+                                    control={signUpForm.control}
+                                    render={({field, fieldState}) => (
+                                        <Field
+                                            data-invalid={fieldState.invalid}
+                                            className="input-group w-full"
+                                        >
+                                            <FieldLabel
+                                                htmlFor="gender"
+                                                className="form-label max-w-[70px] font-normal"
+                                            >
+                                                Gender
+                                            </FieldLabel>
+                                            <Select
+                                                name="gender"
+                                                value={field.value}
+                                                onValueChange={(value: "male" | "female") => {
+                                                    field.onChange(value);
+                                                }}
+                                            >
+                                                <SelectTrigger
+                                                    id="gender-trigger"
+                                                    aria-invalid={fieldState.invalid}
+                                                    className={`${field.value ? "form-input" : ""}`}
+                                                >
+                                                    <SelectValue placeholder=" "/>
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="male">Male</SelectItem>
+                                                    <SelectItem value="female">Female</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            {fieldState.invalid && (
+                                                <FieldError
+                                                    id="gender-error"
                                                     errors={[fieldState.error]}
                                                     className="form-error"
                                                 />

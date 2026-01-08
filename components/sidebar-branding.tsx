@@ -1,70 +1,45 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
+import {Skeleton} from "@/components/ui/skeleton";
+import {OrganizationSwitcher} from "@/components/organization-switcher";
+import {useOrgStore} from "@/lib/store/organization";
 
 interface SidebarBrandingProps {
-  schoolName?: string;
-  className?: string;
+    className?: string;
 }
 
-export function SidebarBranding({
-  schoolName = "Greenwood International School",
-  className,
-}: SidebarBrandingProps) {
-  const [mounted, setMounted] = React.useState(false);
+export function SidebarBranding({className}: SidebarBrandingProps) {
+    const [mounted, setMounted] = React.useState(false);
 
-  // Ensure we only read theme on the client to avoid hydration issues
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+    const isLoading = useOrgStore((state) => state.isLoading)
 
-  // Until mounted, don't render the logo at all to avoid mismatch
-  if (!mounted) {
-    return null;
-  }
+    // Ensure we only read theme on the client to avoid hydration issues
+    React.useEffect(() => {
+        setMounted(true);
+    }, []);
 
-  return (
-    <Link
-      href="/"
-      className={cn(
-        "flex items-start gap-3 px-2 py-3 rounded-lg transition-colors hover:bg-sidebar-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group",
-        className
-      )}
-    >
-      <div className="shrink-0 mt-0.5">
-        <Image
-          src="/logo-light.svg"
-          alt={`${schoolName} logo`}
-          width={32}
-          height={32}
-          priority
-          className="h-8 w-8 dark:hidden"
-        />
-        <Image
-          src="/logo-dark.svg"
-          alt={`${schoolName} logo`}
-          width={32}
-          height={32}
-          priority
-          className="hidden h-8 w-8 dark:block"
-        />
-      </div>
-      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-        <span className="font-semibold text-base leading-tight text-sidebar-foreground truncate">
-          Academiq
-        </span>
-        <span
-          className={cn(
-            "text-xs leading-tight truncate transition-colors",
-            "text-sidebar-foreground/70 dark:text-sidebar-foreground/85"
-          )}
-        >
-          {schoolName}
-        </span>
-      </div>
-    </Link>
-  );
+    // Until mounted, don't render the logo at all to avoid mismatch
+    if (!mounted || isLoading) {
+        return <SidebarBrandingSkeleton/>
+    }
+
+
+    return (
+        <div>
+            <OrganizationSwitcher/>
+        </div>
+    );
+}
+
+export const SidebarBrandingSkeleton = () => {
+    return (
+        <div className="flex gap-3 m-2">
+            <Skeleton className="h-10 w-10 rounded-full bg-muted-foreground/20"/>
+            <div className="mt-1 space-y-2">
+                <Skeleton className="h-3 w-[100] bg-muted-foreground/20"/>
+                <Skeleton className="h-3 w-[150] bg-muted-foreground/20"/>
+            </div>
+        </div>
+    )
 }

@@ -1,8 +1,24 @@
 import {type ClassValue, clsx} from "clsx";
 import {twMerge} from "tailwind-merge";
+import {Role, ROLES} from "@/lib/sidebar-data";
+import {UAParser} from "ua-parser-js";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
+}
+
+export const isRole = (value: unknown): value is Role => {
+    return typeof value === "string" && ROLES.includes(value as Role);
+}
+
+export const getFirstAndLastName = (name?: string) => {
+    if (!name) return "";
+
+    const parts = name.trim().split(/\s+/);
+    const firstName = parts[0]
+    const lastName = parts.length > 1 ? parts[parts.length - 1] : "";
+
+    return lastName ? `${firstName} ${lastName}` : firstName;
 }
 
 export const calculateAge = (dob: string | Date) => {
@@ -114,4 +130,20 @@ export const formatCurrency = (value: { amount: string }[]) => {
             maximumFractionDigits: 0,
         })
     )
+}
+
+export const formatDate = (date: Date) => {
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+    }).format(new Date(date));
+}
+
+export const getBrowserInformation = (userAgentInfo: UAParser.IResult | null) => {
+    if (userAgentInfo === null) return "Unknown Device";
+    if (userAgentInfo.browser.name === null && userAgentInfo.os.name === null) return "Unknown Device";
+    if (userAgentInfo.browser.name === null) return userAgentInfo.os.name;
+    if (userAgentInfo.os.name === null) return userAgentInfo.browser.name;
+
+    return `${userAgentInfo.browser.name}, ${userAgentInfo.os.name}`;
 }

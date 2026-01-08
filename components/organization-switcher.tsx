@@ -1,19 +1,56 @@
 "use client";
 
 import * as React from "react";
-import {Check, ChevronsUpDown, School} from "lucide-react";
+import {Check, ChevronsUpDown} from "lucide-react";
 
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import {SidebarMenu, SidebarMenuButton, SidebarMenuItem,} from "@/components/ui/sidebar";
+import Image from "next/image";
+import {cn} from "@/lib/utils";
+import {authClient} from "@/lib/auth/auth-client";
+import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
+import {toast} from "sonner";
+import {useOrgStore} from "@/lib/store/organization";
 
-export function OrganizationSwitcher({
-                                         organizations,
-                                         defaultOrganization,
-                                     }: {
-    organizations: string[];
-    defaultOrganization: string;
-}) {
-    const [activeOrganization, setActiveOrganization] = React.useState(defaultOrganization);
+type Organization = {
+    id: string;
+    name: string;
+    slug: string;
+    createdAt: Date;
+    logo?: string | null | undefined;
+    metadata?: any;
+}
+
+
+export function OrganizationSwitcher() {
+    const {data: organizations} = authClient.useListOrganizations();
+    const {data: activeOrganization, isPending} = authClient.useActiveOrganization();
+
+
+    // const [activeOrg, setActiveOrg] = useState<Organization | null>(activeOrganization)
+    const setOrgLoading = useOrgStore((state) => state.setLoading);
+
+    const handleOrganizationChange = async (organization: Organization) => {
+        setOrgLoading(true);
+        // setActiveOrg(organization);
+        await authClient.organization.setActive({
+            organizationId: organization.id,
+            organizationSlug: organization.slug
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to switch organization");
+                // setActiveOrg(activeOrganization)
+                setOrgLoading(false)
+            },
+            onSuccess: () => {
+                setOrgLoading(false);
+            }
+        })
+    }
+
+    if (isPending || !organizations) {
+        return <SidebarBrandingSkeleton/>
+    }
 
     return (
         <SidebarMenu>
@@ -22,32 +59,59 @@ export function OrganizationSwitcher({
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground cursor-pointer"
                         >
-                            <div
-                                className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                                <School className="size-4"/>
+                            <div className="shrink-0 mt-0.5">
+                                <Image
+                                    src="/logo-light.svg"
+                                    alt={activeOrganization ? `${activeOrganization.name} logo` : "Organization Logo"}
+                                    width={32}
+                                    height={32}
+                                    priority
+                                    className="h-8 w-8 dark:hidden"
+                                />
+                                <Image
+                                    src="/logo-dark.svg"
+                                    alt={activeOrganization ? `${activeOrganization.name} logo` : "Organization Logo"}
+                                    width={32}
+                                    height={32}
+                                    priority
+                                    className="hidden h-8 w-8 dark:block"
+                                />
                             </div>
                             <div className="flex flex-col gap-0.5 leading-none">
-                                <span className="font-medium">Academiq</span>
-                                <span className="">v{activeOrganization}</span>
+                                <span
+                                    className="font-semibold text-base leading-tight text-sidebar-foreground truncate">Academiq</span>
+                                <span className={cn(
+                                    "text-xs leading-tight truncate transition-colors",
+                                    "text-sidebar-foreground/70 dark:text-sidebar-foreground/85"
+                                )}>{activeOrganization?.name ?? "Loading organization..."}</span>
                             </div>
                             <ChevronsUpDown className="ml-auto"/>
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width)"
+                        className="w-[--radix-dropdown-menu-trigger-width]"
                         align="start"
                     >
-                        {organizations.map((organization) => (
+                        {organizations ? (
+                            organizations.map((organization) => (
+                                <DropdownMenuItem
+                                    key={organization.id}
+                                    onSelect={() => handleOrganizationChange(organization)}
+                                    className=" cursor-pointer text-wrap"
+                                >
+                                    {organization.name}{" "}
+                                    {organization.id === activeOrganization?.id && <Check className="ml-auto"/>}
+                                </DropdownMenuItem>
+                            ))
+                        ) : (
                             <DropdownMenuItem
-                                key={organization}
-                                onSelect={() => setActiveOrganization(organization)}
+                                className="text-center"
                             >
-                                v{organization}{" "}
-                                {organization === activeOrganization && <Check className="ml-auto"/>}
+                                No organizations found
                             </DropdownMenuItem>
-                        ))}
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>

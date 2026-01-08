@@ -4,6 +4,7 @@ import {Role} from "@/lib/sidebar-data";
 type StudentStatus = keyof typeof statusConfig
 type TeacherStatus = keyof typeof statusConfig
 
+export type Gender = "Male" | "Female";
 
 export type Status = "active" | "suspended" | "expelled";
 
@@ -43,17 +44,17 @@ export interface User {
     organizationId: string;
     name: string;
     email: string;
-    phone: string;
-    gender: "Male" | "Female";
-    role: Role;
-    avatar?: string;
+    phone?: string | null;
+    gender: Gender;
+    user_role: Role;
+    avatar?: string | null;
 }
 
 export interface Student {
     id: string;
     organizationId: string;
     name: string;
-    gender: "Male" | "Female";
+    gender: Gender;
     dob: string;
     address: string;
     image: string;
@@ -72,7 +73,7 @@ export interface Teacher {
     name: string;
     email: string;
     phone: string;
-    gender: "Male" | "Female";
+    gender: Gender;
     nida: string;
     dob: string;
     address: string;
@@ -140,12 +141,16 @@ export interface Exam {
 
 export interface Result {
     id: string;
+    studentName: string;
     class: string;
-    exam: string;
+    position: string;
     students: string;
+    exam: string;
     score: string;
     grade: Grades;
 }
+
+export type ClassResults = Omit<Result, "studentName" | "position">
 
 interface Content {
     day: string;
@@ -164,7 +169,7 @@ export type AnnouncementCategory =
     "all"
     | "departments"
     | "classes"
-    | "roles"
+    | "user_roles"
 
 export type Announcement = Omit<Exam, "class" | "status"> & {
     category: AnnouncementCategory;
@@ -209,6 +214,10 @@ export type Salary = Expense & {
 export type Fee = Expense & {
     class: string;
     status: FeeStatus
+}
+
+export type Payment = Fee & {
+    description: string;
 }
 
 export type Notification = {

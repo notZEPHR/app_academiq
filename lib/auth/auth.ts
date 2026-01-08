@@ -2,13 +2,22 @@ import {betterAuth} from "better-auth";
 import {drizzleAdapter} from "better-auth/adapters/drizzle";
 import {db} from "@/drizzle";
 import {nextCookies} from "better-auth/next-js";
-import {emailOTP} from "better-auth/plugins";
+import {admin, emailOTP, organization, twoFactor} from "better-auth/plugins";
 import {sendVerificationOTP} from "@/lib/emails/send-verification-otp";
+import {sendPasswordResetEmail} from "@/lib/emails/send-reset-password";
+import {createAuthMiddleware} from "better-auth/api"
+import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
+import {sendEmailChangeConfirmation} from "@/lib/emails/send-email-change-confirmation";
+import {passkey} from "@better-auth/passkey"
 
 export const auth = betterAuth({
+    appName: "Academiq",
     emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
+        sendResetPassword: async ({user, url}) => {
+            await sendPasswordResetEmail({user, url})
+        }
     },
     emailVerification: {
         autoSignInAfterVerification: true,
@@ -26,23 +35,35 @@ export const auth = betterAuth({
         // facebook: {},
     },
     session: {
+        expiresIn: 60 * 60 * 24,
+        updateAge: 60 * 60,
         cookieCache: {
             enabled: true,
             maxAge: 60,
         }
     },
     user: {
+        changeEmail: {
+            enabled: true,
+            sendChangeEmailConfirmation: async ({user, newEmail, url, token}) => {
+                await sendEmailChangeConfirmation({user, newEmail, url, token})
+            }
+        },
         additionalFields: {
+            gender: {
+                type: "string",
+                required: true,
+            },
             phone: {
                 type: "string",
                 required: false,
             },
-            gender: {
+            userRole: {
                 type: "string",
                 required: false,
             },
-            role: {
-                type: "string",
+            isOnboarded: {
+                type: "boolean",
                 required: false,
             }
         }
@@ -50,16 +71,59 @@ export const auth = betterAuth({
     database: drizzleAdapter(db, {
         provider: "pg"
     }),
+    hooks: {
+        after: createAuthMiddleware(async ctx => {
+            if (ctx.path.startsWith("/sign-up")) {
+                const user = ctx.context.newSession?.user ?? {
+                    name: ctx.body.name,
+                    email: ctx.body.email
+                };
+                if (user !== null) {
+                    await sendWelcomeEmail({user})
+                }
+            }
+        })
+    },
     plugins: [
+        organization({
+            schema: {
+                organization: {
+                    additionalFields: {
+                        email: {
+                            type: "string",
+                            input: true,
+                            required: true
+                        },
+                        address: {
+                            type: "string",
+                            input: true,
+                            required: true
+                        },
+                        region: {
+                            type: "string",
+                            input: true,
+                            required: true
+                        },
+                    }
+                }
+            }
+        }),
+        admin({
+            defaultRole: "admin",
+        }),
         emailOTP({
-            async sendVerificationOTP({email, otp}) {
-                await sendVerificationOTP({
-                    email,
-                    otp
-                })
+            async sendVerificationOTP({email, otp, type}) {
+                if (type === "email-verification") {
+                    await sendVerificationOTP({
+                        email,
+                        otp,
+                    })
+                }
             },
             sendVerificationOnSignUp: true,
         }),
+        twoFactor(),
+        passkey(),
         nextCookies()
     ]
 });

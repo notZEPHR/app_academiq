@@ -1,7 +1,7 @@
 import React from "react";
 import DashboardComponent from "./_components/dashboard-component";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
 
     return (
         <div className="space-y-6">

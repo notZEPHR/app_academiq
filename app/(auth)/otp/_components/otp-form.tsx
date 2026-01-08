@@ -1,26 +1,26 @@
 "use client";
 
-import React, {useEffect, useRef, useState, useTransition} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
-import {Field, FieldDescription, FieldGroup, FieldLabel,} from "@/components/ui/field";
+import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot,} from "@/components/ui/input-otp";
 import {useRouter} from "next/navigation";
-import {Input} from "@/components/ui/input";
 import {toast} from "sonner";
 import CustomLoader from "@/components/custom-loader";
 import {authClient} from "@/lib/auth/auth-client";
-import {verifyOTP} from "@/lib/auth/actions";
+import {z} from "zod";
+import {emailOTPSchema} from "@/lib/formSchemas";
+import {Controller, useForm} from "react-hook-form";
+import {zodResolver} from "@hookform/resolvers/zod";
 
+type formSchema = z.infer<typeof emailOTPSchema>
 
 export function OTPForm({
                             email,
                             className,
                             ...props
                         }: React.ComponentProps<"div"> & { email: string }) {
-    const [otp, setOtp] = useState("");
-    const [isPending, startTransition] = useTransition();
-    const isOtpCompleted = otp.length === 6;
     const {push} = useRouter();
     const [timeToNextResend, setTimeToNextResend] = useState(30);
     const interval = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -51,27 +51,37 @@ export function OTPForm({
         };
     }, []);
 
+    const form = useForm<formSchema>({
+        resolver: zodResolver(emailOTPSchema),
+        defaultValues: {
+            otp: ""
+        }
+    })
+
+    const {isSubmitting} = form.formState;
+
+    // eslint-disable-next-line react-hooks/incompatible-library
+    const otp = form.watch("otp")
+    const isOtpCompleted = otp?.length === 6;
+
+    const onSubmit = async (data: formSchema) => {
+        await authClient.emailOtp.verifyEmail({
+            ...data,
+            email
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Verification Failed");
+            },
+            onSuccess: () => {
+                toast.success("Email Verified")
+                push("/")
+            }
+        })
+    }
+
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
-            <form
-                action={async (formData: FormData) => {
-                    startTransition(async () => {
-                        try {
-                            await verifyOTP(formData, email);
-                            toast.success("Email Verified");
-                            setTimeout(() => {
-                                push("/");
-                            }, 500);
-                        } catch (error: any) {
-                            if (error.message === "Invalid OTP") {
-                                toast.error(error.message);
-                            } else {
-                                toast.error("Verification Failed");
-                            }
-                        }
-                    })
-                }}
-            >
+            <form onSubmit={form.handleSubmit(onSubmit)}>
                 <FieldGroup>
                     <div className="flex flex-col items-center gap-1 text-center">
                         <h1 className="text-2xl font-bold">Enter verification code</h1>
@@ -79,54 +89,77 @@ export function OTPForm({
                             We sent a 6-digit code to your email.
                         </p>
                     </div>
+                    <FieldSet>
+                        <Controller
+                            name="otp"
+                            control={form.control}
+                            render={({field, fieldState}) => (
+                                <Field>
+                                    <FieldLabel htmlFor="otp" className="sr-only">
+                                        Verification code
+                                    </FieldLabel>
+                                    <InputOTP
+                                        {...field}
+                                        maxLength={6}
+                                        id="otp"
+                                        type="text"
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        required
+                                        aria-invalid={fieldState.invalid}
+                                        aria-describedby={
+                                            fieldState.invalid ? "email-sign-in-error" : undefined
+                                        }
+                                    >
+                                        <InputOTPGroup
+                                            className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
+                                            <InputOTPSlot index={0} className="otp-input"/>
+                                            <InputOTPSlot index={1} className="otp-input"/>
+                                        </InputOTPGroup>
+                                        <InputOTPSeparator/>
+                                        <InputOTPGroup
+                                            className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
+                                            <InputOTPSlot index={2} className="otp-input"/>
+                                            <InputOTPSlot index={3} className="otp-input"/>
+                                        </InputOTPGroup>
+                                        <InputOTPSeparator/>
+                                        <InputOTPGroup
+                                            className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
+                                            <InputOTPSlot index={4} className="otp-input"/>
+                                            <InputOTPSlot index={5} className="otp-input"/>
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                    {/*<Input type="hidden" name="otp" value={otp}/>*/}
+                                    <FieldDescription className="text-center">
+                                        Enter the 6-digit code sent to your email.
+                                    </FieldDescription>
+                                    {fieldState.invalid && (
+                                        <FieldError
+                                            id="otp-error"
+                                            errors={[fieldState.error]}
+                                            className="form-error"
+                                        />
+                                    )}
+                                </Field>
+                            )}
+                        />
+                    </FieldSet>
                     <Field>
-                        <FieldLabel htmlFor="otp" className="sr-only">
-                            Verification code
-                        </FieldLabel>
-                        <InputOTP
-                            maxLength={6}
-                            id="otp"
-                            value={otp}
-                            onChange={setOtp}
-                            required
+                        <Button
+                            type="submit"
+                            className="cursor-pointer"
+                            disabled={isSubmitting || !isOtpCompleted}
                         >
-                            <InputOTPGroup
-                                className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
-                                <InputOTPSlot index={0} className="otp-input"/>
-                                <InputOTPSlot index={1} className="otp-input"/>
-                            </InputOTPGroup>
-                            <InputOTPSeparator/>
-                            <InputOTPGroup
-                                className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
-                                <InputOTPSlot index={2} className="otp-input"/>
-                                <InputOTPSlot index={3} className="otp-input"/>
-                            </InputOTPGroup>
-                            <InputOTPSeparator/>
-                            <InputOTPGroup
-                                className="gap-1 md:gap-2 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border">
-                                <InputOTPSlot index={4} className="otp-input"/>
-                                <InputOTPSlot index={5} className="otp-input"/>
-                            </InputOTPGroup>
-                        </InputOTP>
-                        <Input type="hidden" name="otp" value={otp}/>
-                        <FieldDescription className="text-center">
-                            Enter the 6-digit code sent to your email.
-                        </FieldDescription>
+                            {isSubmitting ? (
+                                <>
+                                    <CustomLoader/>
+                                    <p>Verifying...</p>
+                                </>
+                            ) : (
+                                "Verify"
+                            )}
+                        </Button>
                     </Field>
-                    <Button
-                        type="submit"
-                        className="cursor-pointer"
-                        disabled={isPending || !isOtpCompleted}
-                    >
-                        {isPending ? (
-                            <>
-                                <CustomLoader/>
-                                <p>Verifying...</p>
-                            </>
-                        ) : (
-                            "Verify"
-                        )}
-                    </Button>
                     <FieldDescription className="text-center">
                         Didn&apos;t receive the code?{" "}
                         <button

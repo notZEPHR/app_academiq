@@ -1,0 +1,170 @@
+import React, {useState} from 'react'
+import {twoFactorAuthSchema} from "@/lib/formSchemas";
+import {z} from "zod";
+import {Controller, useForm} from "react-hook-form";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
+import {Input} from "@/components/ui/input";
+import {Button} from "@/components/ui/button";
+import {Ban, CircleCheckBig, Eye, EyeOff} from "lucide-react";
+import CustomLoader from "@/components/custom-loader";
+import {toast} from "sonner";
+import {authClient} from "@/lib/auth/auth-client";
+import {useRouter} from "next/navigation";
+import {QRCodeVerify} from "./qr-code-verify";
+
+
+type formSchema = z.infer<typeof twoFactorAuthSchema>
+type TwoFactorData = {
+    totpURI: string;
+    backupCodes: string[]
+}
+
+interface TwoFactorFormProps {
+    isEnabled: boolean;
+}
+
+const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
+    const [twoFactorData, setTwoFactorData] = useState<TwoFactorData | null>(null)
+    const [showPassword, setShowPassword] = useState(false);
+    const router = useRouter();
+
+    const defaultValues: formSchema = {
+        password: "",
+    };
+
+    // Setup form with the current step schema
+    const form = useForm<formSchema>({
+        resolver: zodResolver(twoFactorAuthSchema),
+        defaultValues,
+    });
+
+    const {isSubmitting} = form.formState;
+
+    // Form Submission
+    const handleEnable2FA = async (data: formSchema) => {
+        const result = await authClient.twoFactor.enable({
+            ...data,
+        })
+        if (result.error) {
+            toast.error(result.error.message || "Failed to enable 2FA");
+        } else {
+            setTwoFactorData(result.data)
+            form.reset({password: ""})
+        }
+    };
+
+    const handleDisable2FA = async (data: formSchema) => {
+        await authClient.twoFactor.disable({
+            ...data,
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to disable 2FA")
+            },
+            onSuccess: () => {
+                toast.success("2FA has been disabled")
+                form.reset({password: ""});
+                router.refresh()
+            }
+        })
+    };
+
+    if (twoFactorData !== null) {
+        return (
+            <QRCodeVerify
+                {...twoFactorData}
+                onDone={() => {
+                    setTwoFactorData(null)
+                }}
+            />
+        )
+    }
+
+    return (
+        <div>
+            <form onSubmit={form.handleSubmit(isEnabled ? handleDisable2FA : handleEnable2FA)} className="space-y-4">
+                <FieldGroup>
+                    <FieldSet>
+                        <Controller
+                            name="password"
+                            control={form.control}
+                            render={({field, fieldState}) => (
+                                <Field>
+                                    <FieldLabel>{isEnabled ? "Confirm password to disable 2FA" : "Confirm password to enable 2FA"}</FieldLabel>
+                                    <div className="relative">
+                                        <Input
+                                            {...field}
+                                            id="password"
+                                            type={showPassword ? "text" : "password"}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "password-error" : undefined
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword((v) => !v)}
+                                            className="absolute inset-y-0 z-1 right-3 flex items-center text-muted-foreground hover:text-primary cursor-pointer"
+                                            aria-label={showPassword ? "Hide password" : "Show password"}
+                                            title={showPassword ? "Hide password" : "Show password"}
+                                        >
+                                            {showPassword ? (
+                                                <EyeOff className="h-4 w-4"/>
+                                            ) : (
+                                                <Eye className="h-4 w-4"/>
+                                            )}
+                                        </button>
+                                    </div>
+                                    {fieldState.invalid && (
+                                        <FieldError
+                                            id="password-error"
+                                            errors={[fieldState.error]}
+                                            className="form-error"
+                                        />
+                                    )}
+                                </Field>
+                            )}
+                        />
+                    </FieldSet>
+                </FieldGroup>
+
+                <div className="flex justify-between pt-4">
+                    <Button
+                        variant={isEnabled ? "destructive" : "default"}
+                        className="cursor-pointer"
+                        type="submit"
+                        disabled={isSubmitting}
+                    >
+                        {isSubmitting ? (
+                            isEnabled ? (
+                                <>
+                                    <Ban className="animate-spin h-4 w-4"/>
+                                    &nbsp;Disabling...
+                                </>
+                            ) : (
+                                <>
+                                    <CustomLoader className="h-4 w-4"/>
+                                    &nbsp;Enabling...
+                                </>
+                            )
+                        ) : (
+                            isEnabled ? (
+                                <>
+                                    <Ban className="h-4 w-4"/> Disable 2FA
+                                </>
+                            ) : (
+                                <>
+                                    <CircleCheckBig className="h-4 w-4"/> Enable 2FA
+                                </>
+                            )
+
+                        )}
+                    </Button>
+                </div>
+            </form>
+        </div>
+    )
+}
+export default TwoFactorForm
+
+

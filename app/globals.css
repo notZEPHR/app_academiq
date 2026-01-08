@@ -805,7 +805,7 @@
     }
 }
 
-@media (max-width: 375px) {
+@media (max-width: 390px) {
     .action-btn {
         display: none;
     }
@@ -820,5 +820,9 @@
         display: flex;
         gap: 42px;
         margin-inline: auto;
+    }
+
+    .settings {
+        gap: 8px;
     }
 }
