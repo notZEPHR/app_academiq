@@ -40,19 +40,21 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
 
     return (
         <SidebarProvider>
-            <AppSidebar user_role={user.userRole as Role}/>
+            {/*<AppSidebar user_role={user.userRole as Role}/>*/}
+            <AppSidebar/>
             <SidebarInset>
-                <DashboardHeader
-                    user={{
-                        id: user.id,
-                        organizationId: "1",
-                        name: name,
-                        gender: gender,
-                        email: user.email,
-                        avatar: user.image,
-                        user_role: user_role
-                    }}
-                />
+                {/*<DashboardHeader*/}
+                {/*    user={{*/}
+                {/*        id: user.id,*/}
+                {/*        organizationId: "1",*/}
+                {/*        name: name,*/}
+                {/*        gender: gender,*/}
+                {/*        email: user.email,*/}
+                {/*        avatar: user.image,*/}
+                {/*        user_role: user_role*/}
+                {/*    }}*/}
+                {/*/>*/}
+                <DashboardHeader/>
                 {children}
             </SidebarInset>
         </SidebarProvider>

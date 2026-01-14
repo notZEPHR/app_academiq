@@ -137,7 +137,7 @@ const timetable: Timetable[] = [
 const classes = ["6A", "6B", "6C", "6D", "7A", "7B", "7C", "7D"]
 
 const Scheduletable = () => {
-    const role = useAuthStore((state) => state.user?.user_role)
+    const role = useAuthStore((state) => state.user?.userRole)
 
     return (
         <div className="space-y-6">

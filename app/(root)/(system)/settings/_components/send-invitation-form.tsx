@@ -15,6 +15,7 @@ import CustomLoader from "@/components/custom-loader";
 import {Input} from "@/components/ui/input";
 import {ROLES} from "@/lib/sidebar-data";
 import {Organization} from "better-auth/client";
+import {useRouter} from "next/navigation";
 
 type formSchema = z.input<typeof AddUserSchema>
 
@@ -27,7 +28,7 @@ interface InvitationFormProps {
 const SendInvitationForm = ({organizations, className, onCompleteChange}: InvitationFormProps) => {
     const [isComplete, setIsComplete] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const [invitationEmail, setInvitationEmail] = useState<string | null>(null);
+    const router = useRouter();
 
     const defaultValues = {
         name: "",
@@ -46,11 +47,10 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
     const {control, handleSubmit, reset, formState} = form;
     const {isSubmitting} = formState;
 
-    const handleOrganization = (name: string) => {
-        return organizations?.find(o => o.name === name);
-    }
+    // eslint-disable-next-line react-hooks/incompatible-library
+    const invitationEmail = form.watch("email");
 
-    const onCreateUser = async (values: formSchema) => {
+    const onSend = async (values: formSchema) => {
         const {
             name,
             email,
@@ -61,44 +61,59 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
             gender,
         } = values
 
-        console.log("the organization id is:", organizationId)
-
-        const {error} = await authClient.admin.createUser({
-            email,
-            password,
-            name,
-            role: "user",
-            data: {
-                phone,
-                gender,
-                userRole: user_role
+        const {data: users, error: checkError} = await authClient.admin.listUsers({
+            query: {
+                searchValue: email,
+                searchField: "email",
             }
         })
 
-        if (error) {
-            toast.error(error.message || "Failed to create user")
+        if (checkError) {
+            toast.error(checkError.message || "Failed to check user")
             return
         }
 
-        await authClient.organization.inviteMember({
+        const userExists = users && users.users.length > 0
+
+        if (!userExists) {
+            const {error} = await authClient.admin.createUser({
+                email,
+                password,
+                name,
+                role: "user",
+                data: {
+                    phone,
+                    gender,
+                    userRole: user_role
+                }
+            })
+
+            if (error) {
+                toast.error(error.message || "Failed to create user")
+                return
+            }
+        }
+
+
+        const data = await authClient.organization.inviteMember({
             email,
             role: "member",
             organizationId,
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to send invite")
-            },
-            onSuccess: () => {
-                onCompleteChange?.(true)
-                setIsComplete(true)
-                toast.success("Invitation sent!")
-            }
         })
+
+        if (data.error) {
+            toast.error(data.error.message || "Failed to send invite")
+            return
+        }
+
+        onCompleteChange?.(true)
+        setIsComplete(true)
+        router.refresh()
+        toast.success("Invitation sent!")
     }
 
     const resetAll = () => {
         setIsComplete(false);
-        setInvitationEmail(null);
         onCompleteChange?.(false);
         reset(defaultValues);
     }
@@ -108,7 +123,7 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
             {!isComplete ? (
                 <AnimatePresence mode="wait">
                     <MotionDiv initial="hidden" animate="visible" exit="exit" transition={{duration: 0.18}}>
-                        <form onSubmit={handleSubmit(onCreateUser)} className="space-y-6">
+                        <form onSubmit={handleSubmit(onSend)} className="space-y-6">
                             <FieldGroup>
                                 <FieldSet>
                                     <div className="grid gap-4 sm:grid-cols-2">
@@ -129,7 +144,7 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                                                         </FieldLabel>
                                                         <Input
                                                             {...field}
-                                                            type="name"
+                                                            type="text"
                                                             id="name"
                                                             className="form-input"
                                                             placeholder=" "
@@ -167,10 +182,6 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                                                         </FieldLabel>
                                                         <Input
                                                             {...field}
-                                                            onChange={(e) => {
-                                                                field.onChange(e)
-                                                                setInvitationEmail(e.target.value)
-                                                            }}
                                                             type="email"
                                                             id="email"
                                                             className="form-input"
@@ -407,7 +418,6 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                                                             value={field.value ?? undefined}
                                                             onValueChange={(val) => {
                                                                 field.onChange(val);
-                                                                handleOrganization(val);
                                                             }}
                                                         >
                                                             <SelectTrigger
@@ -419,7 +429,7 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                                                             </SelectTrigger>
                                                             <SelectContent>
                                                                 {organizations?.map((org) => (
-                                                                    <SelectItem key={org.id} value={org.name}
+                                                                    <SelectItem key={org.id} value={org.id}
                                                                                 className="cursor-pointer">
                                                                         {org.name}
                                                                     </SelectItem>

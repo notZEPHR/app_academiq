@@ -9,6 +9,9 @@ import {createAuthMiddleware} from "better-auth/api"
 import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
 import {sendEmailChangeConfirmation} from "@/lib/emails/send-email-change-confirmation";
 import {passkey} from "@better-auth/passkey"
+import {sendOrganizationInviteEmail} from "@/lib/emails/send-organization-invite-email";
+import {member} from "@/drizzle/schema";
+import {desc, eq} from "drizzle-orm";
 
 export const auth = betterAuth({
     appName: "Academiq",
@@ -84,6 +87,23 @@ export const auth = betterAuth({
             }
         })
     },
+    databaseHooks: {
+        session: {
+            create: {
+                before: async userSession => {
+                    const membership = await db.query.member.findFirst({
+                        where: eq(member.userId, userSession.userId),
+                        orderBy: desc(member.createdAt),
+                        columns: {organizationId: true}
+                    })
+
+                    return {
+                        data: {...userSession, activeOrganizationId: membership?.organizationId},
+                    }
+                }
+            }
+        }
+    },
     plugins: [
         organization({
             schema: {
@@ -106,6 +126,14 @@ export const auth = betterAuth({
                         },
                     }
                 }
+            },
+            sendInvitationEmail: async ({email, organization, inviter, invitation}) => {
+                await sendOrganizationInviteEmail({
+                    email,
+                    organization,
+                    inviter: inviter.user,
+                    invitation
+                })
             }
         }),
         admin({

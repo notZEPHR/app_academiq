@@ -70,6 +70,7 @@ export default function AddOrganizationForm({
     const [isComplete, setIsComplete] = useState(false);
     const router = useRouter();
     const pathname = usePathname()
+    // const setActiveOrganization = useOrgStore((state) => state.setActiveOrganization)
 
     // Get the current step schema
     const currentStepSchema = steps[step].schema;
@@ -143,6 +144,7 @@ export default function AddOrganizationForm({
                         onSuccess: () => {
                             onSubmit?.(updatedData as FormData);
                             setIsComplete(true);
+                            // setActiveOrganization(res.data.name)
                             if (pathname.startsWith("/onboarding")) {
                                 router.push("/");
                             } else {

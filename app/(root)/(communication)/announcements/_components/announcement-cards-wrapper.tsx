@@ -8,7 +8,7 @@ import {useAuthStore} from "@/lib/store/auth-store";
 const AnnouncementCardsWrapper = () => {
     const announcements = useAnnouncementStore((state) => state.announcements)
     const markAsSeen = useAnnouncementStore((state) => state.markAsSeen)
-    const user_role = useAuthStore((state) => state.user?.user_role);
+    const user_role = useAuthStore((state) => state.user?.userRole);
 
     return (
         <>

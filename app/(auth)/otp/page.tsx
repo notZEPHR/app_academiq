@@ -6,8 +6,8 @@ const OTPPage = async (props: PageProps<"/otp">) => {
 
     const session = await requireNoAuth()
 
-    const one = await props.searchParams;
-    const email = one.email as string;
+    const url = await props.searchParams;
+    const email = url.email as string;
 
     return (
         <main className="auth-form">

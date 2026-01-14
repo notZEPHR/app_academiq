@@ -164,7 +164,7 @@ function OverviewTab({
     const selectedTeacher =
         classTeacher.find((t) => t.class === student.class)?.teacher ?? "";
 
-    const role = useAuthStore((state) => state.user?.user_role)
+    const role = useAuthStore((state) => state.user?.userRole)
 
     useEffect(() => {
         const timer = setTimeout(() => {

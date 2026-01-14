@@ -20,12 +20,13 @@ import {Progress} from "@/components/ui/progress";
 import {authClient} from "@/lib/auth/auth-client";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import PasskeyButton from "@/app/(auth)/_components/passkey-button";
+import {Route} from "next";
 
 type SignUpValues = z.input<typeof SignUpSchema>;
 type SignInValues = z.input<typeof SignInSchema>;
 type SocialProvider = (typeof socialIcons)[number]["name"];
 
-export default function AuthForm() {
+export default function AuthForm({redirectTo}: { redirectTo?: string }) {
     const router = useRouter();
     const pathname = usePathname();
     const [showPassword, setShowPassword] = useState(false);
@@ -101,10 +102,12 @@ export default function AuthForm() {
             onSuccess: () => {
                 signInForm.reset()
                 toast.success("Welcome back to Academiq");
-                router.refresh();
                 setTimeout(() => {
-                    router.push("/");
-
+                    if (redirectTo) {
+                        router.push(redirectTo as Route);
+                    } else {
+                        router.push("/");
+                    }
                 }, 500)
             }
         })

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
-import {LogOut, Settings, User} from "lucide-react";
+import {Building, LogOut, Settings} from "lucide-react";
 import {useRouter} from "next/navigation";
 import {toast} from "sonner";
 import {AnimatedThemeToggler} from "./ui/animated-theme-toggler";
@@ -22,28 +22,33 @@ import NotificationDialog from "@/components/notification-dialog";
 import {authClient} from "@/lib/auth/auth-client";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {Role} from "@/lib/sidebar-data";
-import {Gender} from "@/types/utils";
+import {useOrgStore} from "@/lib/store/organization-store";
+import {getFirstAndLastName, isRole} from "@/lib/utils";
+import {User} from "@/types/utils";
 
-interface DashboardHeaderProps {
-    user?: {
-        id: string;
-        organizationId: string;
-        name: string;
-        email: string;
-        phone?: string | null;
-        gender: Gender;
-        avatar?: string | null;
-        user_role: Role;
-    };
-}
 
-export function DashboardHeader({user}: DashboardHeaderProps) {
+export function DashboardHeader() {
     const [open, setOpen] = useState(false);
+    const session = authClient.useSession();
+    const user = session.data?.user
+    const role = user?.userRole
+    const user_role: Role = isRole(role) ? role : "user"
+
+    const name = getFirstAndLastName(user?.name);
+
     const setUser = useAuthStore((state) => state.setUser);
+    const orgCount = useOrgStore((state) => state.organizationsCount);
+    const setActiveOrg = useOrgStore((state) => state.setActiveOrganization)
 
     useEffect(() => {
-        setUser(user)
+        setUser(user as User)
     }, [user, setUser]);
+
+    useEffect(() => {
+        if (!session.data) {
+            setActiveOrg(null)
+        }
+    }, [session.data, setActiveOrg]);
 
     const router = useRouter();
 
@@ -70,7 +75,7 @@ export function DashboardHeader({user}: DashboardHeaderProps) {
                             className="relative h-10 w-10 rounded-full cursor-pointer"
                         >
                             <Avatar className="h-10 w-10">
-                                <AvatarImage src={user?.avatar || undefined} alt={user?.name}/>
+                                <AvatarImage src={user?.image || undefined} alt={name}/>
                                 <AvatarFallback>
                                     {user?.name
                                         ?.split(" ")
@@ -98,19 +103,27 @@ export function DashboardHeader({user}: DashboardHeaderProps) {
                             onClick={() => router.push("/settings")}
                         >
                             <div className="inline-flex gap-2">
-                                <User className="mr-2 h-4 w-4"/>
-                                <span>Profile</span>
+                                <Settings className="mr-2 h-4 w-4"/>
+                                <span>Settings</span>
                             </div>
                             <Badge variant="outline" className="h-6 w-fit">
-                                {user?.user_role}
+                                {user_role}
                             </Badge>
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                            className="cursor-pointer"
-                            onClick={() => router.push("/settings")}
+                            className="flex justify-between font-normal cursor-pointer"
+                            onClick={() => router.push("/settings?tab=organizations")}
                         >
-                            <Settings className="mr-2 h-4 w-4"/>
-                            <span>Settings</span>
+                            <div className="inline-flex gap-2">
+                                <Building className="mr-2 h-4 w-4"/>
+                                <span>Organizations</span>
+                            </div>
+                            {orgCount !== 0 && (
+                                <Badge variant="outline"
+                                       className="h-6 w-fit bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 pointer-events-none">
+                                    {orgCount}
+                                </Badge>
+                            )}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator/>
                         <DropdownMenuItem className="cursor-pointer" onClick={handleLogout}>

@@ -1,5 +1,6 @@
 import {statusConfig} from "@/constants/utils";
 import {Role} from "@/lib/sidebar-data";
+import {InvitationStatus} from "better-auth/client";
 
 type StudentStatus = keyof typeof statusConfig
 type TeacherStatus = keyof typeof statusConfig
@@ -41,12 +42,11 @@ export interface Organization {
 
 export interface User {
     id: string;
-    organizationId: string;
     name: string;
     email: string;
     phone?: string | null;
     gender: Gender;
-    user_role: Role;
+    userRole: Role;
     avatar?: string | null;
 }
 
@@ -228,4 +228,15 @@ export type Notification = {
     href?: string;
     createdAt: string;
     read: boolean;
+}
+
+export interface Invitation {
+    id: string
+    organizationId: string
+    email: string
+    role: "member" | "admin" | "owner"
+    status: InvitationStatus
+    inviterId: string
+    expiresAt: Date
+    createdAt: Date
 }

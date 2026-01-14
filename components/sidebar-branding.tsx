@@ -3,7 +3,7 @@
 import * as React from "react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {OrganizationSwitcher} from "@/components/organization-switcher";
-import {useOrgStore} from "@/lib/store/organization";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 interface SidebarBrandingProps {
     className?: string;

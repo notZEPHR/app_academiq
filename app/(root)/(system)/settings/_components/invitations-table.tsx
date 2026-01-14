@@ -20,25 +20,31 @@ import {
     DialogTitle,
     DialogTrigger
 } from "@/components/ui/dialog";
-import {Bell, ChevronLeft, ChevronRight, Plus} from "lucide-react";
+import {Ban, Bell, Check, ChevronLeft, ChevronRight, Plus} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {useRouter} from "next/navigation";
-import {InvitationStatus, Organization} from "better-auth/client";
+import {Organization} from "better-auth/client";
 import SendInvitationForm from "./send-invitation-form";
-
-interface Invitation {
-    id: string
-    organizationId: string
-    email: string
-    role: "member" | "admin" | "owner"
-    status: InvitationStatus
-    inviterId: string
-    expiresAt: Date
-    createdAt: Date
-}
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
+import {authClient} from "@/lib/auth/auth-client";
+import {toast} from "sonner";
+import {Invitation} from "@/types/utils";
+import {useAuthStore} from "@/lib/store/auth-store";
+import CustomLoader from "@/components/custom-loader";
 
 interface InvitationData {
     organizations?: Organization[]
@@ -51,33 +57,68 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
-    const [loading, setLoading] = useState(false)
+    // const [loading, setLoading] = useState(false);
+    const [action, setAction] = useState<"accept" | "reject" | "cancel" | null>(null);
     const router = useRouter();
 
-    // const handleRemoveMember = (id: string) => {
-    //     setLoading(true);
-    //     authClient.organization.removeMember({
-    //         memberIdOrEmail: id
-    //     }, {
-    //         onError: (error) => {
-    //             toast.error(error.error.message || "Failed to delete user");
-    //         },
-    //         onSuccess: () => {
-    //             setLoading(false)
-    //             toast.success("User deleted");
-    //             router.refresh();
-    //         }
-    //     })
-    // }
+    const role = useAuthStore((state) => state.user?.userRole)
+
+    const handleCancelInvitation = ({invitationId, action}: { invitationId: string, action: "cancel" }) => {
+        setAction(action);
+        authClient.organization.cancelInvitation({
+            invitationId
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to cancel invitation");
+            },
+            onSuccess: () => {
+                setAction(null)
+                toast.success("Invitation cancelled");
+                router.refresh();
+            }
+        })
+    }
+    const handleRejectInvitation = ({invitationId, action}: { invitationId: string, action: "reject" }) => {
+        setAction(action);
+        authClient.organization.rejectInvitation({
+            invitationId
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to reject invitation");
+            },
+            onSuccess: () => {
+                setAction(null)
+                toast.success("Invitation rejected");
+                router.refresh();
+            }
+        })
+    }
+    const handleAcceptInvitation = ({invitationId, organizationId, action}: {
+        invitationId: string,
+        organizationId: string,
+        action: "accept"
+    }) => {
+        setAction(action);
+        authClient.organization.acceptInvitation({
+            invitationId
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Failed to accept invitation");
+            },
+            onSuccess: async () => {
+                setAction(null)
+                await authClient.organization.setActive({
+                    organizationId
+                })
+                toast.success("Invitation accepted");
+                router.refresh();
+            }
+        })
+    }
+
+    const isAction = !!action
 
     const columns: ColumnDef<Invitation>[] = [
-        {
-            accessorKey: "name",
-            header: "Name",
-            cell: ({row}) => (
-                <span className="font-medium truncate">{row.getValue("name")}</span>
-            ),
-        },
         {
             accessorKey: "email",
             header: "Email",
@@ -86,15 +127,15 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
             )
         },
         {
-            accessorKey: "region",
-            header: "Region",
+            accessorKey: "role",
+            header: "Role",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("region")}</span>
+                <span className="font-medium">{row.getValue("role")}</span>
             )
         },
         {
             accessorKey: "createdAt",
-            header: "Created",
+            header: "Sent",
             cell: ({row}) => {
                 const date = row.getValue("createdAt") as Date;
 
@@ -105,58 +146,103 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                 )
             }
         },
-        // {
-        //     id: "actions",
-        //     cell: ({row}) => {
-        //         const user = row.getValue("user") as {
-        //             id: string;
-        //         };
-        //
-        //         if (user.id !== selfId) {
-        //             return (
-        //                 <AlertDialog>
-        //                     <TooltipProvider>
-        //                         <div className="flex gap-1 justify-evenly">
-        //                             <Tooltip>
-        //                                 <TooltipTrigger asChild>
-        //                                     <AlertDialogTrigger asChild>
-        //                                         <Button
-        //                                             variant="outline"
-        //                                             className="hover:bg-destructive hover:text-white dark:hover:bg-destructive cursor-pointer"
-        //                                             disabled={loading}
-        //                                         >
-        //                                             <Trash2 className="size-4"/>
-        //                                         </Button>
-        //                                     </AlertDialogTrigger>
-        //                                 </TooltipTrigger>
-        //                                 <TooltipContent>Remove</TooltipContent>
-        //                             </Tooltip>
-        //                         </div>
-        //                     </TooltipProvider>
-        //                     <AlertDialogContent>
-        //                         <AlertDialogHeader>
-        //                             <AlertDialogTitle>Remove Member</AlertDialogTitle>
-        //                             <AlertDialogDescription>
-        //                                 Are you sure you want to remove this user from your organization? This action
-        //                                 cannot
-        //                                 be undone.
-        //                             </AlertDialogDescription>
-        //                         </AlertDialogHeader>
-        //                         <AlertDialogFooter>
-        //                             <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-        //                             <AlertDialogAction
-        //                                 onClick={() => handleRemoveMember(user.id)}
-        //                                 className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
-        //                             >
-        //                                 Remove
-        //                             </AlertDialogAction>
-        //                         </AlertDialogFooter>
-        //                     </AlertDialogContent>
-        //                 </AlertDialog>
-        //             )
-        //         }
-        //     }
-        // },
+        {
+            accessorKey: "expiresAt",
+            header: "Expires",
+            cell: ({row}) => {
+                const date = row.getValue("expiresAt") as Date;
+
+                return (
+                    <time dateTime={date.toISOString()} className="font-medium">
+                        {date.toLocaleDateString()}
+                    </time>
+                )
+            }
+        },
+        {
+            id: "actions",
+            cell: ({row}) => {
+                const invitationId = row.original.id;
+                const organizationId = row.original.organizationId
+
+                return (
+                    <AlertDialog>
+                        <TooltipProvider>
+                            <div className="flex gap-1 justify-evenly">
+                                {role !== "admin" && (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => handleAcceptInvitation({
+                                                    invitationId,
+                                                    organizationId,
+                                                    action: "accept"
+                                                })}
+                                                className="cursor-pointer"
+                                                disabled={isAction}
+                                            >
+                                                {action === "accept" ? (
+                                                    <CustomLoader className="border-primary h-5 w-5"/>
+                                                ) : (
+                                                    <Check className="size-4"/>
+                                                )}
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>Accept</TooltipContent>
+                                    </Tooltip>
+                                )}
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <AlertDialogTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                className="hover:bg-destructive hover:text-white dark:hover:bg-destructive cursor-pointer"
+                                                disabled={isAction}
+                                            >
+                                                {(action === "cancel" || action === "reject") ? (
+                                                    <Ban className="size-4 animate-spin"/>
+                                                ) : (
+                                                    <Ban className="size-4"/>
+                                                )}
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                    </TooltipTrigger>
+                                    <TooltipContent>{role === "admin" ? "Cancel" : "Reject"}</TooltipContent>
+                                </Tooltip>
+                            </div>
+                        </TooltipProvider>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>{role === "admin" ? "Cancel Invitation" : "Reject Invitation"}</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    {role === "admin"
+                                        ? "Are you sure you want to cancel this invitation? This action\n" +
+                                        "                                    cannot be undone."
+                                        : "Are you sure you want to reject this invitation? This action\n" +
+                                        "                                    cannot be undone."}
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel
+                                    className="cursor-pointer">{role === "admin" ? "Cancel" : "Reject"}</AlertDialogCancel>
+                                <AlertDialogAction
+                                    onClick={() =>
+                                        role === "admin"
+                                            ? handleCancelInvitation({invitationId, action: "cancel"})
+                                            : handleRejectInvitation({invitationId, action: "reject"})
+                                    }
+                                    className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+                                    disabled={isAction}
+                                >
+                                    {role === "admin" ? "Cancel Invitation" : "Reject Invitation"}
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                )
+            }
+        },
     ];
 
 
@@ -195,35 +281,37 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                         </CardTitle>
                         <CardDescription className="text-sm">All your organization subscriptions</CardDescription>
                     </div>
-                    <Dialog
-                        onOpenChange={(open) => {
-                            if (!open) {
-                                setIsFormComplete(false);
-                            }
-                        }}
-                    >
-                        <DialogTrigger asChild>
-                            <Button className="cursor-pointer">
-                                <Plus className="h-4 w-4"/>
-                                <span className="action-btn">Create Invitation</span>
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
-                            {!isFormComplete && (
-                                <DialogHeader>
-                                    <DialogTitle className="text-3xl">Send Invitation</DialogTitle>
-                                    <DialogDescription>
-                                        Send invitation to add users to your organization.
-                                    </DialogDescription>
-                                </DialogHeader>
-                            )}
-                            <SendInvitationForm
-                                organizations={organizations}
-                                className="shadow-none bg-transparent"
-                                onCompleteChange={setIsFormComplete}
-                            />
-                        </DialogContent>
-                    </Dialog>
+                    {role === "admin" && (
+                        <Dialog
+                            onOpenChange={(open) => {
+                                if (!open) {
+                                    setIsFormComplete(false);
+                                }
+                            }}
+                        >
+                            <DialogTrigger asChild>
+                                <Button className="cursor-pointer">
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Create Invitation</span>
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
+                                {!isFormComplete && (
+                                    <DialogHeader>
+                                        <DialogTitle className="text-3xl">Send Invitation</DialogTitle>
+                                        <DialogDescription>
+                                            Send invitation to add users to your organization.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                )}
+                                <SendInvitationForm
+                                    organizations={organizations}
+                                    className="shadow-none bg-transparent"
+                                    onCompleteChange={setIsFormComplete}
+                                />
+                            </DialogContent>
+                        </Dialog>
+                    )}
                 </div>
                 <div className="w-full space-y-4 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -4,30 +4,24 @@ import {auth} from "@/lib/auth/auth";
 import {headers} from "next/headers";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import {redirect} from "next/navigation";
 
-export default async function SettingsPage() {
+export default async function SettingsPage(props: PageProps<"/settings">) {
+
+    const url = await props.searchParams;
+    const tab = url.tab as string ?? "profile"
+    const query = new URLSearchParams(url as Record<string, string>).toString()
+
 
     const headersList = await headers();
 
     const [session, accounts, sessions, passkeys] = await Promise.all([
-        requireAuth(),
+        requireAuth(`/settings?${query}`),
         auth.api.listUserAccounts({headers: headersList}),
         auth.api.listSessions({headers: headersList}),
         auth.api.listPasskeys({headers: headersList}),
-        // auth.api.userHasPermission({
-        //     headers: headersList,
-        //     body: {permission: {user: ["list"]}}
-        // })
     ])
 
-    // let userData;
-    // if (hasPermission) {
-    //     userData = await auth.api.listUsers({
-    //         headers: await headers(),
-    //         query: {sortBy: "createdAt", sortDirection: "desc"}
-    //     })
-    // }
+    const userEmail = session.user.email;
 
     const organizations = await auth.api.listOrganizations({
         headers: headersList
@@ -35,20 +29,20 @@ export default async function SettingsPage() {
 
     const totalOrganizations = organizations.length
 
-    if (session && !organizations.length) {
-        if (session.user.userRole === "admin") {
-            redirect("/onboarding");
-        } else {
-            redirect("/onboarding/no-organization");
-        }
-    }
-
-    // const users = userData?.users
-    // const total = userData?.total
-
-
     const user_role = session.user.userRole as Role
     if (user_role === "user" || user_role === null) unauthorized()
+
+    let invites;
+    if (user_role !== "admin") {
+        invites = await auth.api.listUserInvitations({
+            headers: headersList,
+            query: {email: userEmail}
+        })
+    }
+
+    const userInvites = invites?.filter(
+        invite => invite.status === "pending"
+    )
 
     const selfId = session.user.id
     const currentSessionId = session.session.id
@@ -64,6 +58,7 @@ export default async function SettingsPage() {
                 </p>
             </div>
             <SettingsTabs
+                activeTab={tab}
                 currentSessionId={currentSessionId}
                 selfId={selfId}
                 allUserSessions={sessions}
@@ -72,10 +67,7 @@ export default async function SettingsPage() {
                 passkeys={passkeys}
                 organizations={organizations}
                 totalOrganizations={totalOrganizations}
-                // users={users}
-                // total={total}
-                // hasPermission={hasPermission}
-                // user_role={user_role}
+                userInvites={userInvites}
             />
         </div>
     );

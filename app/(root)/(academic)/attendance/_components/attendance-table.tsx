@@ -174,7 +174,7 @@ export default function AttendanceTable() {
 
     const selectedClass = useAttendanceStore((state) => state.attendance);
     const setAttendance = useAttendanceStore((state) => state.setAttendance);
-    const role = useAuthStore((state) => state.user?.user_role)
+    const role = useAuthStore((state) => state.user?.userRole)
 
     const classes = ["7A", "7B", "7C"];
 

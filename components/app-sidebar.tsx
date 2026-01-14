@@ -23,14 +23,18 @@ import {getSidebarData, Role} from "@/lib/sidebar-data";
 import {Route} from "next";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMessageStore} from "@/lib/store/message-store";
+import {authClient} from "@/lib/auth/auth-client";
+import {isRole} from "@/lib/utils";
 
-interface AppSidebarProps {
-    user_role: Role;
-}
+// interface AppSidebarProps {
+//     user_role: Role;
+// }
 
-export function AppSidebar({user_role}: AppSidebarProps) {
+export function AppSidebar() {
     const pathname = usePathname();
     const {isMobile, setOpenMobile} = useSidebar();
+    const role = authClient.useSession().data?.user.userRole;
+    const user_role: Role = isRole(role) ? role : "user"
 
     const announcements = useAnnouncementStore((state) => state.announcements)
     const messages = useMessageStore((state) => state.messages)
@@ -55,7 +59,7 @@ export function AppSidebar({user_role}: AppSidebarProps) {
     return (
         <Sidebar>
             <SidebarHeader>
-                <SidebarBranding schoolName="Greenwood International School"/>
+                <SidebarBranding/>
                 <SearchForm/>
             </SidebarHeader>
             <SidebarContent>

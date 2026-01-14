@@ -27,6 +27,7 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import AddOrganizationForm from "@/app/onboarding/_components/add-organization-form";
+import {useAuthStore} from "@/lib/store/auth-store";
 
 interface Organization {
     id: string
@@ -48,6 +49,8 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
     const [globalFilter, setGlobalFilter] = useState("");
     const [loading, setLoading] = useState(false)
     const router = useRouter();
+
+    const role = useAuthStore((state) => state.user?.userRole)
 
     // const handleRemoveMember = (id: string) => {
     //     setLoading(true);
@@ -190,21 +193,23 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
                         </CardTitle>
                         <CardDescription className="text-sm">All your organization subscriptions</CardDescription>
                     </div>
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button className="cursor-pointer">
-                                <Plus className="h-4 w-4"/>
-                                <span className="action-btn">Create Organization</span>
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-4xl">
-                            <DialogHeader>
-                                <DialogTitle className="text-3xl"></DialogTitle>
-                                <DialogDescription></DialogDescription>
-                            </DialogHeader>
-                            <AddOrganizationForm/>
-                        </DialogContent>
-                    </Dialog>
+                    {role === "admin" && (
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button className="cursor-pointer">
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Create Organization</span>
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-4xl">
+                                <DialogHeader>
+                                    <DialogTitle className="text-3xl"></DialogTitle>
+                                    <DialogDescription></DialogDescription>
+                                </DialogHeader>
+                                <AddOrganizationForm/>
+                            </DialogContent>
+                        </Dialog>
+                    )}
                 </div>
                 <div className="w-full space-y-4 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

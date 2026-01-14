@@ -70,7 +70,6 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
             if (previewUrl?.startsWith("blob:")) {
                 URL.revokeObjectURL(previewUrl);
             }
-            console.log("previewUrl", previewUrl);
         };
     }, [previewUrl]);
 

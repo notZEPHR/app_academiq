@@ -26,7 +26,7 @@ export function StudentHeader() {
     const student = useStudentStore((state) => state.data!.student)
     const status = statusConfig[student.status];
     const openDialog = useStudentStore((state) => state.openDialog)
-    const role = useAuthStore((state) => state.user?.user_role)
+    const role = useAuthStore((state) => state.user?.userRole)
     console.log("The role is:", role)
 
     return (

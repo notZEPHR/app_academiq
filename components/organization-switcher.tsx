@@ -10,7 +10,8 @@ import {cn} from "@/lib/utils";
 import {authClient} from "@/lib/auth/auth-client";
 import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
 import {toast} from "sonner";
-import {useOrgStore} from "@/lib/store/organization";
+import {useOrgStore} from "@/lib/store/organization-store";
+import {useAuthStore} from "@/lib/store/auth-store";
 
 type Organization = {
     id: string;
@@ -26,24 +27,33 @@ export function OrganizationSwitcher() {
     const {data: organizations} = authClient.useListOrganizations();
     const {data: activeOrganization, isPending} = authClient.useActiveOrganization();
 
-
-    // const [activeOrg, setActiveOrg] = useState<Organization | null>(activeOrganization)
     const setOrgLoading = useOrgStore((state) => state.setLoading);
+    // const setActiveOrg = useOrgStore((state) => state.setActiveOrganization);
+    // const activeOrg = useOrgStore((state) => state.activeOrganization)
 
+    const role = useAuthStore((state) => state.user?.userRole)
+
+    const derivedActiveOrg =
+        activeOrganization?.name ??
+        (organizations?.length ?
+                role === "admin"
+                    ? "Loading organization..."
+                    : "Select Organization"
+                : "No organizations found."
+        )
     const handleOrganizationChange = async (organization: Organization) => {
         setOrgLoading(true);
-        // setActiveOrg(organization);
         await authClient.organization.setActive({
             organizationId: organization.id,
             organizationSlug: organization.slug
         }, {
             onError: (error) => {
                 toast.error(error.error.message || "Failed to switch organization");
-                // setActiveOrg(activeOrganization)
                 setOrgLoading(false)
             },
             onSuccess: () => {
                 setOrgLoading(false);
+                // setActiveOrg(organization.name)
             }
         })
     }
@@ -64,7 +74,7 @@ export function OrganizationSwitcher() {
                             <div className="shrink-0 mt-0.5">
                                 <Image
                                     src="/logo-light.svg"
-                                    alt={activeOrganization ? `${activeOrganization.name} logo` : "Organization Logo"}
+                                    alt={derivedActiveOrg ? `${derivedActiveOrg} logo` : "Organization Logo"}
                                     width={32}
                                     height={32}
                                     priority
@@ -72,7 +82,7 @@ export function OrganizationSwitcher() {
                                 />
                                 <Image
                                     src="/logo-dark.svg"
-                                    alt={activeOrganization ? `${activeOrganization.name} logo` : "Organization Logo"}
+                                    alt={derivedActiveOrg ? `${derivedActiveOrg} logo` : "Organization Logo"}
                                     width={32}
                                     height={32}
                                     priority
@@ -85,7 +95,7 @@ export function OrganizationSwitcher() {
                                 <span className={cn(
                                     "text-xs leading-tight truncate transition-colors",
                                     "text-sidebar-foreground/70 dark:text-sidebar-foreground/85"
-                                )}>{activeOrganization?.name ?? "Loading organization..."}</span>
+                                )}>{derivedActiveOrg}</span>
                             </div>
                             <ChevronsUpDown className="ml-auto"/>
                         </SidebarMenuButton>
@@ -94,7 +104,7 @@ export function OrganizationSwitcher() {
                         className="w-[--radix-dropdown-menu-trigger-width]"
                         align="start"
                     >
-                        {organizations ? (
+                        {organizations.length ? (
                             organizations.map((organization) => (
                                 <DropdownMenuItem
                                     key={organization.id}
@@ -108,6 +118,7 @@ export function OrganizationSwitcher() {
                         ) : (
                             <DropdownMenuItem
                                 className="text-center"
+                                disabled
                             >
                                 No organizations found
                             </DropdownMenuItem>

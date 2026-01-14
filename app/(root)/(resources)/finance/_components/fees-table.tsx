@@ -55,7 +55,7 @@ const FeesTable = ({data}: FeeTableProps) => {
         type: string;
     } | null>(null);
 
-    const role = useAuthStore((state) => state.user?.user_role)
+    const role = useAuthStore((state) => state.user?.userRole)
 
     // const classes: Fee["class"][] = [...new Set(data.map(({class}) => class))];
     const classes = ["7A", "7B", "7C"];

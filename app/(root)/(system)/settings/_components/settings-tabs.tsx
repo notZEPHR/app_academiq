@@ -9,7 +9,7 @@ import NotificationsForm from "./notifications-form";
 import SystemPreferencesForm from "./system-preferences-form";
 import PasswordUpdateForm from "./password-update-form";
 import TwoFactorForm from "./two-factor-form";
-import React from "react";
+import React, {useEffect, useState} from "react";
 import {authClient} from "@/lib/auth/auth-client";
 import SetAccountPassword from "./set-account-password";
 import SessionsTab from "./sessions-tab";
@@ -19,9 +19,12 @@ import PasskeyForm from "@/app/(root)/(system)/settings/_components/passkey-form
 import {Skeleton} from "@/components/ui/skeleton";
 import dynamic from "next/dynamic";
 import {Organization} from "better-auth/client";
+import {useOrgStore} from "@/lib/store/organization-store";
+import {Invitation} from "@/types/utils";
 
 
 interface SettingsTabsProps {
+    activeTab: string;
     currentSessionId: string;
     selfId: string;
     allUserSessions: Session[];
@@ -30,6 +33,7 @@ interface SettingsTabsProps {
     passkeys: Passkey[];
     organizations?: Organization[]
     totalOrganizations?: number;
+    userInvites?: Invitation[]
     // users?: object[]
     // total?: number;
     // hasPermission: { error: null, success: boolean };
@@ -44,6 +48,7 @@ const OrganizationsTable = dynamic(() => import("./organizations-table"));
 const InvitationsTable = dynamic(() => import("./invitations-table"));
 
 const SettingsTabs = ({
+                          activeTab,
                           currentSessionId,
                           selfId,
                           allUserSessions,
@@ -52,18 +57,32 @@ const SettingsTabs = ({
                           passkeys,
                           organizations,
                           totalOrganizations,
+                          userInvites,
                           // users,
                           // total,
                           // hasPermission,
                       }: SettingsTabsProps) => {
+    const [selectedTab, setSelectedTab] = useState(activeTab);
     const {data} = authClient.useSession();
     const {data: activeOrganization} = authClient.useActiveOrganization()
+    const setOrgCount = useOrgStore((state) => state.setOrganizationsCount);
+
+    useEffect(() => {
+        setOrgCount(totalOrganizations ?? 0);
+    }, [totalOrganizations, setOrgCount]);
+
+
+    const handleTabChange = (tab: string) => {
+        setSelectedTab(tab);
+    }
+
     const members = activeOrganization?.members
     const total = members?.length ?? 0
     const pendingInvitations = activeOrganization?.invitations?.filter(
-        invites => invites.status === "pending"
+        invite => invite.status === "pending"
     )
     const totalInvites = pendingInvitations?.length ?? 0
+    const totalUserInvites = userInvites?.length ?? 0
 
     if (!data) {
         return (
@@ -77,7 +96,11 @@ const SettingsTabs = ({
 
     return (
         <div>
-            <Tabs defaultValue="profile" className="space-y-4">
+            <Tabs
+                value={selectedTab}
+                onValueChange={handleTabChange}
+                className="space-y-4"
+            >
                 <TabsList className="flex-wrap settings tabs">
                     <TabsTrigger value="profile" className="gap-2 cursor-pointer">
                         <CircleUserRound className="h-4 w-4"/>
@@ -212,6 +235,11 @@ const SettingsTabs = ({
                 </TabsContent>
 
                 <TabsContent value="organizations" className="space-y-4">
+                    <InvitationsTable
+                        data={user.userRole === "admin" ? pendingInvitations : userInvites}
+                        organizations={organizations}
+                        total={user.userRole === "admin" ? totalInvites : totalUserInvites}
+                    />
                     <OrganizationsTable
                         data={organizations}
                         total={totalOrganizations}
@@ -223,11 +251,6 @@ const SettingsTabs = ({
                             selfId={selfId}
                         />
                     )}
-                    <InvitationsTable
-                        data={pendingInvitations}
-                        organizations={organizations}
-                        total={totalInvites}
-                    />
                 </TabsContent>
                 <TabsContent value="invitations" className="space-y-4">
 

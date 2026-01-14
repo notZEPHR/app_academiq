@@ -3,35 +3,54 @@
 import {redirect} from "next/navigation";
 import {headers} from "next/headers";
 import {auth} from "@/lib/auth/auth";
-import {cache} from "react";
-import {Route} from "next";
 
-export const requireAuth = cache(async () => {
+export const requireAuth = async (url?: string) => {
     const headersList = await headers();
-    const [session, organizations] = await Promise.all([
-        auth.api.getSession({
-            headers: headersList
-        }),
-        auth.api.listOrganizations({
-            headers: headersList
-        }),
-    ])
+    const session = await auth.api.getSession({
+        headers: headersList
+    })
+
+    console.log("Count test 1")
+    if (!session && url) {
+        const params = new URLSearchParams(url.split("?")[1] ?? "");
+        if (params.has("invite")) {
+            redirect(`/sign-in?redirectTo=${encodeURIComponent(url)}`);
+        }
+    }
 
     if (!session) redirect("/sign-in");
 
-    if (!organizations.length) {
-        if (session.user.userRole === "admin") {
-            redirect("/onboarding" as Route)
+    const organizations = await auth.api.listOrganizations({
+        headers: headersList
+    })
+
+    const userEmail = session?.user.email;
+
+    const invitationsResponse = await auth.api.listUserInvitations({
+        headers: headersList,
+        query: {email: userEmail},
+    })
+
+    // Handle both array and object responses
+    const invitations = Array.isArray(invitationsResponse)
+        ? invitationsResponse
+        : ((invitationsResponse as any)?.data || (invitationsResponse as any)?.invitations || []);
+
+    const pendingInvitations = invitations.filter((invitation: any) => invitation.status === "pending")
+
+    if (organizations.length === 0 && pendingInvitations.length === 0) {
+        if (session?.user.userRole === "admin") {
+            return redirect("/onboarding");
         } else {
-            redirect("/onboarding/no-organization" as Route);
+            return redirect("/onboarding/no-organization");
         }
     }
 
     return session;
-})
+}
 
 
-export const requireNoAuth = cache(async () => {
+export const requireNoAuth = async () => {
     const session = await auth.api.getSession({
         headers: await headers()
     });
@@ -39,4 +58,4 @@ export const requireNoAuth = cache(async () => {
     if (session) redirect("/");
 
     return session;
-})
+}

@@ -11,7 +11,7 @@ import {UserDashboard} from "@/app/(root)/_components/non-user-dashboard";
 import {authClient} from "@/lib/auth/auth-client";
 import {isRole} from "@/lib/utils";
 import {DashboardSkeleton} from "@/components/global-skeletons";
-import {useOrgStore} from "@/lib/store/organization";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 const RoleContext = createContext<Role | null>(null);
 
