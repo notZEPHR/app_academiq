@@ -47,7 +47,12 @@ const SessionCard = ({
             <CardHeader className="flex flex-row justify-between">
                 <CardTitle className="text-xl">{sessionInfo}</CardTitle>
                 {isCurrentSession && (
-                    <Badge variant="outline">Current Session</Badge>
+                    <Badge
+                        variant="outline"
+                        className="truncate max-sm:w-[150px] max-sm:h-10"
+                    >
+                        Current Session
+                    </Badge>
                 )}
             </CardHeader>
             <CardContent className="flex justify-between">

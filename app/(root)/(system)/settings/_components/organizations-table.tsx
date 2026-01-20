@@ -87,7 +87,7 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
             accessorKey: "region",
             header: "Region",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("region")}</span>
+                <span className="font-medium truncate">{row.getValue("region")}</span>
             )
         },
         {

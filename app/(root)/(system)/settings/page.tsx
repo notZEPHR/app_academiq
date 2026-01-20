@@ -1,53 +1,24 @@
 import SettingsTabs from "./_components/settings-tabs";
 import {requireAuth} from "@/lib/server/user-authentication";
-import {auth} from "@/lib/auth/auth";
-import {headers} from "next/headers";
-import {unauthorized} from "next/dist/client/components/unauthorized";
-import {Role} from "@/lib/sidebar-data";
+import unauthorized from "@/app/unauthorized";
+import {User} from "@/types/utils";
 
 export default async function SettingsPage(props: PageProps<"/settings">) {
 
     const url = await props.searchParams;
-    const tab = url.tab as string ?? "profile"
+    const tabParam = url.tab
+    const tab = Array.isArray(tabParam) ? tabParam[0] : (tabParam ?? "profile")
     const query = new URLSearchParams(url as Record<string, string>).toString()
 
+    const session = await requireAuth(`/settings?${query}`)
 
-    const headersList = await headers();
+    const user = session.user
+    const {userRole} = user;
 
-    const [session, accounts, sessions, passkeys] = await Promise.all([
-        requireAuth(`/settings?${query}`),
-        auth.api.listUserAccounts({headers: headersList}),
-        auth.api.listSessions({headers: headersList}),
-        auth.api.listPasskeys({headers: headersList}),
-    ])
+    if (userRole === "user" || userRole === null) unauthorized()
 
-    const userEmail = session.user.email;
-
-    const organizations = await auth.api.listOrganizations({
-        headers: headersList
-    })
-
-    const totalOrganizations = organizations.length
-
-    const user_role = session.user.userRole as Role
-    if (user_role === "user" || user_role === null) unauthorized()
-
-    let invites;
-    if (user_role !== "admin") {
-        invites = await auth.api.listUserInvitations({
-            headers: headersList,
-            query: {email: userEmail}
-        })
-    }
-
-    const userInvites = invites?.filter(
-        invite => invite.status === "pending"
-    )
-
-    const selfId = session.user.id
     const currentSessionId = session.session.id
-    const hasPasswordAccount = accounts.some((a) => a.providerId === "credential")
-    const isTwoFactorEnabled = session.user.twoFactorEnabled;
+    const isTwoFactorEnabled = user.twoFactorEnabled;
 
     return (
         <div className="space-y-6">
@@ -59,15 +30,9 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
             </div>
             <SettingsTabs
                 activeTab={tab}
+                user={user as User}
                 currentSessionId={currentSessionId}
-                selfId={selfId}
-                allUserSessions={sessions}
-                hasPasswordAccount={hasPasswordAccount}
                 isTwoFactorEnabled={isTwoFactorEnabled}
-                passkeys={passkeys}
-                organizations={organizations}
-                totalOrganizations={totalOrganizations}
-                userInvites={userInvites}
             />
         </div>
     );

@@ -17,8 +17,14 @@ interface SessionsTabProps {
 }
 
 const SessionsTab = ({currentSessionId, allUserSessions}: SessionsTabProps) => {
-    const otherSessions = allUserSessions.filter(s => s.id !== currentSessionId);
-    const currentSession = allUserSessions.find(s => s.id === currentSessionId);
+    // const {data: allUserSessions} = useQuery({
+    //     queryKey: ["allUserSessions"],
+    //     queryFn: async () => await getAllUserSessions(),
+    //     staleTime: 300000
+    // })
+
+    const otherSessions = allUserSessions?.filter((s: Session) => s.id !== currentSessionId);
+    const currentSession = allUserSessions?.find((s: Session) => s.id === currentSessionId);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
 
@@ -74,7 +80,7 @@ const SessionsTab = ({currentSessionId, allUserSessions}: SessionsTabProps) => {
                     </Card>
                 ) : (
                     <div className="space-y-3">
-                        {otherSessions.map(session => (
+                        {otherSessions.map((session: Session) => (
                             <SessionCard
                                 key={session.id}
                                 session={session}

@@ -76,10 +76,6 @@ export const FinanceTabs = (props: FinanceTabProps) => {
             <TabsContent value="salaries" className="mt-6">
                 <SalariesTab salaries={salaries}/>
             </TabsContent>
-
-            {/*<TabsContent value="fees" className="mt-6">*/}
-            {/*    <FeesTab fees={fees}/>*/}
-            {/*</TabsContent>*/}
         </Tabs>
     )
 }

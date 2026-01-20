@@ -10,7 +10,6 @@ export const requireAuth = async (url?: string) => {
         headers: headersList
     })
 
-    console.log("Count test 1")
     if (!session && url) {
         const params = new URLSearchParams(url.split("?")[1] ?? "");
         if (params.has("invite")) {

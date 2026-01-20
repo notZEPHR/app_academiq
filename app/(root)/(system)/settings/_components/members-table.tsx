@@ -55,7 +55,7 @@ interface Member {
 interface MemberData {
     data?: Member[]
     total?: number,
-    selfId: string,
+    selfId?: string,
 }
 
 

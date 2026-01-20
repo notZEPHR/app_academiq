@@ -45,24 +45,24 @@ const inputFields: {
 
 interface ProfileFormProps {
     className?: string;
-    user: {
+    user?: {
         name: string,
         email: string,
         phone?: string | null,
         image?: string | null,
-    };
+    } | null;
 }
 
 const ProfileForm = ({className, user}: ProfileFormProps) => {
     // const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string>(user.image ?? "");
+    const [previewUrl, setPreviewUrl] = useState<string>(user?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const router = useRouter();
 
     const defaultValues: Omit<formSchema, "photo"> = {
-        name: user.name ?? "",
-        email: user.email ?? "",
-        phone: user.phone ?? null,
+        name: user?.name ?? "",
+        email: user?.email ?? "",
+        phone: user?.phone ?? null,
     };
 
     useEffect(() => {
@@ -98,7 +98,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
     // Form Submission
     const onSubmit = async (data: formSchema) => {
         const formData = new FormData();
-        let photoUrl = user.image ?? "";
+        let photoUrl = user?.image ?? "";
 
         if (data.photo) {
             formData.set("photo", data.photo);
@@ -119,7 +119,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
                 image: photoUrl,
             })
         ]
-        if (data.email !== user.email) {
+        if (data.email !== user?.email) {
             promises.push(
                 await authClient.changeEmail({
                     newEmail: data.email,
@@ -137,7 +137,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
         } else if (updatedUserEmail.error) {
             toast.error(updatedUserEmail.error.message || "Failed to update email");
         } else {
-            if (data.email !== user.email) {
+            if (data.email !== user?.email) {
                 toast.success("Verify your new email address to complete the change")
             } else {
                 toast.success("Profile updated successfully")

@@ -3,6 +3,7 @@ import {Geist, Geist_Mono} from "next/font/google";
 import "./globals.css";
 import {ThemeProvider} from "@/components/theme-provider";
 import {Toaster} from "sonner";
+import TanstackProvider from "@/components/providers/tanstack-provider";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -29,16 +30,19 @@ export default function RootLayout(props: LayoutProps<"/">) {
         <body
             className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
-        <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-        >
-            {props.children}
-            <Toaster position="top-right" duration={1500}/>
-            {/*<ImpersonationIndicator/>*/}
-        </ThemeProvider>
+        <TanstackProvider>
+            <ThemeProvider
+                attribute="class"
+                defaultTheme="system"
+                enableSystem
+                disableTransitionOnChange
+            >
+                {props.children}
+                <Toaster position="top-right" duration={1500}/>
+                {/*<ImpersonationIndicator/>*/}
+            </ThemeProvider>
+
+        </TanstackProvider>
         </body>
         </html>
     );
