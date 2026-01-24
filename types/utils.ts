@@ -7,7 +7,7 @@ type TeacherStatus = keyof typeof statusConfig
 
 export type Gender = "Male" | "Female";
 
-export type Status = "active" | "suspended" | "expelled";
+export type Status = "active" | "suspended" | "expelled" | "inActive";
 
 export type ApplicationStatus = "accepted" | "rejected" | "pending";
 
@@ -65,6 +65,21 @@ export interface Student {
     classTeacher: string;
     enrollmentDate: string;
     status: StudentStatus;
+
+    // id : string;
+    // organizationId: string;
+    // name: string;
+    // gender: Gender;
+    // dob: string;
+    // address: string;
+    // image: string;
+    // admissionNumber: string;
+    // guardian1: string;
+    // guardian2: string;
+    // class: string;
+    // enrollmentDate: string;
+    // status: StudentStatus;
+
 }
 
 export interface Teacher {
@@ -239,4 +254,10 @@ export interface Invitation {
     inviterId: string
     expiresAt: Date
     createdAt: Date
+}
+
+export type Grade = {
+    letterGrade: string;
+    minScore: number;
+    maxScore: number;
 }

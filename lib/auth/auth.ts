@@ -35,7 +35,12 @@ export const auth = betterAuth({
             clientId: process.env.LINKEDIN_CLIENT_ID as string,
             clientSecret: process.env.LINKEDIN_PRIMARY_CLIENT_SECRET as string
         },
-        // facebook: {},
+        facebook: {
+            clientId: process.env.FACEBOOK_CLIENT_ID as string,
+            clientSecret: process.env.FACEBOOK_CLIENT_SECRET as string,
+            scope: ["email", "public_profile"],
+            fields: ["gender"]
+        },
     },
     session: {
         expiresIn: 60 * 60 * 24,
@@ -65,10 +70,6 @@ export const auth = betterAuth({
                 type: "string",
                 required: false,
             },
-            isOnboarded: {
-                type: "boolean",
-                required: false,
-            }
         }
     },
     database: drizzleAdapter(db, {

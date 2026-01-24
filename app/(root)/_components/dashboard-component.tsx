@@ -1,6 +1,6 @@
 "use client"
 
-import React, {createContext, useContext} from 'react'
+import React, {createContext, useContext, useState} from 'react'
 import {Role} from "@/lib/sidebar-data";
 import {AdminDashboard} from "./admin-dashboard";
 import {TeacherDashboard} from "./teacher-dashboard";
@@ -27,11 +27,16 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
 };
 
 const DashboardComponent = () => {
-    const isOrgLoading = useOrgStore((state) => state.isLoading);
+    const [mounted, setMounted] = useState(false)
 
+    React.useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    const isOrgLoading = useOrgStore((state) => state.isLoading);
     const {data, isPending} = authClient.useSession()
 
-    if (isPending || isOrgLoading) return (
+    if (!mounted || isPending || isOrgLoading) return (
         <DashboardSkeleton/>
     )
 

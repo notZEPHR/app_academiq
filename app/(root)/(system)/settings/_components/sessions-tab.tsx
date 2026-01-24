@@ -1,48 +1,59 @@
 "use client"
 
-import React, {useState} from 'react'
+import React from 'react'
 import {Session} from "better-auth";
 import SessionCard from "./session-card";
 import {Card, CardContent} from "@/components/ui/card";
 import {Button} from "@/components/ui/button";
-import {authClient} from "@/lib/auth/auth-client";
-import {useRouter} from "next/navigation";
 import CustomLoader from "@/components/custom-loader";
 import {toast} from "sonner";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getAllUserSessions, revokeOtherSessions} from "@/lib/actions/user-actions";
+import {Skeleton} from "@/components/ui/skeleton";
 
 
 interface SessionsTabProps {
     currentSessionId: string;
-    allUserSessions: Session[];
 }
 
-const SessionsTab = ({currentSessionId, allUserSessions}: SessionsTabProps) => {
-    // const {data: allUserSessions} = useQuery({
-    //     queryKey: ["allUserSessions"],
-    //     queryFn: async () => await getAllUserSessions(),
-    //     staleTime: 300000
-    // })
+const SessionsTab = ({currentSessionId}: SessionsTabProps) => {
+    const {data: allUserSessions = [], isLoading: sessionsLoading} = useQuery<Session[]>({
+        queryKey: ["sessions"],
+        queryFn: getAllUserSessions,
+        staleTime: 5 * 60 * 1000
+    })
 
     const otherSessions = allUserSessions?.filter((s: Session) => s.id !== currentSessionId);
     const currentSession = allUserSessions?.find((s: Session) => s.id === currentSessionId);
-    const [loading, setLoading] = useState(false);
-    const router = useRouter();
 
-    const revokeOtherSessions = () => {
+    const queryClient = useQueryClient();
+    const {mutate, isPending: revokingSessions} = useMutation({
+        mutationFn: revokeOtherSessions,
+        onSuccess: () => {
+            toast.success("All sessions revoked successfully.");
+            queryClient.invalidateQueries({queryKey: ["sessions"]});
+        },
+        onError: error => {
+            toast.error(error.message || "Failed to revoke sessions")
+        }
+    })
+
+    const handleRevokeOtherSessions = () => {
+        mutate()
+    }
+
+    if (sessionsLoading) {
         return (
-            setLoading(true),
-                authClient.revokeOtherSessions(
-                    undefined,
-                    {
-                        onSuccess: () => {
-                            router.refresh()
-                            toast.success("All sessions revoked successfully")
-                            setLoading(false);
-                        },
-                    }
-                )
+            <div className="space-y-6">
+                <Skeleton className="h-37 w-full"/>
+                <div className="flex flex-col gap-4">
+                    <span className="text-2xl font-medium">Other Active Sessions</span>
+                    <Skeleton className="h-20 w-full"/>
+                </div>
+            </div>
         )
     }
+
     return (
         <div className="space-y-6">
             {currentSession && (
@@ -56,11 +67,11 @@ const SessionsTab = ({currentSessionId, allUserSessions}: SessionsTabProps) => {
                         <Button
                             variant="destructive"
                             size="sm"
-                            onClick={() => revokeOtherSessions()}
-                            disabled={loading}
+                            onClick={() => handleRevokeOtherSessions()}
+                            disabled={revokingSessions}
                             className="cursor-pointer"
                         >
-                            {loading ? (
+                            {revokingSessions ? (
                                 <>
                                     <CustomLoader/>
                                     <span>Revoking...</span>

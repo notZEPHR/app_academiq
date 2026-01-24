@@ -29,5 +29,9 @@ export const attendanceRelations = relations(attendanceSession, ({many, one}) =>
     class: one(classes, {
         fields: [attendanceSession.classId],
         references: [classes.id],
+    }),
+    teacher: one(teacher, {
+        fields: [attendanceSession.teacherId],
+        references: [teacher.id],
     })
 }))

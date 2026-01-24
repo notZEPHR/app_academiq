@@ -1,0 +1,34 @@
+import {date, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {organization, user} from "@/drizzle/schema/auth-schema";
+import {department} from "@/drizzle/schema/department-schema";
+import {relations} from "drizzle-orm";
+import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
+import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
+
+export const teacher = pgTable("teacher", {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: text()
+        .notNull()
+        .references(() => user.id, {onDelete: "cascade"}),
+    organizationId: text("organization_id")
+        .notNull()
+        .references(() => organization.id, {onDelete: "cascade"}),
+    departmentId: uuid()
+        .notNull()
+        .references(() => department.id, {onDelete: "restrict"}),
+    nida: text("nida").notNull(),
+    address: text("address").notNull(),
+    dateOfBirth: date("date_of_birth").notNull(),
+    resume: text("resume").notNull(),
+    hiredOn: date("hired_on").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+        .defaultNow()
+        .$onUpdate(() => new Date())
+        .notNull(),
+})
+
+export const teacherRelations = relations(teacher, ({many}) => ({
+    classes: many(teacherClass),
+    subjects: many(teacherSubject),
+}))

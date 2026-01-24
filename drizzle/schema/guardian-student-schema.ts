@@ -1,14 +1,35 @@
-import {pgTable, text, uuid} from "drizzle-orm/pg-core";
+import {pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {guardian} from "@/drizzle/schema/guardian-schema";
 import {student} from "@/drizzle/schema/student-schema";
+import {relations} from "drizzle-orm";
 
-export const parentStudent = pgTable("parent_student", {
-    id: uuid().defaultRandom().primaryKey(),
-    parentId: text("parent_id")
-        .notNull()
-        .references(() => guardian.id, {onDelete: "cascade"}),
-    studentId: text("student_id")
-        .notNull()
-        .references(() => student.id, {onDelete: "cascade"}),
-    relationship: text("relationship").notNull()
-})
+export const guardianStudent = pgTable("guardian_student", {
+        id: uuid().defaultRandom().primaryKey(),
+        guardianId: uuid("guardian_id")
+            .notNull()
+            .references(() => guardian.id, {onDelete: "cascade"}),
+        studentId: uuid("student_id")
+            .notNull()
+            .references(() => student.id, {onDelete: "cascade"}),
+        relationship: text("relationship").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (t) => ({
+        uniqueGuardianStudent: unique().on(t.guardianId, t.studentId)
+    }))
+
+
+export const guardianStudentRelations = relations(guardianStudent, ({one}) => ({
+    guardian: one(guardian, {
+        fields: [guardianStudent.guardianId],
+        references: [guardian.id],
+    }),
+    student: one(student, {
+        fields: [guardianStudent.studentId],
+        references: [student.id],
+    })
+}))

@@ -36,6 +36,10 @@ export const statusConfig: Record<
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },
+    inActive: {
+        label: "In-Active",
+        className: "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
+    }
 };
 
 export const applicationStatusConfig: Record<
@@ -332,7 +336,7 @@ export const adminUpcomingEvents = [
 ];
 
 export const adminQuickActions = [
-    {title: "Add New Student", link: "/students"},
+    {title: "Add New Student", link: "/admissions"},
     {title: "Create Announcement", link: "/announcements"},
     {title: "Schedule Exam", link: "/exams"},
 ];

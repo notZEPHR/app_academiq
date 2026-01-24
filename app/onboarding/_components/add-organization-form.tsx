@@ -17,6 +17,8 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/c
 import {usePathname, useRouter} from "next/navigation";
 import {authClient} from "@/lib/auth/auth-client";
 import {toast} from "sonner";
+import {addGrades} from "@/lib/actions/user-actions";
+import {Grade} from "@/types/utils";
 
 // Combine all schemas for the final form data
 const formSchema = z.object({
@@ -63,7 +65,6 @@ const variants = {
 
 export default function AddOrganizationForm({
                                                 className,
-                                                onSubmit,
                                             }: MultiStepFormProps & { className?: string }) {
     const [step, setStep] = useState(0);
     const [formData, setFormData] = useState<Partial<FormData>>({});
@@ -92,18 +93,18 @@ export default function AddOrganizationForm({
         },
     });
 
+    const {isSubmitting} = form.formState;
+
     const gradeScaleArray = useFieldArray({
         control: form.control,
         name: "gradeScale",
     })
 
-    const {isSubmitting} = form.formState;
-
     // Calculate progress percentage
     const progress = ((step + 1) / steps.length) * 100;
 
     // Handle next step
-    const handleNextStep = async (data: any) => {
+    const handleNextStep = async (data: z.infer<typeof currentStepSchema>) => {
         const updatedData = {
             ...formData,
             ...data
@@ -112,6 +113,7 @@ export default function AddOrganizationForm({
         const email = updatedData.email as string;
         const address = updatedData.address as string;
         const region = updatedData.region as string;
+        const gradeScale = updatedData.gradeScale as Grade[]
 
         setFormData(updatedData);
 
@@ -140,15 +142,21 @@ export default function AddOrganizationForm({
                 if (res.error) {
                     toast.error(res.error.message || "Failed to create organization")
                 } else {
-                    await authClient.organization.setActive({organizationId: res.data.id}, {
+                    const organizationId = res.data.id;
+
+                    try {
+                        await addGrades({organizationId, gradeScale})
+                    } catch {
+                        toast.error("Failed to add grades")
+                        return
+                    }
+                    await authClient.organization.setActive({organizationId}, {
                         onSuccess: () => {
-                            onSubmit?.(updatedData as FormData);
                             setIsComplete(true);
-                            // setActiveOrganization(res.data.name)
                             if (pathname.startsWith("/onboarding")) {
                                 router.push("/");
                             } else {
-                                router.refresh()
+                                router.push("/")
                             }
                         },
                         onError: (error) => {
@@ -273,13 +281,13 @@ export default function AddOrganizationForm({
                                                         {gradeScaleArray.fields.map((field, index) => (
                                                             <TableRow key={field.id} className="border-t">
                                                                 <TableCell className="p-2">
-                                                                    <Input {...form.register(`gradeScale.${index}.grade`)} />
+                                                                    <Input {...form.register(`gradeScale.${index}.letterGrade`)} />
                                                                 </TableCell>
 
                                                                 <TableCell className="p-2">
                                                                     <Input
                                                                         type="number"
-                                                                        {...form.register(`gradeScale.${index}.min`, {
+                                                                        {...form.register(`gradeScale.${index}.minScore`, {
                                                                             valueAsNumber: true,
                                                                         })}
                                                                     />
@@ -288,7 +296,7 @@ export default function AddOrganizationForm({
                                                                 <TableCell className="p-2">
                                                                     <Input
                                                                         type="number"
-                                                                        {...form.register(`gradeScale.${index}.max`, {
+                                                                        {...form.register(`gradeScale.${index}.maxScore`, {
                                                                             valueAsNumber: true,
                                                                         })}
                                                                     />
@@ -314,7 +322,11 @@ export default function AddOrganizationForm({
                                                     variant="outline"
                                                     className="cursor-pointer"
                                                     onClick={() =>
-                                                        gradeScaleArray.append({grade: "", min: 0, max: 100})
+                                                        gradeScaleArray.append({
+                                                            letterGrade: "",
+                                                            minScore: 0,
+                                                            maxScore: 100
+                                                        })
                                                     }
                                                 >
                                                     + Add grade

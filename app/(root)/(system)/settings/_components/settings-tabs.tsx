@@ -20,15 +20,12 @@ import {useOrgStore} from "@/lib/store/organization-store";
 import {Invitation, User} from "@/types/utils";
 import {useQuery} from "@tanstack/react-query";
 import {
-    getAllUserSessions,
     getUserAccounts,
     getUserFromSession,
     getUserInvitations,
-    getUserOrganizations,
-    getUserPasskeys
-} from "@/lib/server/actions/user-actions";
-import {Account, Session} from "better-auth";
-import {Passkey} from "@better-auth/passkey";
+    getUserOrganizations
+} from "@/lib/actions/user-actions";
+import {Account} from "better-auth";
 import {Skeleton} from "@/components/ui/skeleton";
 
 interface SettingsTabsProps {
@@ -65,12 +62,6 @@ const SettingsTabs = ({
     })
     const {id: selfId, userRole} = activeUser;
 
-    const {data: allUserSessions = [], isLoading: sessionsLoading} = useQuery<Session[]>({
-        queryKey: ["sessions"],
-        queryFn: getAllUserSessions,
-        staleTime: 5 * 60 * 1000
-    })
-
     const {data: accounts = [], isLoading: accountsLoading} = useQuery<Account[]>({
         queryKey: ["accounts"],
         queryFn: getUserAccounts,
@@ -78,17 +69,10 @@ const SettingsTabs = ({
     })
     const hasPasswordAccount = accounts.some((a => a.providerId === "credential"))
 
-    const {data: passkeys = [], isLoading: passkeysLoading} = useQuery<Passkey[]>({
-        queryKey: ["passkeys"],
-        queryFn: getUserPasskeys,
-        staleTime: 7 * 24 * 60 * 60 * 1000
-    })
-
     const {data: organizations = [], isLoading: organizationsLoading} = useQuery<Organization[]>({
         queryKey: ["organizations"],
         queryFn: getUserOrganizations,
         staleTime: 5 * 60 * 1000,
-        // gcTime: 5 * 60 * 1000
     })
     const totalOrganizations = organizations.length
 
@@ -178,7 +162,7 @@ const SettingsTabs = ({
                 </TabsContent>
 
                 <TabsContent value="security" className="space-y-4">
-                    {(passkeysLoading || accountsLoading) ? (
+                    {accountsLoading ? (
                         <div className="space-y-4">
                             <Skeleton className="h-40 w-full"/>
                             <Skeleton className="h-49 w-full"/>
@@ -255,7 +239,7 @@ const SettingsTabs = ({
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4 my-2">
-                                    <PasskeyForm passkeys={passkeys}/>
+                                    <PasskeyForm/>
                                 </CardContent>
                             </Card>
                         </>
@@ -269,20 +253,7 @@ const SettingsTabs = ({
                             <CardDescription></CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {sessionsLoading ? (
-                                <div className="space-y-6">
-                                    <Skeleton className="h-37 w-full"/>
-                                    <div className="flex flex-col gap-4">
-                                        <span className="text-2xl font-medium">Other Active Sessions</span>
-                                        <Skeleton className="h-20 w-full"/>
-                                    </div>
-                                </div>
-                            ) : (
-                                <SessionsTab
-                                    currentSessionId={currentSessionId}
-                                    allUserSessions={allUserSessions}
-                                />
-                            )}
+                            <SessionsTab currentSessionId={currentSessionId}/>
                         </CardContent>
                     </Card>
                 </TabsContent>

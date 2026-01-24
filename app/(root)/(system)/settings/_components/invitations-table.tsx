@@ -45,6 +45,8 @@ import {toast} from "sonner";
 import {Invitation} from "@/types/utils";
 import {useAuthStore} from "@/lib/store/auth-store";
 import CustomLoader from "@/components/custom-loader";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {acceptUserInvitation, cancelUserInvitation, rejectUserInvitation} from "@/lib/actions/user-actions";
 
 interface InvitationData {
     organizations?: Organization[]
@@ -63,57 +65,63 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
 
     const role = useAuthStore((state) => state.user?.userRole)
 
-    const handleCancelInvitation = ({invitationId, action}: { invitationId: string, action: "cancel" }) => {
-        setAction(action);
-        authClient.organization.cancelInvitation({
-            invitationId
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to cancel invitation");
-            },
-            onSuccess: () => {
-                setAction(null)
-                toast.success("Invitation cancelled");
-                router.refresh();
-            }
-        })
+    const queryClient = useQueryClient();
+
+    const {mutate: cancelInvitation} = useMutation({
+        mutationFn: (invitationId: string) => cancelUserInvitation({invitationId}),
+        onMutate: () => setAction("cancel"),
+        onSuccess: () => {
+            setAction(null)
+            toast.success("Invitation cancelled")
+            queryClient.invalidateQueries({
+                queryKey: ["invitations"]
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to cancel invitation");
+        }
+    })
+    const handleCancelInvitation = ({invitationId}: { invitationId: string }) => {
+        cancelInvitation(invitationId)
     }
-    const handleRejectInvitation = ({invitationId, action}: { invitationId: string, action: "reject" }) => {
-        setAction(action);
-        authClient.organization.rejectInvitation({
-            invitationId
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to reject invitation");
-            },
-            onSuccess: () => {
-                setAction(null)
-                toast.success("Invitation rejected");
-                router.refresh();
-            }
-        })
+
+    const {mutate: rejectInvitation} = useMutation({
+        mutationFn: (invitationId: string) => rejectUserInvitation({invitationId}),
+        onMutate: () => setAction("reject"),
+        onSuccess: () => {
+            setAction(null)
+            toast.success("Invitation rejected");
+            queryClient.invalidateQueries({
+                queryKey: ["invitations"]
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to reject invitation");
+        }
+    })
+    const handleRejectInvitation = ({invitationId}: { invitationId: string }) => {
+        rejectInvitation(invitationId)
     }
-    const handleAcceptInvitation = ({invitationId, organizationId, action}: {
-        invitationId: string,
-        organizationId: string,
-        action: "accept"
-    }) => {
-        setAction(action);
-        authClient.organization.acceptInvitation({
-            invitationId
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to accept invitation");
-            },
-            onSuccess: async () => {
-                setAction(null)
-                await authClient.organization.setActive({
-                    organizationId
-                })
-                toast.success("Invitation accepted");
-                router.refresh();
-            }
-        })
+
+    const {mutate: acceptInvitation} = useMutation({
+        mutationFn: (invitationId: string) => acceptUserInvitation({invitationId}),
+        onMutate: () => setAction("accept"),
+        onSuccess: async (organizationId) => {
+            setAction(null)
+            await authClient.organization.setActive({
+                organizationId
+            })
+            toast.success("Invitation accepted")
+            queryClient.invalidateQueries({
+                queryKey: ["invitations"]
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to accept invitation");
+        }
+    })
+    const handleAcceptInvitation = ({invitationId}: { invitationId: string }) => {
+        acceptInvitation(invitationId)
     }
 
     const isAction = !!action
@@ -174,11 +182,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                                         <TooltipTrigger asChild>
                                             <Button
                                                 variant="outline"
-                                                onClick={() => handleAcceptInvitation({
-                                                    invitationId,
-                                                    organizationId,
-                                                    action: "accept"
-                                                })}
+                                                onClick={() => handleAcceptInvitation({invitationId})}
                                                 className="cursor-pointer"
                                                 disabled={isAction}
                                             >
@@ -229,8 +233,8 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                                 <AlertDialogAction
                                     onClick={() =>
                                         role === "admin"
-                                            ? handleCancelInvitation({invitationId, action: "cancel"})
-                                            : handleRejectInvitation({invitationId, action: "reject"})
+                                            ? handleCancelInvitation({invitationId})
+                                            : handleRejectInvitation({invitationId})
                                     }
                                     className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                     disabled={isAction}

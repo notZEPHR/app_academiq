@@ -9,9 +9,9 @@ import {Button} from "@/components/ui/button";
 import {Ban, CircleCheckBig, Eye, EyeOff} from "lucide-react";
 import CustomLoader from "@/components/custom-loader";
 import {toast} from "sonner";
-import {authClient} from "@/lib/auth/auth-client";
-import {useRouter} from "next/navigation";
 import {QRCodeVerify} from "./qr-code-verify";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {disable2FA, enable2FA} from "@/lib/actions/user-actions";
 
 
 type formSchema = z.infer<typeof twoFactorAuthSchema>
@@ -27,7 +27,6 @@ interface TwoFactorFormProps {
 const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
     const [twoFactorData, setTwoFactorData] = useState<TwoFactorData | null>(null)
     const [showPassword, setShowPassword] = useState(false);
-    const router = useRouter();
 
     const defaultValues: formSchema = {
         password: "",
@@ -42,31 +41,42 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
     const {isSubmitting} = form.formState;
 
     // Form Submission
-    const handleEnable2FA = async (data: formSchema) => {
-        const result = await authClient.twoFactor.enable({
-            ...data,
-        })
-        if (result.error) {
-            toast.error(result.error.message || "Failed to enable 2FA");
-        } else {
-            setTwoFactorData(result.data)
+    const queryClient = useQueryClient();
+    const {mutate: enableTwoFactor} = useMutation({
+        mutationFn: (data: formSchema) => enable2FA({data}),
+        onSuccess: (data) => {
+            toast.success("Two Factor Authentication enabled")
+            setTwoFactorData(data)
             form.reset({password: ""})
+            queryClient.invalidateQueries({
+                queryKey: ["user"]
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to enable 2FA");
         }
+    })
+    const handleEnable2FA = (data: formSchema) => {
+        enableTwoFactor(data)
     };
 
-    const handleDisable2FA = async (data: formSchema) => {
-        await authClient.twoFactor.disable({
-            ...data,
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to disable 2FA")
-            },
-            onSuccess: () => {
-                toast.success("2FA has been disabled")
-                form.reset({password: ""});
-                router.refresh()
-            }
-        })
+    const {mutate: disableTwoFactor} = useMutation({
+        mutationFn: (data: formSchema) => disable2FA({data}),
+        onSuccess: () => {
+            toast.success("Two Factor Authentication disabled")
+            form.reset({password: ""})
+            queryClient.invalidateQueries({
+                queryKey: ["user"]
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to disable 2FA");
+        }
+    })
+
+
+    const handleDisable2FA = (data: formSchema) => {
+        disableTwoFactor(data)
     };
 
     if (twoFactorData !== null) {

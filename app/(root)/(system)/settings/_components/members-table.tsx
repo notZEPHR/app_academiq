@@ -66,6 +66,7 @@ export default function MembersTable({data, total, selfId}: MemberData) {
     const [loading, setLoading] = useState(false)
     const router = useRouter();
 
+
     const handleRemoveMember = (id: string) => {
         setLoading(true);
         authClient.organization.removeMember({

@@ -9,7 +9,6 @@ import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/
 import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
 import {Trash2} from "lucide-react";
-import {useRouter} from "next/navigation";
 import {Passkey} from "@better-auth/passkey";
 import {Card, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {
@@ -21,19 +20,17 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import CustomLoader from "@/components/custom-loader";
-import {authClient} from "@/lib/auth/auth-client";
 import {toast} from "sonner";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {addUserPasskey, getUserPasskeys, removeUserPasskey} from "@/lib/actions/user-actions";
+import {Skeleton} from "@/components/ui/skeleton";
 
 
 type formSchema = z.infer<typeof PasskeySchema>
-type PasskeyData = {
-    passkeys: Passkey[]
-}
 
-const PasskeyForm = ({passkeys}: PasskeyData) => {
-    const [isDeleting, setIsDeleting] = useState(false)
+const PasskeyForm = () => {
+    const [deletingId, setDeletingId] = useState<string | null>(null)
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const router = useRouter();
 
     const defaultValues: formSchema = {
         name: "",
@@ -45,37 +42,51 @@ const PasskeyForm = ({passkeys}: PasskeyData) => {
         defaultValues,
     });
 
-    const {isSubmitting} = form.formState;
+    const {data: passkeys = [], isLoading: passkeysLoading} = useQuery<Passkey[]>({
+        queryKey: ["passkeys"],
+        queryFn: getUserPasskeys,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
 
     // Form Submission
+    const queryClient = useQueryClient();
+    const {mutate: addPasskey, isPending: addingPasskey} = useMutation({
+        mutationFn: (data: formSchema) => addUserPasskey({data}),
+        onSuccess: () => {
+            toast.success("Passkey added successfully.");
+            setIsDialogOpen(false);
+            queryClient.invalidateQueries({queryKey: ["passkeys"]});
+        },
+        onError: error => {
+            toast.error(error.message || "Failed to add passkey")
+        }
+    })
 
-    const handleAddPasskey = async (data: formSchema) => {
-        await authClient.passkey.addPasskey({
-            ...data,
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to add passkey")
-            },
-            onSuccess: () => {
-                toast.success("Passkey added successfully.");
-                setIsDialogOpen(false)
-                router.refresh()
-            }
-        })
+    const handleAddPasskey = (data: formSchema) => {
+        addPasskey(data)
     };
 
-    const handleDeletePasskey = async (passkeyId: string) => {
+    const {mutate: removePasskey} = useMutation({
+        mutationFn: (id: string) => removeUserPasskey({id}),
+        onMutate: (id) => setDeletingId(id),
+        onSuccess: () => {
+            toast.success("Passkey deleted successfully.");
+            setIsDialogOpen(false);
+            queryClient.invalidateQueries({queryKey: ["passkeys"]});
+        },
+        onError: error => {
+            toast.error(error.message || "Failed to delete passkey")
+        },
+        onSettled: () => setDeletingId(null),
+    })
+
+    const handleDeletePasskey = (passkeyId: string) => {
+        removePasskey(passkeyId)
+    }
+
+    if (passkeysLoading) {
         return (
-            setIsDeleting(true),
-                await authClient.passkey.deletePasskey({
-                    id: passkeyId,
-                }, {
-                    onSuccess: () => {
-                        toast.success("Passkey deleted successfully")
-                        setIsDeleting(false)
-                        router.refresh()
-                    }
-                })
+            <Skeleton className="h-74 w-full"/>
         )
     }
 
@@ -105,10 +116,10 @@ const PasskeyForm = ({passkeys}: PasskeyData) => {
                                     variant="destructive"
                                     size="icon"
                                     onClick={() => handleDeletePasskey(passkey.id)}
-                                    disabled={isDeleting}
+                                    disabled={deletingId === passkey.id}
                                     className="cursor-pointer"
                                 >
-                                    {isDeleting ? (
+                                    {deletingId === passkey.id ? (
                                         <CustomLoader className="h-4 w-4"/>
                                     ) : (
                                         <Trash2/>
@@ -168,9 +179,9 @@ const PasskeyForm = ({passkeys}: PasskeyData) => {
                             <Button
                                 className="auth-btn cursor-pointer w-full"
                                 type="submit"
-                                disabled={isSubmitting}
+                                disabled={addingPasskey}
                             >
-                                {isSubmitting ? (
+                                {addingPasskey ? (
                                     <>
                                         <CustomLoader className="h-4 w-4"/>
                                         &nbsp;Adding...

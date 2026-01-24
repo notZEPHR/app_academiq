@@ -1,0 +1,22 @@
+import {boolean, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {teacher} from "@/drizzle/schema/teacher-schema";
+import {classes} from "@/drizzle/schema/class-schema";
+
+export const teacherClass = pgTable("teacher_class", {
+        id: uuid().defaultRandom().primaryKey(),
+        teacherId: uuid()
+            .notNull()
+            .references(() => teacher.id, {onDelete: "cascade"}),
+        classId: uuid()
+            .notNull()
+            .references(() => classes.id, {onDelete: "cascade"}),
+        isHead: boolean(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (t) => ({
+        uniqueTeacherClass: unique().on(t.teacherId, t.classId)
+    }))

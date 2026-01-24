@@ -118,30 +118,52 @@ export const organizationInfoSchema = z.object({
 
 export const gradeScaleSchema = z.array(
     z.object({
-        grade: z.string().min(1),
-        min: z.number().min(0).max(100),
-        max: z.number().min(0).max(100),
+        letterGrade: z
+            .string()
+            .trim()
+            .min(1)
+            .transform((value) => value.toUpperCase()),
+        minScore: z.number().int().min(0).max(100),
+        maxScore: z.number().int().min(0).max(100),
     })
 )
     .min(1, "At least one grade is required")
     .superRefine((grades, ctx) => {
         grades.forEach((g, i) => {
-            if (g.min > g.max) {
+            if (g.minScore >= g.maxScore) {
                 ctx.addIssue({
                     path: [i, "min"],
-                    message: "Minimum value cannot be greater than maximum value",
-                    code: "custom"
+                    message: "Minimum value must be less than maximum value",
+                    code: "custom",
                 })
             }
         });
-        const sorted = [...grades].sort((a, b) => a.min - b.min);
-        for (let i = 1; i < sorted.length; i++) {
-            if (sorted[i].min <= sorted[i - 1].max) {
+
+        const seen = new Set<string>();
+        grades.forEach((g, i) => {
+            const gradeUpper = g.letterGrade.trim().toUpperCase();
+            if (seen.has(gradeUpper)) {
                 ctx.addIssue({
-                    message: "Grade ranges cannot overlap",
+                    path: [i, "grade"],
+                    message: "Duplicate grade",
+                    code: "custom",
+                });
+            }
+            seen.add(gradeUpper);
+        })
+
+        const sorted = grades
+            .map((g, i) => ({...g, index: i}))
+            .sort((a, b) => a.minScore - b.minScore);
+        for (let i = 1; i < sorted.length; i++) {
+            const prev = sorted[i - 1];
+            const curr = sorted[i];
+            if (curr.minScore <= prev.maxScore) {
+                ctx.addIssue({
+                    path: [curr.index, "min"],
+                    message: `Overlaps with grade ${prev.letterGrade}`,
                     code: "custom"
                 });
-                break;
             }
         }
 

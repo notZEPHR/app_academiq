@@ -1,0 +1,35 @@
+import {date, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {organization} from "@/drizzle/schema/auth-schema";
+import {relations} from "drizzle-orm";
+import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
+import {classes} from "@/drizzle/schema/class-schema";
+import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
+
+export const student = pgTable("student", {
+    id: uuid().defaultRandom().primaryKey(),
+    organizationId: text("organization_id")
+        .notNull()
+        .references(() => organization.id, {onDelete: "cascade"}),
+    classId: uuid()
+        .notNull()
+        .references(() => classes.id, {onDelete: "restrict"}),
+    name: text("name").notNull(),
+    dateOfBirth: date("date_of_birth").notNull(),
+    gender: text("gender").notNull(),
+    enrollmentDate: timestamp("enrollment_date").defaultNow().notNull(),
+    status: text("status").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+        .defaultNow()
+        .$onUpdate(() => new Date())
+        .notNull(),
+})
+
+export const studentRelations = relations(student, ({many, one}) => ({
+    guardians: many(guardianStudent),
+    attendance: many(studentAttendance),
+    class: one(classes, {
+        fields: [student.classId],
+        references: [classes.id],
+    })
+}))

@@ -54,7 +54,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
             email: "",
             password: "",
             gender: "",
-            user_role: "admin",
+            user_role: "",
         },
     });
 
@@ -153,7 +153,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                         key={icon.name}
                                         type="button"
                                         variant="outline"
-                                        disabled={activeProvider !== null}
+                                        disabled={activeProvider !== null || icon.name === "facebook"}
                                         onClick={() => handleSocialSignIn(icon.name)}
                                         className="cursor-pointer"
                                     >
@@ -338,7 +338,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                         key={icon.name}
                                         type="button"
                                         variant="outline"
-                                        disabled={activeProvider !== null}
+                                        disabled={activeProvider !== null || icon.name === "facebook"}
                                         onClick={() => handleSocialSignIn(icon.name)}
                                         className="cursor-pointer"
                                     >

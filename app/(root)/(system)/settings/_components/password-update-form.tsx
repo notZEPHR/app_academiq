@@ -12,7 +12,8 @@ import CustomLoader from "@/components/custom-loader";
 import {Eye, EyeOff, Save} from "lucide-react";
 import {toast} from "sonner";
 import {Checkbox} from "@/components/ui/checkbox";
-import {authClient} from "@/lib/auth/auth-client";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {updateUserPassword} from "@/lib/actions/user-actions";
 
 type formSchema = z.infer<typeof updatePasswordSchema>
 
@@ -60,18 +61,20 @@ const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
     const {isSubmitting} = form.formState;
 
     // Form Submission
-    const onSubmit = async (data: formSchema) => {
-        await authClient.changePassword({
-            ...data
-        }, {
-            onError: error => {
-                toast.error(error.error.message || "Failed to change password")
-            },
-            onSuccess: () => {
-                toast.success("Password changed successfully.");
-                form.reset()
-            }
-        })
+    const queryClient = useQueryClient()
+    const {mutate, isPending} = useMutation({
+        mutationFn: (data: formSchema) => updateUserPassword({data}),
+        onSuccess: () => {
+            toast.success("Password updated successfully.");
+            form.reset();
+            queryClient.invalidateQueries({queryKey: ["accounts"]})
+        },
+        onError: error => {
+            toast.error(error.message || "Failed to change password")
+        }
+    })
+    const onSubmit = (data: formSchema) => {
+        mutate(data)
     };
 
     return (
@@ -98,7 +101,7 @@ const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
                                                         fieldState.invalid ? `${i.name}-error` : undefined
                                                     }
                                                 />
-                                                <button
+                                                <Button
                                                     type="button"
                                                     onClick={() =>
                                                         setShowPassword((prev) => ({
@@ -106,6 +109,7 @@ const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
                                                             [i.name]: !prev[i.name],
                                                         }))
                                                     }
+                                                    disabled={isPending}
                                                     className="absolute inset-y-0 z-1 right-3 flex items-center text-muted-foreground hover:text-primary cursor-pointer"
                                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                                     title={showPassword ? "Hide password" : "Show password"}
@@ -115,7 +119,7 @@ const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
                                                     ) : (
                                                         <Eye className="h-4 w-4"/>
                                                     )}
-                                                </button>
+                                                </Button>
                                             </div>
                                             {fieldState.invalid && (
                                                 <FieldError

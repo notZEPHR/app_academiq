@@ -1,10 +1,14 @@
 import {relations} from "drizzle-orm";
 import {boolean, index, integer, pgTable, text, timestamp, uniqueIndex,} from "drizzle-orm/pg-core";
+import {grades} from "@/drizzle/schema/grade-schema";
 
 export const user = pgTable("user", {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     email: text("email").notNull().unique(),
+    gender: text("gender"),
+    phone: text("phone"),
+    userRole: text("user_role").default("admin"),
     emailVerified: boolean("email_verified").default(false).notNull(),
     image: text("image"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -17,10 +21,6 @@ export const user = pgTable("user", {
     banReason: text("ban_reason"),
     banExpires: timestamp("ban_expires"),
     twoFactorEnabled: boolean("two_factor_enabled").default(false),
-    gender: text("gender"),
-    phone: text("phone"),
-    userRole: text("user_role"),
-    isOnboarded: boolean("is_onboarded").default(false),
 });
 
 export const session = pgTable("session", {
@@ -29,7 +29,7 @@ export const session = pgTable("session", {
         token: text("token").notNull().unique(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
-            .$onUpdate(() => /* @__PURE__ */ new Date())
+            .$onUpdate(() => new Date())
             .notNull(),
         ipAddress: text("ip_address"),
         userAgent: text("user_agent"),
@@ -85,11 +85,14 @@ export const organization = pgTable("organization", {
         logo: text("logo"),
         createdAt: timestamp("created_at").notNull(),
         metadata: text("metadata"),
-        email: text("email").notNull(),
+        email: text("email").notNull().unique(),
         address: text("address").notNull(),
         region: text("region").notNull(),
     },
-    (table) => [uniqueIndex("organization_slug_uidx").on(table.slug)],
+    (table) => [
+        uniqueIndex("organization_slug_uidx").on(table.slug),
+        index("organization_email_idx").on(table.email)
+    ],
 );
 
 export const member = pgTable("member", {
@@ -194,6 +197,7 @@ export const accountRelations = relations(account, ({one}) => ({
 export const organizationRelations = relations(organization, ({many}) => ({
     members: many(member),
     invitations: many(invitation),
+    grades: many(grades)
 }));
 
 export const memberRelations = relations(member, ({one}) => ({

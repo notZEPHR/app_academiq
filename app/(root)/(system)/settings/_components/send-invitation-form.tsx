@@ -28,6 +28,7 @@ interface InvitationFormProps {
 const SendInvitationForm = ({organizations, className, onCompleteChange}: InvitationFormProps) => {
     const [isComplete, setIsComplete] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [invitationEmail, setInvitationEmail] = useState<string | null>(null)
     const router = useRouter();
 
     const defaultValues = {
@@ -46,9 +47,6 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
 
     const {control, handleSubmit, reset, formState} = form;
     const {isSubmitting} = formState;
-
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const invitationEmail = form.watch("email");
 
     const onSend = async (values: formSchema) => {
         const {
@@ -76,7 +74,7 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
         const userExists = users && users.users.length > 0
 
         if (!userExists) {
-            const {error} = await authClient.admin.createUser({
+            const {data: user, error} = await authClient.admin.createUser({
                 email,
                 password,
                 name,
@@ -87,13 +85,25 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                     userRole: user_role
                 }
             })
+            const userId = user?.user.id
 
             if (error) {
                 toast.error(error.message || "Failed to create user")
                 return
             }
+
+            const {error: updateUserError} = await authClient.admin.updateUser({
+                userId,
+                data: {emailVerified: true}
+            })
+
+            if (updateUserError) {
+                toast.error(updateUserError.message || "Failed to verify user")
+                return
+            }
         }
 
+        setInvitationEmail(email)
 
         const data = await authClient.organization.inviteMember({
             email,
