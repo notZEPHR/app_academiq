@@ -3,7 +3,7 @@ import {organization} from "@/drizzle/schema/auth-schema";
 
 export const announcementCategory = pgEnum("announcement_category", ["all", "roles"])
 
-export const announcement = pgTable("upcoming_event", {
+export const announcementSchema = pgTable("announcement", {
         id: uuid().defaultRandom().primaryKey(),
         organizationId: text("organization_id")
             .notNull()

@@ -1,4 +1,4 @@
-import {boolean, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {boolean, index, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 
@@ -18,5 +18,6 @@ export const teacherClass = pgTable("teacher_class", {
             .notNull(),
     },
     (t) => ({
-        uniqueTeacherClass: unique().on(t.teacherId, t.classId)
+        uniqueTeacherClass: unique().on(t.teacherId, t.classId),
+        teacherClassIdx: index("teacher_class_idx").on(t.classId)
     }))

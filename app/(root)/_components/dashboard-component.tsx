@@ -1,4 +1,4 @@
-"use client"
+'use client'
 
 import React, {createContext, useContext, useState} from 'react'
 import {Role} from "@/lib/sidebar-data";
@@ -27,21 +27,44 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
 };
 
 const DashboardComponent = () => {
-    const [mounted, setMounted] = useState(false)
+    const [mounted, setMounted] = useState(false);
+    // const [showFullPageLoader, setShowFullPageLoader] = useState(false);
 
     React.useEffect(() => {
         setMounted(true)
     }, [])
 
+    // React.useEffect(() => {
+    //     if (isHardRefresh()) {
+    //         setShowFullPageLoader(true);
+    //     }
+    // }, []);
+    //
+    // React.useEffect(() => {
+    //     const timer = setTimeout(() => {
+    //         setShowFullPageLoader(false)
+    //     }, 2000)
+    //
+    //     return () => clearTimeout(timer)
+    // }, []);
+
     const isOrgLoading = useOrgStore((state) => state.isLoading);
     const {data, isPending} = authClient.useSession()
+
+    // if (showFullPageLoader) {
+    //     return (
+    //         <div className="flex justify-center items-center">
+    //             <AqDrawLogo/>
+    //         </div>
+    //     )
+    // }
 
     if (!mounted || isPending || isOrgLoading) return (
         <DashboardSkeleton/>
     )
 
     if (!data) return (
-        <div>No Data found</div>
+        <div>No Data found. Please refresh your browser or try again later</div>
     )
     const user = data.user;
     const role: Role = isRole(user.userRole) ? user.userRole : "user"

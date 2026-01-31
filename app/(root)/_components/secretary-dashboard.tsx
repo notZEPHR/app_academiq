@@ -1,39 +1,29 @@
-import {
-    secretaryQuickActions,
-    secretaryRecentActivities,
-    secretaryStats,
-    secretaryUpcomingEvents,
-} from "@/constants/utils";
-import StatsCards from "./stats-cards";
-import ChartWrapper from "./chart-wrapper";
-import InfoCards from "./info-cards";
+import StatsCardWrapper from "@/app/(root)/_components/stats-card-wrapper";
+import dynamic from "next/dynamic";
+import {ChartsSkeleton} from "@/components/global-skeletons";
+import InfoCardWrapper from "@/app/(root)/_components/info-card-wrapper";
+
+const ChartWrapper = dynamic(
+    () => import("./chart-wrapper"),
+    {
+        ssr: false,
+        loading: () => <ChartsSkeleton/>,
+    }
+);
 
 const SecretaryDashboard = () => {
     return (
         <>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {secretaryStats.map((stat) => {
-                    const Icon = stat.icon;
-                    return <StatsCards key={stat.title} stat={stat} Icon={Icon}/>;
-                })}
+            <div>
+                <StatsCardWrapper/>
             </div>
 
             <div>
                 <ChartWrapper/>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-                <InfoCards
-                    type="activities"
-                    heading="Recent Activities"
-                    data={secretaryRecentActivities}
-                />
-                <InfoCards
-                    type="events"
-                    heading="Upcoming Events"
-                    data={secretaryUpcomingEvents}
-                />
-                <InfoCards type="actions" heading="Quick Actions" data={secretaryQuickActions}/>
+            <div>
+                <InfoCardWrapper/>
             </div>
         </>
     );

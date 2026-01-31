@@ -1,0 +1,41 @@
+import {index, integer, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {organization} from "@/drizzle/schema/auth-schema";
+import {student} from "@/drizzle/schema/student-schema";
+import {grades} from "@/drizzle/schema/grade-schema";
+import {subject} from "@/drizzle/schema/subject-schema";
+
+export const studentGrade = pgTable("student_grade", {
+        id: uuid().defaultRandom().primaryKey(),
+        organizationId: text()
+            .notNull()
+            .references(() => organization.id, {onDelete: "cascade"}),
+        studentId: uuid()
+            .notNull()
+            .references(() => student.id, {onDelete: "cascade"}),
+        subjectId: uuid()
+            .notNull()
+            .references(() => subject.id, {onDelete: "restrict"}),
+        gradeId: uuid()
+            .notNull()
+            .references(() => grades.id, {onDelete: "restrict"}),
+        score: integer("score").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (t) => ({
+        uniqueStudentSubject: index("unique_student_student_subject_idx").on(
+            t.studentId,
+            t.subjectId
+        ),
+        studentGradeSubject: index("student_grade_org_subject_idx").on(
+            t.organizationId,
+            t.subjectId
+        ),
+        studentGradeStudentCreated: index("student_grade_student_created_idx").on(
+            t.studentId,
+            t.createdAt
+        )
+    }))

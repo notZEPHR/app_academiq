@@ -1,24 +1,27 @@
-import {pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {relations} from "drizzle-orm";
 import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
 
 export const guardian = pgTable("guardian", {
-    id: uuid().defaultRandom().primaryKey(),
-    organizationId: text("organization_id")
-        .notNull()
-        .references(() => organization.id, {onDelete: "cascade"}),
-    userId: text("user_id")
-        .notNull()
-        .references(() => user.id, {onDelete: "cascade"}),
-    nida: text("nida").notNull(),
-    address: text("address").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-        .defaultNow()
-        .$onUpdate(() => new Date())
-        .notNull(),
-});
+        id: uuid().defaultRandom().primaryKey(),
+        organizationId: text("organization_id")
+            .notNull()
+            .references(() => organization.id, {onDelete: "cascade"}),
+        userId: text("user_id")
+            .notNull()
+            .references(() => user.id, {onDelete: "cascade"}),
+        nida: text("nida").notNull(),
+        address: text("address").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull(),
+    },
+    (t) => ({
+        guardianOrg: index("guardian_org_idx").on(t.organizationId)
+    }));
 
 export const guardianRelations = relations(guardian, ({many, one}) => ({
     students: many(guardianStudent),

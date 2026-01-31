@@ -1,34 +1,29 @@
-import {parentQuickActions, parentRecentActivities, parentStats, parentUpcomingEvents,} from "@/constants/utils";
-import StatsCards from "./stats-cards";
-import ChartWrapper from "./chart-wrapper";
-import InfoCards from "./info-cards";
+import StatsCardWrapper from "@/app/(root)/_components/stats-card-wrapper";
+import dynamic from "next/dynamic";
+import {ChartsSkeleton} from "@/components/global-skeletons";
+import InfoCardWrapper from "@/app/(root)/_components/info-card-wrapper";
+
+const ChartWrapper = dynamic(
+    () => import("./chart-wrapper"),
+    {
+        ssr: false,
+        loading: () => <ChartsSkeleton/>,
+    }
+);
 
 const ParentDashboard = () => {
     return (
         <>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {parentStats.map((stat) => {
-                    const Icon = stat.icon;
-                    return <StatsCards key={stat.title} stat={stat} Icon={Icon}/>;
-                })}
+            <div>
+                <StatsCardWrapper/>
             </div>
 
             <div>
                 <ChartWrapper/>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-                <InfoCards
-                    type="activities"
-                    heading="Recent Activities"
-                    data={parentRecentActivities}
-                />
-                <InfoCards
-                    type="events"
-                    heading="Upcoming Events"
-                    data={parentUpcomingEvents}
-                />
-                <InfoCards type="actions" heading="Quick Actions" data={parentQuickActions}/>
+            <div>
+                <InfoCardWrapper/>
             </div>
         </>
     );

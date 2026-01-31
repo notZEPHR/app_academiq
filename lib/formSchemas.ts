@@ -367,22 +367,46 @@ export const editAssignmentSchema = z.object({
 })
 
 
-// Form Schema for adding and editing an announcement
+// Form Schema for adding and editing an announcementSchema
 export const addAnnouncementSchema = z.object({
     name: z.string().min(1, "Announcement name is required"),
     category: z.string().min(1, "Please select a category"),
-    group: z.array(z.string().min(1)).min(1, "Please select atleast one group"),
+    group: z.array(z.string()).optional(),
     date: z.string().min(1, "Please select a date"),
+    time: z.string().optional(),
     priority: z.string().min(1, "Choose a priority"),
 })
+    .superRefine((data, ctx) => {
+        if (data.category === "roles") {
+            if (!data.group || data.group.length === 0) {
+                ctx.addIssue({
+                    path: ["group"],
+                    message: "Please select at least one role",
+                    code: "custom",
+                })
+            }
+        }
+    })
 
 export const editAnnouncementSchema = z.object({
     name: z.string().min(1, "Announcement name is required"),
     category: z.string().min(1, "Please select a category"),
-    group: z.array(z.string().min(1)).min(1, "Please select atleast one group"),
+    group: z.array(z.string()).optional(),
     date: z.string().min(1, "Please select a date"),
+    time: z.string().optional(),
     priority: z.string().min(1, "Choose a priority"),
 })
+    .superRefine((data, ctx) => {
+        if (data.category === "roles") {
+            if (!data.group || data.group.length === 0) {
+                ctx.addIssue({
+                    path: ["group"],
+                    message: "Please select at least one role",
+                    code: "custom",
+                })
+            }
+        }
+    })
 
 
 // Form Schema for sending a message

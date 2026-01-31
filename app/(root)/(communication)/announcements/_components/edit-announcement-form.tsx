@@ -22,27 +22,36 @@ type FormSchema = z.infer<typeof editAnnouncementSchema>;
 
 type EditAnnouncementFields = keyof FormSchema;
 
-type InputType = "text" | "select" | "date";
+type InputType = "text" | "select" | "date" | "time";
 
 const priorities: Priority[] = ["high", "medium", "low"];
 
-const classes = [
-    {label: "6A", value: "6A"},
-    {label: "6B", value: "6B"},
-    {label: "6C", value: "6C"},
-    {label: "6D", value: "6D"},
-    {label: "7A", value: "7A"},
-    {label: "7B", value: "7B"},
-    {label: "7C", value: "7C"},
-    {label: "7D", value: "7D"},
+// const classes = [
+//     {label: "6A", value: "6A"},
+//     {label: "6B", value: "6B"},
+//     {label: "6C", value: "6C"},
+//     {label: "6D", value: "6D"},
+//     {label: "7A", value: "7A"},
+//     {label: "7B", value: "7B"},
+//     {label: "7C", value: "7C"},
+//     {label: "7D", value: "7D"},
+// ];
+//
+// const departments = [
+//     {label: "General", value: "general"},
+//     {label: "Science", value: "science"},
+//     {label: "Business", value: "business"},
+//     {label: "Arts", value: "arts"},
+// ];
+
+const user_roles = [
+    {label: "Admins", value: "admins"},
+    {label: "Parents", value: "parents"},
+    {label: "Teachers", value: "teachers"},
+    {label: "Secretaries", value: "secretaries"},
+    {label: "Accountants", value: "accountants"},
 ];
 
-const departments = [
-    {label: "General", value: "general"},
-    {label: "Science", value: "science"},
-    {label: "Business", value: "business"},
-    {label: "Arts", value: "arts"},
-];
 
 const inputFields: {
     name: EditAnnouncementFields,
@@ -69,6 +78,7 @@ const inputFields: {
         placeholder: "Select specific category",
     },
     {name: "date", label: "Date", type: "date", placeholder: "Choose Date"},
+    {name: "time", label: "Time", type: "time", placeholder: "HH:MM"},
     {
         name: "priority",
         label: "Priority",
@@ -99,24 +109,26 @@ export default function EditAnnouncementForm({
     const [isComplete, setIsComplete] = useState(false);
 
     // Parse class from Announcement if it's a string, otherwise assume it's already an array
-    const parseClassValue = (classValue: string | string[]): string[] => {
-        if (Array.isArray(classValue)) return classValue;
-        if (classValue.trim()) {
-            // If it's a comma-separated string, split it
-            return classValue
-                .split(",")
-                .map((c) => c.trim())
-                .filter((c) => c);
-        }
-        return [];
-    };
+    // const parseClassValue = (classValue: string | string[]): string[] => {
+    //     if (Array.isArray(classValue)) return classValue;
+    //     if (classValue.trim()) {
+    //         // If it's a comma-separated string, split it
+    //         return classValue
+    //             .split(",")
+    //             .map((c) => c.trim())
+    //             .filter((c) => c);
+    //     }
+    //     return [];
+    // };
 
     const defaultValues: FormSchema = initialData
         ? {
             name: initialData.name,
             category: initialData.category,
-            group: parseClassValue(initialData.group as any),
+            // group: parseClassValue(initialData.group as any),
+            group: initialData.group,
             date: toInputDate(initialData.date),
+            time: initialData.time,
             priority: initialData.priority,
         }
         : {
@@ -124,6 +136,7 @@ export default function EditAnnouncementForm({
             category: "",
             group: [],
             date: "",
+            time: "",
             priority: "",
         };
 
@@ -134,12 +147,10 @@ export default function EditAnnouncementForm({
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const selectedCategory = form.watch("category");
-    const isCategorySelected =
-        selectedCategory == "departments" || selectedCategory == "classes";
+    const isCategorySelected = selectedCategory == "roles"
 
     useEffect(() => {
-        if (selectedCategory !== "departments" && selectedCategory !== "classes") {
-            // Set a placeholder value to satisfy schema validation, will be converted to [] in payload
+        if (selectedCategory !== "roles") {
             form.setValue("group", []);
             form.clearErrors("group");
         }
@@ -150,8 +161,10 @@ export default function EditAnnouncementForm({
             form.reset({
                 name: initialData.name,
                 category: initialData.category,
-                group: parseClassValue(initialData.group as any),
+                // group: parseClassValue(initialData.group as any),
+                group: initialData.group,
                 date: toInputDate(initialData.date),
+                time: initialData.time,
                 priority: initialData.priority,
             });
         }
@@ -165,19 +178,19 @@ export default function EditAnnouncementForm({
             return;
         }
 
-        // Validate group field based on category
-        const requiresGroup =
-            data.category === "departments" || data.category === "classes";
-
-        // For categories that require groups, validate that at least one is selected
-        if (requiresGroup && (!data.group || data.group.length === 0)) {
-            form.setError("group", {
-                type: "manual",
-                message: "Please select at least one group",
-            });
-            toast.error("Please select at least one group for this category");
-            return;
-        }
+        // // Validate group field based on category
+        // const requiresGroup =
+        //     data.category === "roles"
+        //
+        // // For categories that require groups, validate that at least one is selected
+        // if (requiresGroup && (!data.group || data.group.length === 0)) {
+        //     form.setError("group", {
+        //         type: "manual",
+        //         message: "Please select at least one group",
+        //     });
+        //     toast.error("Please select at least one group for this category");
+        //     return;
+        // }
 
         toast.success("Announcement updated successfully!");
         setTimeout(() => {
@@ -193,8 +206,10 @@ export default function EditAnnouncementForm({
             form.reset({
                 name: initialData.name,
                 category: initialData.category,
-                group: parseClassValue(initialData.group as any),
+                // group: parseClassValue(initialData.group as any),
+                group: initialData.group,
                 date: toInputDate(initialData.date),
+                time: initialData.time,
                 priority: initialData.priority,
             });
         }
@@ -229,11 +244,7 @@ export default function EditAnnouncementForm({
                                                                 {i.name === "group" ? (
                                                                     <MultiSelector
                                                                         value={field.value || []}
-                                                                        options={
-                                                                            selectedCategory === "departments"
-                                                                                ? departments
-                                                                                : classes
-                                                                        }
+                                                                        options={user_roles}
                                                                         onChange={(val) => field.onChange(val)}
                                                                         disabled={!isCategorySelected}
                                                                     />

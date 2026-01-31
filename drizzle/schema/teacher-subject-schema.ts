@@ -1,4 +1,4 @@
-import {pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {index, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {subject} from "@/drizzle/schema/subject-schema";
 
@@ -17,5 +17,6 @@ export const teacherSubject = pgTable("teacher_subject", {
             .notNull(),
     },
     (t) => ({
-        uniqueTeacherSubject: unique().on(t.teacherId, t.subjectId)
+        uniqueTeacherSubject: unique().on(t.teacherId, t.subjectId),
+        teacherSubjectIdx: index("teacher_subject_idx").on(t.subjectId)
     }))

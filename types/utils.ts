@@ -1,6 +1,7 @@
 import {statusConfig} from "@/constants/utils";
 import {Role} from "@/lib/sidebar-data";
 import {InvitationStatus} from "better-auth/client";
+import React from "react";
 
 type StudentStatus = keyof typeof statusConfig
 type TeacherStatus = keyof typeof statusConfig
@@ -65,21 +66,6 @@ export interface Student {
     classTeacher: string;
     enrollmentDate: string;
     status: StudentStatus;
-
-    // id : string;
-    // organizationId: string;
-    // name: string;
-    // gender: Gender;
-    // dob: string;
-    // address: string;
-    // image: string;
-    // admissionNumber: string;
-    // guardian1: string;
-    // guardian2: string;
-    // class: string;
-    // enrollmentDate: string;
-    // status: StudentStatus;
-
 }
 
 export interface Teacher {
@@ -181,13 +167,11 @@ export interface Timetable {
 export type Assignment = Omit<Exam, "status">
 
 export type AnnouncementCategory =
-    "all"
-    | "departments"
-    | "classes"
-    | "user_roles"
+    "all" | "user_roles"
 
 export type Announcement = Omit<Exam, "class" | "status"> & {
     category: AnnouncementCategory;
+    time?: string;
     group: string[];
     priority: Priority;
     unread: boolean;
@@ -237,7 +221,7 @@ export type Payment = Fee & {
 
 export type Notification = {
     id: string;
-    type: "announcement" | "message";
+    type: "announcementSchema" | "message";
     title: string;
     description?: string;
     href?: string;
@@ -260,4 +244,65 @@ export type Grade = {
     letterGrade: string;
     minScore: number;
     maxScore: number;
+}
+
+export type AdminStats = {
+    title: string;
+    Icon: React.ComponentType<{ className?: string }>;
+    value: string | number | undefined;
+    change: string;
+}
+
+export type EnrollmentData = {
+    name: string;
+    students: number;
+}
+
+export type RevenueData = {
+    name: string;
+    revenue: number;
+}
+
+export type AttendanceData = {
+    name: string;
+    attendance: number;
+}
+
+export type PerformanceData = {
+    name: string;
+    students: number;
+}
+
+export type ChildAttendanceData = {
+    name: string;
+    attendance: number;
+}
+
+export type ChildPerformanceData = {
+    name: string;
+    score: number;
+}
+
+export type RevenueVsExpensesData = {
+    name: string;
+    revenue: number;
+    expenses: number;
+}
+
+export type OutstandingFeesData = {
+    name: string;
+    amount: number;
+}
+
+export type RecentActivityData = {
+    id: string;
+    title: string;
+    description: string;
+}
+
+export type UpcomingEventsData = {
+    id: string;
+    title: string;
+    description: string;
+    time: string;
 }

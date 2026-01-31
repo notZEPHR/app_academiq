@@ -1,4 +1,4 @@
-import {pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {guardian} from "@/drizzle/schema/guardian-schema";
 import {student} from "@/drizzle/schema/student-schema";
 import {relations} from "drizzle-orm";
@@ -19,7 +19,8 @@ export const guardianStudent = pgTable("guardian_student", {
             .notNull(),
     },
     (t) => ({
-        uniqueGuardianStudent: unique().on(t.guardianId, t.studentId)
+        uniqueGuardianStudent: unique().on(t.guardianId, t.studentId),
+        guardianStudentIdx: index("guardian_student_student_idx").on(t.studentId)
     }))
 
 

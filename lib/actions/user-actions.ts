@@ -141,7 +141,7 @@ export const acceptUserInvitation = async ({invitationId}: { invitationId: strin
 }
 
 export const addGrades = async ({organizationId, gradeScale}: { organizationId: string, gradeScale: Grade[] }) => {
-    const res = await fetch("/api/organization/add-organization-grades", {
+    const res = await fetch("/api/post-calls/organization/add-organization-grades", {
         method: "POST",
         headers: {'content-type': 'application/json'},
         body: JSON.stringify({gradeScale, organizationId})

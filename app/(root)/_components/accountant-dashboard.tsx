@@ -1,39 +1,29 @@
-import {
-    accountantQuickActions,
-    accountantRecentActivities,
-    accountantStats,
-    accountantUpcomingEvents,
-} from "@/constants/utils";
-import StatsCards from "./stats-cards";
-import ChartWrapper from "./chart-wrapper";
-import InfoCards from "./info-cards";
+import dynamic from "next/dynamic";
+import {ChartsSkeleton} from "@/components/global-skeletons";
+import StatsCardWrapper from "@/app/(root)/_components/stats-card-wrapper";
+import InfoCardWrapper from "@/app/(root)/_components/info-card-wrapper";
+
+const ChartWrapper = dynamic(
+    () => import("./chart-wrapper"),
+    {
+        ssr: false,
+        loading: () => <ChartsSkeleton/>,
+    }
+);
 
 const AccountantDashboard = () => {
     return (
         <>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {accountantStats.map((stat) => {
-                    const Icon = stat.icon;
-                    return <StatsCards key={stat.title} stat={stat} Icon={Icon}/>;
-                })}
+            <div>
+                <StatsCardWrapper/>
             </div>
 
             <div>
                 <ChartWrapper/>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-                <InfoCards
-                    type="activities"
-                    heading="Recent Activities"
-                    data={accountantRecentActivities}
-                />
-                <InfoCards
-                    type="events"
-                    heading="Upcoming Events"
-                    data={accountantUpcomingEvents}
-                />
-                <InfoCards type="actions" heading="Quick Actions" data={accountantQuickActions}/>
+            <div>
+                <InfoCardWrapper/>
             </div>
         </>
     );

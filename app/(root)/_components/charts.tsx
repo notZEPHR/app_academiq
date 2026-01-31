@@ -3,12 +3,13 @@
 import React from 'react'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from "recharts";
+import {EnrollmentData} from "@/types/utils";
 
 interface ChartProps {
     title: string;
     description: string;
     type: "bar-chart" | "line-chart";
-    data: any[];
+    data?: EnrollmentData[];
     dataKey: string | string[];
 }
 

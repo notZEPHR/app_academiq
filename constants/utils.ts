@@ -173,17 +173,6 @@ export const feeStatusConfig: Record<
     },
 };
 
-export const adminStats = [
-    {title: "Total Students", value: "1,234", icon: Users, change: "+12%"},
-    {title: "Total Teachers", value: "89", icon: GraduationCap, change: "+5%"},
-    {
-        title: "Total Revenue",
-        value: "104,443,000/=",
-        icon: DollarSign,
-        change: "+18%",
-    },
-    {title: "Active Classes", value: "5", icon: BookOpen, change: "+8%"},
-];
 
 export const teacherStats = [
     {title: "Total classes", value: "4", icon: GraduationCap, change: "+12%"},
@@ -286,13 +275,6 @@ export const outstandingFeesData = [
     {name: "7C", amount: 3100000},
 ];
 
-export const enrollmentFlowData = [
-    {name: "Jan", students: 18},
-    {name: "Feb", students: 22},
-    {name: "Mar", students: 15},
-    {name: "Apr", students: 27},
-];
-
 export const lineData = [
     {year: "2020", averageScore: 62, passRate: 68, enrollment: 120},
     {year: "2021", averageScore: 65, passRate: 72, enrollment: 100},
@@ -326,11 +308,11 @@ export const stackedBarData = [
 export const adminRecentActivities = [
     {title: "New student enrolled", description: "2 minutes ago"},
     {title: "User invitation sent", description: "15 minutes ago"},
-    {title: "New announcement posted", description: "1 hour ago"},
+    {title: "New announcementSchema posted", description: "1 hour ago"},
 ];
 
 export const adminUpcomingEvents = [
-    {title: "Parent-Teacher Meeting", description: "Tomorrow, 2:00 PM"},
+    {title: "Parent-Teacher Meeting", description: "01 October 2026, 2:00 PM"},
     {title: "Science Fair", description: "Friday, 10:00 AM"},
     {title: "Sports Day", description: "Next Monday"},
 ];
@@ -416,7 +398,7 @@ export const accountantQuickActions = [
 
 export const departments = ["science", "business", "arts", "general"];
 
-export const categories = ["all", "departments", "classes", "roles"];
+export const categories = ["all", "roles"];
 
 export const departmentSubjects = [
     {department: "science", subjects: ["Physics", "Chemistry", "Biology"]},
@@ -477,8 +459,8 @@ export const mockAnnouncements: Announcement[] = [
     {
         id: "2",
         name: "Science Fair Registration",
-        category: "departments",
-        group: ["Science"],
+        category: "all",
+        group: [],
         date: "2024-02-20",
         priority: "medium",
         unread: false,
@@ -486,8 +468,8 @@ export const mockAnnouncements: Announcement[] = [
     {
         id: "3",
         name: "Holiday Notice",
-        category: "all",
-        group: ["General", "Science", "Business", "Arts"],
+        category: "user_roles",
+        group: ["Teachers", "Accountants", "Secretary", "Admins"],
         date: "2024-01-10",
         priority: "low",
         unread: false,
@@ -496,7 +478,7 @@ export const mockAnnouncements: Announcement[] = [
         id: "4",
         name: "NECTA Examinations",
         category: "all",
-        group: ["General", "Science", "Business", "Arts"],
+        group: [],
         date: "2024-01-10",
         priority: "high",
         unread: true,

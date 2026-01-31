@@ -1,19 +1,20 @@
 import React from "react";
-import {SidebarInset, SidebarProvider} from "@/components/ui/sidebar";
-import {AppSidebar} from "@/components/app-sidebar";
-import DashboardHeaderWrapper from "./_components/dashboard-header-wrapper";
+import SidebarWrapper from "@/app/(root)/_components/sidebar-wrapper";
 
 export default async function DashboardLayout(props: LayoutProps<"/">) {
 
     return (
-        <SidebarProvider>
-            <AppSidebar/>
-            <SidebarInset>
-                <DashboardHeaderWrapper/>
-                <div className="flex-1 p-6">
-                    {props.children}
-                </div>
-            </SidebarInset>
-        </SidebarProvider>
+        <SidebarWrapper>
+            {props.children}
+        </SidebarWrapper>
+        // <SidebarProvider>
+        //     <AppSidebar/>
+        //     <SidebarInset>
+        //         <DashboardHeaderWrapper/>
+        //         <div className="flex-1 p-6">
+        //             {props.children}
+        //         </div>
+        //     </SidebarInset>
+        // </SidebarProvider>
     );
 }

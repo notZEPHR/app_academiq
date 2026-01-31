@@ -23,27 +23,27 @@ type formSchema = z.infer<typeof addAnnouncementSchema>
 
 type AddAnnouncementFields = keyof formSchema;
 
-type InputType = "text" | "select" | "date";
+type InputType = "text" | "select" | "date" | "time";
 
 const priorities: Priority[] = ["high", "medium", "low"];
 
-const classes = [
-    {label: "6A", value: "6A"},
-    {label: "6B", value: "6B"},
-    {label: "6C", value: "6C"},
-    {label: "6D", value: "6D"},
-    {label: "7A", value: "7A"},
-    {label: "7B", value: "7B"},
-    {label: "7C", value: "7C"},
-    {label: "7D", value: "7D"},
-];
-
-const departments = [
-    {label: "General", value: "general"},
-    {label: "Science", value: "science"},
-    {label: "Business", value: "business"},
-    {label: "Arts", value: "arts"},
-];
+// const classes = [
+//     {label: "6A", value: "6A"},
+//     {label: "6B", value: "6B"},
+//     {label: "6C", value: "6C"},
+//     {label: "6D", value: "6D"},
+//     {label: "7A", value: "7A"},
+//     {label: "7B", value: "7B"},
+//     {label: "7C", value: "7C"},
+//     {label: "7D", value: "7D"},
+// ];
+//
+// const departments = [
+//     {label: "General", value: "general"},
+//     {label: "Science", value: "science"},
+//     {label: "Business", value: "business"},
+//     {label: "Arts", value: "arts"},
+// ];
 
 const user_roles = [
     {label: "Admins", value: "admins"},
@@ -63,6 +63,7 @@ const inputFields: {
     {name: "category", label: "Announcement For", type: "select", placeholder: "Select Category"},
     {name: "group", label: "Specify receivers", type: "select", placeholder: "Select specific category"},
     {name: "date", label: "Date", type: "date", placeholder: "Choose Date"},
+    {name: "time", label: "Time", type: "time", placeholder: "HH:MM"},
     {name: "priority", label: "Priority", type: "select", placeholder: "Choose Priority"},
 ];
 
@@ -81,6 +82,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
         category: "",
         group: [],
         date: "",
+        time: "",
         priority: "",
     };
 
@@ -93,10 +95,10 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const selectedCategory = form.watch("category")
-    const isCategorySelected = selectedCategory == "departments" || selectedCategory == "classes" || selectedCategory == "user_roles"
+    const isCategorySelected = selectedCategory == "roles"
 
     useEffect(() => {
-        if (selectedCategory !== "departments" && selectedCategory !== "classes" && selectedCategory !== "user_roles") {
+        if (selectedCategory !== "roles") {
             form.setValue("group", [])
         }
     }, [selectedCategory, form]);
@@ -105,18 +107,17 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
     // Form Submission
     const onSubmit = (data: formSchema) => {
-        if (!data.name || !data.date || !data.category || !data.group || !data.priority) {
-            return;
-        }
+        // if (!data.name || !data.date || !data.category || !data.group || !data.priority) {
+        //     return;
+        // }
 
         const newAnnouncement: Announcement = {
             id: new Date().toISOString(),
             name: data.name,
             date: data.date,
+            time: data.time,
             category: data.category as AnnouncementCategory,
-            group: Array.isArray(data.group)
-                ? data.group
-                : [data.group],
+            group: data.group ?? [],
             priority: data.priority as Priority,
             unread: false,
         };
@@ -166,11 +167,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                                                                 {i.name === "group" ? (
                                                                     <MultiSelector
                                                                         value={field.value || []}
-                                                                        options={selectedCategory === "departments"
-                                                                            ? departments
-                                                                            : selectedCategory === "classes"
-                                                                                ? classes
-                                                                                : user_roles}
+                                                                        options={user_roles}
                                                                         onChange={(val) => field.onChange(val)}
                                                                         disabled={!isCategorySelected}
 

@@ -1,61 +1,120 @@
 "use client"
 
-import React, {useEffect} from 'react'
+import React, {useState} from 'react'
+import {authClient} from "@/lib/auth/auth-client";
+import {useRouter} from "next/navigation";
+import Loader from "@/components/loader";
+import {Progress} from "@/components/ui/progress";
+import Image from "next/image";
 import {SidebarInset, SidebarProvider} from "@/components/ui/sidebar";
 import {AppSidebar} from "@/components/app-sidebar";
-import {DashboardHeader} from "@/components/dashboard-header";
-import {authClient} from "@/lib/auth/auth-client";
-import {Role} from "@/lib/sidebar-data";
-import {getFirstAndLastName, isRole} from "@/lib/utils";
-import {useRouter} from "next/navigation";
-import {Gender} from "@/types/utils";
+import DashboardHeaderWrapper from "./dashboard-header-wrapper";
 
 
 interface SidebarWrapperProps {
     children: React.ReactNode;
 }
 
+type LoaderState = "none" | "register" | "login";
+
 
 const SidebarWrapper = ({children}: SidebarWrapperProps) => {
-
+    // const [showPostRegisterLoader, setShowPostRegisterLoader] = useState(false);
+    // const [showPostLoginLoader, setShowPostLoginLoader] = useState(false);
+    const [loader, setLoader] = useState<LoaderState>("none");
+    const [value, setValue] = useState(0)
     const {data, isPending} = authClient.useSession()
+
     const router = useRouter();
 
-    useEffect(() => {
+    React.useEffect(() => {
         if (!isPending && !data) {
-            router.push("/sign-in");
+            router.push("/sign-in")
         }
     }, [isPending, data, router]);
 
-    if (isPending) return (
-        <div>Loading...</div>
-    )
+    React.useEffect(() => {
+        const signUpFlag = sessionStorage.getItem("just-signed-up")
 
-    if (!data) return null
+        if (signUpFlag === "true") {
+            setLoader("register")
+            sessionStorage.removeItem("just-signed-up")
+        }
 
-    const user = data.user;
-    const name = getFirstAndLastName(user.name);
-    const gender = user.gender as Gender
-    const user_role: Role = isRole(user.userRole) ? user.userRole : "user"
+    }, []);
+
+    React.useEffect(() => {
+        const signInFlag = sessionStorage.getItem("just-signed-in")
+
+        if (signInFlag === "true") {
+            setLoader("login")
+            sessionStorage.removeItem("just-signed-in")
+        }
+
+    }, []);
+
+    React.useEffect(() => {
+        if (loader === "login") return;
+        setValue(0);
+
+        const interval = setInterval(() => {
+            setValue((prev) => Math.min(prev + 10, 100))
+        }, 200);
+        return () => clearInterval(interval);
+    }, [loader]);
+
+    React.useEffect(() => {
+        if (loader === "register") {
+            const timer = setTimeout(() => {
+                setLoader("none")
+            }, 4000)
+
+            return () => clearTimeout(timer)
+        }
+
+        if (loader === "login") {
+            const timer = setTimeout(() => {
+                setLoader("none")
+            }, 3000)
+
+            return () => clearTimeout(timer)
+        }
+    }, [loader])
+
+    // if (isPending) return (
+    //     <div>Loading...</div>
+    // )
+
+    if (loader === "register") {
+        return (
+            <div className="flex justify-center items-center h-screen">
+                <Loader/>
+            </div>
+        )
+    }
+
+    if (loader === "login") {
+        return (
+            <div className="flex flex-col justify-center items-center gap-3 h-screen">
+                <Image
+                    src="/logo-light.svg"
+                    width={50}
+                    height={30}
+                    alt="logo-light"
+                />
+                <Progress className="max-w-[500px]" value={value}/>
+            </div>
+        )
+    }
 
     return (
         <SidebarProvider>
-            {/*<AppSidebar user_role={user.userRole as Role}/>*/}
             <AppSidebar/>
             <SidebarInset>
-                {/*<DashboardHeader*/}
-                {/*    user={{*/}
-                {/*        id: user.id,*/}
-                {/*        organizationId: "1",*/}
-                {/*        name: name,*/}
-                {/*        gender: gender,*/}
-                {/*        email: user.email,*/}
-                {/*        avatar: user.image,*/}
-                {/*        user_role: user_role*/}
-                {/*    }}*/}
-                {/*/>*/}
-                <DashboardHeader/>
-                {children}
+                <DashboardHeaderWrapper/>
+                <div className="flex-1 p-6">
+                    {children}
+                </div>
             </SidebarInset>
         </SidebarProvider>
     )

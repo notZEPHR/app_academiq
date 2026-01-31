@@ -82,6 +82,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 }
             },
             onSuccess: () => {
+                sessionStorage.setItem("just-signed-up", "true");
                 signUpForm.reset()
                 toast.info("Email OTP has been sent, check your inbox");
                 router.refresh();
@@ -100,6 +101,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 toast.error(error.error.message || "Failed to Sign In");
             },
             onSuccess: () => {
+                sessionStorage.setItem("just-signed-in", "true");
                 signInForm.reset()
                 toast.success("Welcome back to Academiq");
                 setTimeout(() => {
@@ -122,6 +124,9 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
             }, {
                 onError: (error) => {
                     toast.error(error.error.message || "An unexpected error occurred.");
+                },
+                onSuccess: () => {
+                    sessionStorage.setItem("just-signed-in", "true");
                 }
             })
         } finally {

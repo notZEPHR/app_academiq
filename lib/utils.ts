@@ -11,6 +11,12 @@ export const isRole = (value: unknown): value is Role => {
     return typeof value === "string" && ROLES.includes(value as Role);
 }
 
+export const isHardRefresh = () => {
+    if (typeof window === "undefined") return false;
+    const [nav] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    return nav.type === "reload"
+}
+
 export const getFirstAndLastName = (name?: string) => {
     if (!name) return "";
 
@@ -107,22 +113,28 @@ export const formatReceiver = (receivers: string[]) => {
     return `${receivers[0]} +${receivers.length - 1}`;
 }
 
-export const formatTimeAgo = (timestamp: string) => {
+export const formatTimeAgo = (timestamp?: string) => {
+    if (!timestamp) return;
+
     const now = new Date();
     const messageTime = new Date(timestamp);
-    console.log("The message time", timestamp);
-    const diff = Math.floor((now.getTime() - messageTime.getTime()) / 1000); // in seconds
+    const diff = Math.floor(
+        (now.getTime() - messageTime.getTime()) / 1000
+    );
 
     if (diff < 60) return "Just now";
     if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
-    return `${Math.floor(diff / 86400)} day${Math.floor(diff / 86400) > 1 ? "s" : ""} ago`;
+
+    const days = Math.floor(diff / 86400);
+    return `${days} day${days > 1 ? "s" : ""} ago`;
 };
 
-export const formatCurrency = (value: { amount: string }[]) => {
-    const total = value.reduce(
-        (sum, item) => sum + Number(item.amount), 0
-    );
+export const formatCurrency = (value: { amount: string }[] | string | number) => {
+    const total =
+        Array.isArray(value)
+            ? value.reduce((sum, item) => sum + Number(item.amount), 0)
+            : Number(value);
 
     return (
         total.toLocaleString("sw-TZ", {
@@ -146,4 +158,65 @@ export const getBrowserInformation = (userAgentInfo: UAParser.IResult | null) =>
     if (userAgentInfo.os.name === null) return userAgentInfo.browser.name;
 
     return `${userAgentInfo.browser.name}, ${userAgentInfo.os.name}`;
+}
+
+export const formatEventDate = (input: Date | string) => {
+    const eventDate = new Date(input);
+    const today = new Date();
+
+    eventDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+
+    const dayNames = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+    ];
+
+    const diffInDays = (eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
+
+    if (diffInDays === 0) return "Today";
+    if (diffInDays === 1) return "Tomorrow";
+
+    const startOfWeek = (date: Date) => {
+        const d = new Date(date);
+        const day = d.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        d.setDate(d.getDate() + diff);
+        return d;
+    };
+
+    const thisWeekStart = startOfWeek(today);
+    const nextWeekStart = new Date(thisWeekStart);
+    nextWeekStart.setDate(thisWeekStart.getDate() + 7);
+
+    const followingWeekStart = new Date(thisWeekStart);
+    followingWeekStart.setDate(thisWeekStart.getDate() + 14);
+
+    if (eventDate >= thisWeekStart && eventDate < nextWeekStart) return dayNames[eventDate.getDay()];
+    if (eventDate >= nextWeekStart && eventDate < followingWeekStart) return `Next ${dayNames[eventDate.getDay()]}`;
+
+    return eventDate.toLocaleDateString("en-US", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    });
+}
+
+export const formatEventTime = (time: string) => {
+    if (!time) return "";
+
+    const [hours, minutes] = time.split(":").map(Number);
+    const date = new Date();
+    date.setHours(hours, minutes);
+
+    return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+    });
 }

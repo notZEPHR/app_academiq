@@ -16,7 +16,7 @@ export const useNotificationStore = create<NotificationStore>((set) => ({
     notifications: [
         {
             id: "1",
-            type: "announcement",
+            type: "announcementSchema",
             title: "Welcome",
             description: "Greetings from your team",
             href: "/announcements",
