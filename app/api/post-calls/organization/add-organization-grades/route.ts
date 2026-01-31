@@ -1,8 +1,12 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
 import {grades} from "@/drizzle/schema/grade-schema";
+import {apiAuthentication} from "@/lib/server/api-authentication";
 
 export const POST = async (req: NextRequest) => {
+    const session = await apiAuthentication();
+    if (session instanceof NextResponse) return session;
+
     try {
         const {gradeScale, organizationId} = await req.json();
 
