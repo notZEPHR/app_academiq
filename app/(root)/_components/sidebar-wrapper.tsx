@@ -59,7 +59,7 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
 
         const interval = setInterval(() => {
             setValue((prev) => Math.min(prev + 10, 100))
-        }, 200);
+        }, 100);
         return () => clearInterval(interval);
     }, [loader]);
 

@@ -441,6 +441,7 @@ export const userProfileSchema = z.object({
     name: z.string().min(1, "Name should be at least 3 characters"),
     email: z.email().min(1, "Please enter a valid email address"),
     phone: z.string().nullable().optional(),
+    gender: z.string().optional(),
     photo: z.instanceof(File).nullable().optional(),
 })
 

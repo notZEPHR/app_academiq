@@ -1,5 +1,5 @@
 import {authClient} from "@/lib/auth/auth-client";
-import {Grade, User} from "@/types/utils";
+import {Grade} from "@/types/utils";
 import {z} from "zod";
 import {PasskeySchema, twoFactorAuthSchema, updatePasswordSchema} from "@/lib/formSchemas";
 
@@ -9,7 +9,10 @@ type twoFactorAuth = z.infer<typeof twoFactorAuthSchema>
 
 export const getUserFromSession = async () => {
     const {data: session} = await authClient.getSession()
-    const user = session?.user as User;
+    const user = session?.user
+
+    if (!user) return null
+
     return user ?? null
 }
 
@@ -150,4 +153,91 @@ export const addGrades = async ({organizationId, gradeScale}: { organizationId: 
         throw new Error('Failed to add grades')
     }
     return res
+}
+
+type UserData = {
+    user: {
+        id: string
+        createdAt: Date
+        updatedAt: Date
+        email: string
+        emailVerified: boolean
+        name: string
+        image?: string | null | undefined
+        gender: string
+        phone?: string | null | undefined
+        userRole?: string | null | undefined
+        banned: boolean | null | undefined
+        role?: string | null | undefined
+        banReason?: string | null | undefined
+    };
+    data: {
+        name: string;
+        email: string;
+        phone?: string | null | undefined;
+        gender?: string | undefined;
+        photo?: File | null | undefined;
+    }
+}
+export const updateUserData = async ({data, user}: UserData) => {
+    const {name, email, phone, gender, photo: file} = data
+    const formData = new FormData();
+
+    if (file) {
+        formData.set("file", file);
+
+        const dbRes = await fetch("api/post-calls/user/upload-image/update-user-image", {
+            method: "POST",
+            body: formData
+        })
+
+        if (!dbRes.ok) {
+            console.error(await dbRes.text())
+            throw new Error('Failed to update user image')
+        }
+    }
+
+    const promises = [
+        authClient.updateUser({
+            name,
+            phone,
+            gender
+        })
+    ]
+
+    const emailChanged = data.email !== user?.email
+
+    if (emailChanged) {
+        promises.push(
+            authClient.changeEmail({
+                newEmail: email,
+                callbackURL: "/settings"
+            })
+        )
+    }
+
+    const results = await Promise.all(promises)
+
+    const updatedUserInfo = results[0];
+    const updatedUserEmail = results[1] ?? {error: false}
+
+    if (updatedUserInfo.error) {
+        throw new Error(updatedUserInfo.error.message || "Failed to update profile");
+    }
+
+    if (updatedUserEmail.error) {
+        throw new Error(updatedUserEmail.error.message || "Failed to update email");
+    }
+
+    return {emailChanged}
+}
+
+export const removeUserImage = async () => {
+    const res = await fetch("/api/post-calls/user/upload-image/remove-user-image", {
+        method: "POST"
+    })
+    if (!res.ok) {
+        throw new Error('Failed to remove user image')
+    }
+    return res.json()
 }

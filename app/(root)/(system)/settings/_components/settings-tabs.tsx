@@ -17,7 +17,7 @@ import PasskeyForm from "@/app/(root)/(system)/settings/_components/passkey-form
 import dynamic from "next/dynamic";
 import {Organization} from "better-auth/client";
 import {useOrgStore} from "@/lib/store/organization-store";
-import {Invitation, User} from "@/types/utils";
+import {Invitation} from "@/types/utils";
 import {useQuery} from "@tanstack/react-query";
 import {
     getUserAccounts,
@@ -27,10 +27,28 @@ import {
 } from "@/lib/actions/user-actions";
 import {Account} from "better-auth";
 import {Skeleton} from "@/components/ui/skeleton";
+import {useAuthStore} from "@/lib/store/auth-store";
+
+interface UserIdentity {
+    id: string
+    createdAt: Date
+    updatedAt: Date
+    email: string
+    emailVerified: boolean
+    name: string
+    image?: string | null | undefined
+    imageKey?: string | null | undefined
+    gender: string
+    phone?: string | null | undefined
+    userRole?: string | null | undefined
+    banned: boolean | null | undefined
+    role?: string | null | undefined
+    banReason?: string | null | undefined
+}
 
 interface SettingsTabsProps {
     activeTab: string;
-    user: User;
+    user: UserIdentity;
     currentSessionId: string;
     isTwoFactorEnabled?: boolean | null;
 }
@@ -51,16 +69,16 @@ const SettingsTabs = ({
                       }: SettingsTabsProps) => {
     const [selectedTab, setSelectedTab] = useState(activeTab);
     const {data: activeOrganization, isPending} = authClient.useActiveOrganization()
+    const userRole = useAuthStore((state) => state.user?.userRole)
     const setOrgCount = useOrgStore((state) => state.setOrganizationsCount);
 
-    const {data: activeUser} = useQuery<User>({
+    const {data: activeUser} = useQuery({
         queryKey: ["user"],
         queryFn: getUserFromSession,
         initialData: user,
-        staleTime: 60 * 1000,
-        refetchOnMount: false
+        staleTime: 60 * 60 * 1000,
     })
-    const {id: selfId, userRole} = activeUser;
+    const selfId = activeUser?.id;
 
     const {data: accounts = [], isLoading: accountsLoading} = useQuery<Account[]>({
         queryKey: ["accounts"],
@@ -82,6 +100,7 @@ const SettingsTabs = ({
         staleTime: 7 * 24 * 60 * 60 * 1000,
         enabled: userRole === "admin"
     })
+
     const userInvites = invitations?.filter(
         invitation => invitation.status === "pending"
     )
@@ -156,7 +175,9 @@ const SettingsTabs = ({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <ProfileFormMemo user={activeUser}/>
+                            <ProfileFormMemo
+                                user={activeUser}
+                            />
                         </CardContent>
                     </Card>
                 </TabsContent>

@@ -70,6 +70,10 @@ export const auth = betterAuth({
                 type: "string",
                 required: false,
             },
+            imageKey: {
+                type: "string",
+                required: false,
+            }
         }
     },
     database: drizzleAdapter(db, {

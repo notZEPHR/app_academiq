@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useRef, useState} from "react";
+import React, {useRef, useState} from "react";
 import {userProfileSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
@@ -11,15 +11,16 @@ import {Button} from "@/components/ui/button";
 import CustomLoader from "@/components/custom-loader";
 import {Save} from "lucide-react";
 import {toast} from "sonner";
-import {authClient} from "@/lib/auth/auth-client";
-import {useRouter} from "next/navigation";
 import FileUploader from "@/app/(root)/_components/file-uploader";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {removeUserImage, updateUserData} from "@/lib/actions/user-actions";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 
 type ProfileField = keyof formSchema;
 
-type InputType = "text" | "tel" | "file";
+type InputType = "text" | "tel" | "file" | "select";
 
 const inputFields: {
     name: ProfileField,
@@ -40,32 +41,50 @@ const inputFields: {
         type: "tel",
         placeholder: "Enter Phone Number",
     },
+    {
+        name: "gender",
+        label: "Gender",
+        type: "text",
+        placeholder: "Choose Gender",
+    },
     {name: "photo", label: "Profile Photo", type: "file", placeholder: ""},
 ];
 
+interface UserIdentity {
+    id: string
+    createdAt: Date
+    updatedAt: Date
+    email: string
+    emailVerified: boolean
+    name: string
+    image?: string | null | undefined
+    imageKey?: string | null | undefined
+    gender: string
+    phone?: string | null | undefined
+    userRole?: string | null | undefined
+    banned: boolean | null | undefined
+    role?: string | null | undefined
+    banReason?: string | null | undefined
+}
+
 interface ProfileFormProps {
     className?: string;
-    user?: {
-        name: string,
-        email: string,
-        phone?: string | null,
-        image?: string | null,
-    } | null;
+    user: UserIdentity | null;
 }
 
 const ProfileForm = ({className, user}: ProfileFormProps) => {
     // const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string>(user?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
-    const router = useRouter();
 
     const defaultValues: Omit<formSchema, "photo"> = {
         name: user?.name ?? "",
         email: user?.email ?? "",
         phone: user?.phone ?? null,
+        gender: user?.gender ?? "",
     };
 
-    useEffect(() => {
+    React.useEffect(() => {
         return () => {
             if (previewUrl?.startsWith("blob:")) {
                 URL.revokeObjectURL(previewUrl);
@@ -79,7 +98,16 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
         defaultValues,
     });
 
-    const {isSubmitting} = form.formState;
+    React.useEffect(() => {
+        if (user) {
+            form.reset({
+                name: user.name ?? "",
+                email: user.email ?? "",
+                phone: user.phone ?? null,
+                gender: user.gender ?? "",
+            })
+        }
+    }, [user, form])
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, onChange: (file: File | null) => void) => {
         const file = e.target.files?.[0]
@@ -96,55 +124,41 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
     }
 
     // Form Submission
-    const onSubmit = async (data: formSchema) => {
-        const formData = new FormData();
-        let photoUrl = user?.image ?? "";
-
-        if (data.photo) {
-            formData.set("photo", data.photo);
-
-            const uploadRes = await fetch("/api/supabase/avatar", {
-                method: "POST",
-                body: formData,
+    const queryClient = useQueryClient()
+    const {mutate, isPending} = useMutation({
+        mutationFn: updateUserData,
+        onError: (error: Error) => {
+            toast.error(error.message)
+        },
+        onSuccess: ({emailChanged}) => {
+            toast.success(
+                emailChanged
+                    ? "Verify your new email address to complete the change"
+                    : "Profile updated successfully"
+            );
+            queryClient.invalidateQueries({
+                queryKey: ["user"]
             })
-
-            const json = await uploadRes.json();
-            photoUrl = json.url;
         }
-
-        const promises = [
-            await authClient.updateUser({
-                name: data.name,
-                phone: data.phone,
-                image: photoUrl,
-            })
-        ]
-        if (data.email !== user?.email) {
-            promises.push(
-                await authClient.changeEmail({
-                    newEmail: data.email,
-                    callbackURL: "/settings"
-                })
-            )
-        }
-        const res = await Promise.all(promises)
-
-        const updatedUserInfo = res[0];
-        const updatedUserEmail = res[1] ?? {error: false}
-
-        if (updatedUserInfo.error) {
-            toast.error(updatedUserInfo.error.message || "Failed to update user");
-        } else if (updatedUserEmail.error) {
-            toast.error(updatedUserEmail.error.message || "Failed to update email");
-        } else {
-            if (data.email !== user?.email) {
-                toast.success("Verify your new email address to complete the change")
-            } else {
-                toast.success("Profile updated successfully")
-            }
-            router.refresh()
-        }
+    })
+    const onSubmit = (data: formSchema) => {
+        if (!user) return
+        mutate({data, user})
     };
+
+    const {mutate: removeImage, isPending: removingImage} = useMutation({
+        mutationFn: removeUserImage,
+        onError: (error: Error) => {
+            toast.error(error.message)
+        },
+        onSuccess: () => {
+            toast.success("Profile photo removed successfully, please save the changes");
+            queryClient.invalidateQueries({queryKey: ["user"]})
+        }
+    })
+    const handleRemoveImage = () => {
+        removeImage()
+    }
 
 
     return (
@@ -187,22 +201,44 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
                                                                     URL.revokeObjectURL(previewUrl);
                                                                 }
                                                                 setPreviewUrl("");
+                                                                handleRemoveImage()
                                                             }}
                                                         />
                                                     )}
                                                 </>
                                             ) : (
-                                                <Input
-                                                    {...field}
-                                                    id={i.name}
-                                                    type={i.type}
-                                                    placeholder={i.placeholder}
-                                                    value={typeof field.value === "string" ? field.value : ""}
-                                                    aria-invalid={fieldState.invalid}
-                                                    aria-describedby={
-                                                        fieldState.invalid ? `${i.name}-error` : undefined
-                                                    }
-                                                />
+                                                i.name === "gender" ? (
+                                                    <Select
+                                                        name={field.name}
+                                                        value={field.value as string | undefined}
+                                                        onValueChange={(value) => {
+                                                            field.onChange(value);
+                                                        }}
+                                                    >
+                                                        <SelectTrigger
+                                                            id={`${i.name}-trigger`}
+                                                            aria-invalid={fieldState.invalid}
+                                                        >
+                                                            <SelectValue placeholder={i.placeholder}/>
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="male">Male</SelectItem>
+                                                            <SelectItem value="female">Female</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <Input
+                                                        {...field}
+                                                        id={i.name}
+                                                        type={i.type}
+                                                        placeholder={i.placeholder}
+                                                        value={typeof field.value === "string" ? field.value : ""}
+                                                        aria-invalid={fieldState.invalid}
+                                                        aria-describedby={
+                                                            fieldState.invalid ? `${i.name}-error` : undefined
+                                                        }
+                                                    />
+                                                )
                                             )}
                                             {fieldState.invalid && (
                                                 <FieldError
@@ -223,9 +259,9 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
                     <Button
                         className="cursor-pointer"
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={isPending || removingImage}
                     >
-                        {isSubmitting ? (
+                        {isPending ? (
                             <>
                                 <CustomLoader className="h-4 w-4"/>
                                 &nbsp;Saving...
