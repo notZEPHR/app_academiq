@@ -31,7 +31,6 @@ const AssignmentCards = ({assignmentItem, user_role}: AssignmentCardProps) => {
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
     const handleDelete = () => {
-        console.log("This will delete the exam");
         setDeleteDialogOpen(false);
     };
 

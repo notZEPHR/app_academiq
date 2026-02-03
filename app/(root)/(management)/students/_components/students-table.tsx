@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import React, {useEffect, useState} from "react";
+import React, {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -26,6 +26,8 @@ import {statusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import Link from "next/link";
 import {TableSkeleton} from "@/components/global-skeletons";
+import {useQuery} from "@tanstack/react-query";
+import {getAllStudents} from "@/lib/actions/db-queries";
 
 type StudentsTable = Omit<
     Student,
@@ -40,6 +42,15 @@ type StudentsTable = Omit<
     | "enrollmentDate"
 >;
 
+type StudentRow = {
+    id: string;
+    name: string;
+    admissionNumber: string;
+    class: string;
+    classTeacher: string;
+    status: Status;
+}
+
 function StatusBadge({status}: { status: Status }) {
     const config = statusConfig[status];
     return (
@@ -49,7 +60,7 @@ function StatusBadge({status}: { status: Status }) {
     );
 }
 
-const columns: ColumnDef<StudentsTable>[] = [
+const columns: ColumnDef<StudentRow>[] = [
     {
         id: "select",
         header: ({table}) => (
@@ -76,14 +87,7 @@ const columns: ColumnDef<StudentsTable>[] = [
         accessorKey: "name",
         header: "Name",
         cell: ({row}) => (
-            <span className="font-medium">{row.getValue("name")}</span>
-        ),
-    },
-    {
-        accessorKey: "email",
-        header: "Email",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("email")}</span>
+            <span className="font-medium truncate">{row.getValue("name")}</span>
         ),
     },
     {
@@ -104,7 +108,7 @@ const columns: ColumnDef<StudentsTable>[] = [
         accessorKey: "classTeacher",
         header: "Class Teacher",
         cell: ({row}) => (
-            <span className="font-medium">{row.getValue("classTeacher")}</span>
+            <span className="font-medium truncate">{row.getValue("classTeacher")}</span>
         ),
     },
     {
@@ -120,12 +124,12 @@ const columns: ColumnDef<StudentsTable>[] = [
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Button variant="outline" asChild>
-                                <Link href={`/teachers/${row.original.id}`}>
+                                <Link href={`/students/${row.original.id}`}>
                                     <FileTextIcon className="size-4"/>
                                 </Link>
                             </Button>
                         </TooltipTrigger>
-                        <TooltipContent>View Receipt</TooltipContent>
+                        <TooltipContent>View Info</TooltipContent>
                     </Tooltip>
                 </div>
             </TooltipProvider>
@@ -133,21 +137,20 @@ const columns: ColumnDef<StudentsTable>[] = [
     },
 ];
 
-interface StudentData {
-    data: StudentsTable[]
-}
-
-export default function StudentsTable({data}: StudentData) {
+export default function StudentsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    // Remove this later when data is being fetched from the database
-    const [students, setStudents] = useState<StudentsTable[] | null>(null);
-    const [loading, setLoading] = useState(true);
+
+    const {data: allStudents, isPending} = useQuery<StudentRow[]>({
+        queryKey: ['students'],
+        queryFn: getAllStudents,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data: loading ? Array(5).fill({}) : data,
+        data: allStudents ?? [],
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -156,7 +159,15 @@ export default function StudentsTable({data}: StudentData) {
         onSortingChange: setSorting,
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
-        globalFilterFn: "includesString",
+        globalFilterFn: (row, _columnId, filterValue) => {
+            const search = filterValue.toLowerCase();
+            return (
+                row.original.name.toLowerCase().includes(search) ||
+                row.original.admissionNumber.toLowerCase().includes(search) ||
+                row.original.class.toLowerCase().includes(search) ||
+                row.original.classTeacher.toLowerCase().includes(search)
+            );
+        },
         state: {
             sorting,
             rowSelection,
@@ -166,15 +177,6 @@ export default function StudentsTable({data}: StudentData) {
             pagination: {pageSize: 5},
         },
     });
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setStudents(data);
-            setLoading(false);
-        }, 2000)
-
-        return () => clearTimeout(timer)
-    }, [data]);
 
     const pageCount = table.getPageCount();
     const currentPage = table.getState().pagination.pageIndex + 1;
@@ -238,7 +240,15 @@ export default function StudentsTable({data}: StudentData) {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {isPending ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}
@@ -246,13 +256,10 @@ export default function StudentsTable({data}: StudentData) {
                                         >
                                             {row.getVisibleCells().map((cell) => (
                                                 <TableCell key={cell.id}>
-                                                    {loading
-                                                        ? <TableSkeleton/>
-                                                        : flexRender(
-                                                            cell.column.columnDef.cell,
-                                                            cell.getContext()
-                                                        )
-                                                    }
+                                                    {flexRender(
+                                                        cell.column.columnDef.cell,
+                                                        cell.getContext()
+                                                    )}
                                                 </TableCell>
                                             ))}
                                         </TableRow>

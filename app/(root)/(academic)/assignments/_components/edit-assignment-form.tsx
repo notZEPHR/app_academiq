@@ -98,7 +98,6 @@ export default function EditAssignmentForm({className, initialData, onCompleteCh
     const {isSubmitting} = form.formState;
 
     const onSubmit = async (data: FormSchema) => {
-        console.log("Updated exam data:", data);
         setTimeout(() => {
             setIsComplete(true);
             onCompleteChange?.(true);

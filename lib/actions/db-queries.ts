@@ -1,16 +1,19 @@
 import {
     AttendanceData,
+    BehaviorNote,
     ChildAttendanceData,
     ChildPerformanceData,
     EnrollmentData,
     PerformanceData,
     RecentActivityData,
     RevenueData,
+    StudentInfo,
+    Subject,
     UpcomingEventsData
 } from "@/types/utils";
 
 export const getStudentCount = async () => {
-    const response = await fetch('/api/get-calls/students', {
+    const response = await fetch('/api/get-calls/students/student-count', {
         method: 'GET',
         credentials: 'include',
     })
@@ -21,6 +24,61 @@ export const getStudentCount = async () => {
 
     const data: { count: number } = await response.json();
     return data.count;
+}
+
+export const getAllStudents = async () => {
+    const response = await fetch('/api/get-calls/students/all-students', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    return await response.json();
+}
+
+export const getStudentsById = async (id: string): Promise<StudentInfo[]> => {
+    const response = await fetch("/api/get-calls/students/student-by-id", {
+        method: 'GET',
+        headers: {"x-student-id": id},
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    return await response.json();
+}
+
+export const getStudentBehaviourNotes = async (id: string): Promise<BehaviorNote[]> => {
+    const response = await fetch("/api/get-calls/students/student-behaviour-notes", {
+        method: 'GET',
+        headers: {"x-student-id": id},
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    return await response.json();
+}
+
+export const getClassSubjects = async (id: string): Promise<Subject[]> => {
+    const response = await fetch("/api/get-calls/classes/get-subjects", {
+        method: 'GET',
+        headers: {"x-class-id": id},
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    return await response.json();
 }
 
 export const getTeacherCount = async () => {
@@ -38,7 +96,7 @@ export const getTeacherCount = async () => {
 }
 
 export const getClassCount = async () => {
-    const response = await fetch('/api/get-calls/classes', {
+    const response = await fetch('/api/get-calls/classes/get-class-count', {
         method: 'GET',
         credentials: 'include',
     })

@@ -42,7 +42,6 @@ const SalariesTable = ({data}: SalariesTableProps) => {
 
     const handleAction = (salary: string, salaryId: string, actionType = "view") => {
         setPendingAction({id: salaryId, type: actionType});
-        console.log("salary:", salary);
         setSelectedRecord(salary);
         setOpen(true)
         setTimeout(() => {

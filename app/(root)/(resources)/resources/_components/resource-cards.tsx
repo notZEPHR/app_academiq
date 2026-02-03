@@ -14,7 +14,7 @@ interface ResourceCardProps {
 
 const ResourceCards = ({resources}: ResourceCardProps) => {
     const handleDownload = () => {
-        console.log("File Downloaded");
+        return null
     }
 
     return (

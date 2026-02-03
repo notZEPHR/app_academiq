@@ -5,10 +5,9 @@ export type AcademicStatus = keyof typeof statusConfig;
 
 export type StudentProfile = {
     id: string;
-    userId: string;
     name: string;
     gender: Gender;
-    dob: string; // ISO
+    dateOfBirth: string; // ISO
     image: string;
     admissionNumber: string;
     class: string;
@@ -17,10 +16,8 @@ export type StudentProfile = {
 };
 
 export type Subject = {
-    code: string;
     name: string;
     teacher: string;
-    classroom: string;
 };
 
 export type ClassItem = {
@@ -75,10 +72,9 @@ export function getMockStudent(id: string): StudentBundle {
     return {
         student: {
             id,
-            userId: `U-${id.padStart(5, "0")}`,
             name: "Alex Johnson",
             gender: "Male",
-            dob: "2009-04-15",
+            dateOfBirth: "2009-04-15",
             image: avatar,
             admissionNumber: "ADM-2023-041",
             class: "7A",
@@ -87,28 +83,20 @@ export function getMockStudent(id: string): StudentBundle {
         },
         subjects: [
             {
-                code: "MAT9A",
                 name: "Mathematics",
                 teacher: "Mrs. Carter",
-                classroom: "Room 204",
             },
             {
-                code: "ENG9A",
                 name: "English",
                 teacher: "Mr. Lee",
-                classroom: "Room 112",
             },
             {
-                code: "SCI9A",
                 name: "Science",
                 teacher: "Dr. Patel",
-                classroom: "Lab 3",
             },
             {
-                code: "HIS9A",
                 name: "History",
                 teacher: "Ms. Nguyen",
-                classroom: "Room 305",
             },
         ],
         classes: [

@@ -48,7 +48,6 @@ const SystemPreferencesForm = ({className}: SystemPreferenceFormProps) => {
 
     // Form Submission
     const onSubmit = async (data: formSchema) => {
-        console.log("The data is:", data);
         await new Promise((resolve) => setTimeout(resolve, 1000));
         toast.success("System Preferences Saved");
     };

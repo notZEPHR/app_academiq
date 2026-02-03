@@ -99,7 +99,6 @@ export default function EditScheduleForm({
     const {isSubmitting} = form.formState;
 
     const onSubmit = (data: FormSchema) => {
-        console.log("Updated schedule data:", data);
         setTimeout(() => {
             setIsComplete(true);
             onCompleteChange?.(true);

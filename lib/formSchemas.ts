@@ -97,7 +97,6 @@ export const schoolInfoSchema = z.object({
 
 export const editStudentSchema = z.object({
     id: z.string().min(1, "Student ID is required"),
-    userId: z.string().min(1, "User ID is required"),
     name: z.string().min(2, "Name must be at least 2 characters"),
     gender: z.enum(["Male", "Female"]),
     dob: z.string().min(1, "Please choose a date of birth"),
@@ -105,7 +104,7 @@ export const editStudentSchema = z.object({
     admissionNumber: z.string().min(3, "Admission number must be at least 3 characters"),
     class: z.string().min(1, "Please choose a class"),
     enrollmentDate: z.string().min(1, "Please choose an enrollment date"),
-    status: z.enum(["active", "suspended", "expelled"]),
+    status: z.enum(["active", "suspended", "expelled", "inActive"]),
 });
 
 // Form schema for each step in creating an organization
@@ -208,7 +207,7 @@ export const editTeacherSchema = z.object({
     department: z.string().min(1, "Please choose a department"),
     headOf: z.string().min(1, "Please choose a class"),
     subject: z.string().min(1, "Please choose a subject"),
-    status: z.enum(["active", "suspended", "expelled"]),
+    status: z.enum(["active", "suspended", "expelled", "inActive"]),
 });
 
 

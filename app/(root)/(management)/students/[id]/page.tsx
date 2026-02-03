@@ -14,5 +14,7 @@ export default async function Page(props: PageProps<"/students/[id]">) {
     const params = await props.params;
     const data = getMockStudent(params.id);
 
-    return <StudentPageClient initialData={data}/>;
+    return <StudentPageClient
+        studentId={params.id}
+    />;
 }

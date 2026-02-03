@@ -91,7 +91,6 @@ export default function DepartmentsTable() {
     };
 
     const handleDelete = () => {
-        console.log("The department is deleted")
         toast.success("The department has been deleted.");
         setDeleteDialogOpen(false);
     }

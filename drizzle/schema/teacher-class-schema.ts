@@ -1,6 +1,7 @@
-import {boolean, index, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {boolean, index, pgTable, timestamp, unique, uniqueIndex, uuid} from "drizzle-orm/pg-core";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {classes} from "@/drizzle/schema/class-schema";
+import {sql} from "drizzle-orm";
 
 export const teacherClass = pgTable("teacher_class", {
         id: uuid().defaultRandom().primaryKey(),
@@ -19,5 +20,9 @@ export const teacherClass = pgTable("teacher_class", {
     },
     (t) => ({
         uniqueTeacherClass: unique().on(t.teacherId, t.classId),
-        teacherClassIdx: index("teacher_class_idx").on(t.classId)
+        teacherClassIdx: index("teacher_class_idx").on(t.classId),
+        uniquerTeacherPerClass: uniqueIndex("one_head_teacher_per_class")
+            .on(t.classId)
+            .where(sql`${t.isHead}
+            = true`)
     }))

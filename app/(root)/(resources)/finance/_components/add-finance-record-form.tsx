@@ -74,7 +74,6 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
 
     // Form Submission
     const onSubmit = (data: formSchema) => {
-        console.log("The data is:", data)
         setTimeout(() => {
             setIsComplete(true);
             onCompleteChange?.(true);

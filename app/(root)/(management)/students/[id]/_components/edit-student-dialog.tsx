@@ -33,7 +33,7 @@ export function EditStudentDialog() {
     const open = useStudentStore((s) => s.open)
     const closeDialog = useStudentStore((s) => s.closeDialog)
     const updateStudent = useStudentStore((s) => s.updateStudent)
-    const student = useStudentStore((s) => s.data!.student)
+    const student = useStudentStore((s) => s.data!)
     const [saving, setSaving] = useState(false);
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string>(student?.image ?? "");
@@ -42,10 +42,9 @@ export function EditStudentDialog() {
 
     const defaultValues: FormSchema = student ? {
         id: student.id,
-        userId: student.userId,
         name: student.name,
         gender: student.gender,
-        dob: toInputDate(student.dob),
+        dob: toInputDate(student.dateOfBirth),
         image: student.image ?? "",
         admissionNumber: student.admissionNumber,
         class: student.class,
@@ -53,7 +52,6 @@ export function EditStudentDialog() {
         status: student.status,
     } : {
         id: "",
-        userId: "",
         name: "",
         gender: "Male",
         dob: "",
@@ -73,10 +71,9 @@ export function EditStudentDialog() {
         if (open && student) {
             const values: FormSchema = {
                 id: student.id,
-                userId: student.userId,
                 name: student.name,
                 gender: student.gender,
-                dob: toInputDate(student.dob),
+                dob: toInputDate(student.dateOfBirth),
                 image: student.image ?? "",
                 admissionNumber: student.admissionNumber,
                 class: student.class,
@@ -95,7 +92,7 @@ export function EditStudentDialog() {
             // Convert date strings back to ISO format for storage
             const updatedStudent: StudentProfile = {
                 ...data,
-                dob: new Date(data.dob).toISOString().split('T')[0],
+                dateOfBirth: new Date(data.dob).toISOString().split('T')[0],
                 enrollmentDate: new Date(data.enrollmentDate).toISOString().split('T')[0],
             };
             await new Promise((r) => setTimeout(r, 300));

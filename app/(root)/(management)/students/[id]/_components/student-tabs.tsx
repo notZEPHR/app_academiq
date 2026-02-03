@@ -1,6 +1,6 @@
 "use client";
 
-import React, {Suspense, useEffect, useState} from "react";
+import React from "react";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
@@ -18,38 +18,19 @@ import {
     UserCircle2,
     XCircle,
 } from "lucide-react";
-import type {
-    AttendanceSummary,
-    BehaviorNote,
-    ClassItem,
-    GradeEntry,
-    StudentGuardian,
-    StudentProfile,
-    Subject,
-} from "./mock-data";
+import type {AttendanceSummary, GradeEntry, StudentGuardian,} from "./mock-data";
 import {cn} from "@/lib/utils";
 import {useAuthStore} from "@/lib/store/auth-store";
-import {BehaviourNotesSkeleton} from "@/components/global-skeletons";
+import {BehaviourNotesSkeleton, ClassSubjectsSkeleton} from "@/components/global-skeletons";
+import {useQuery} from "@tanstack/react-query";
+import {StudentInfo} from "@/types/utils";
+import {getClassSubjects, getStudentBehaviourNotes} from "@/lib/actions/db-queries";
 
 export type StudentTabsProps = {
-    student: StudentProfile;
-    subjects: Subject[];
-    classes: ClassItem[];
-    grades: GradeEntry[];
-    attendance: AttendanceSummary;
-    guardians: StudentGuardian[];
-    behaviorNotes: BehaviorNote[];
+    student: StudentInfo;
 };
 
-export function StudentTabs(props: StudentTabsProps) {
-    const {
-        student,
-        subjects,
-        grades,
-        attendance,
-        guardians,
-        behaviorNotes,
-    } = props;
+export function StudentTabs(student: StudentTabsProps) {
 
     return (
         <Tabs defaultValue="overview" className="w-full">
@@ -75,27 +56,21 @@ export function StudentTabs(props: StudentTabsProps) {
             </div>
 
             <TabsContent value="overview" className="mt-6">
-                <Suspense fallback={<Suspense fallback={null}/>}>
-
-                </Suspense>
                 <OverviewTab
-                    student={student}
-                    attendance={attendance}
-                    grades={grades}
-                    behaviorNotes={behaviorNotes}
+                    student={student.student}
                 />
             </TabsContent>
 
             <TabsContent value="subjects" className="mt-6">
-                <SubjectsTab subjects={subjects}/>
+                <SubjectsTab classId={student.student.classId}/>
             </TabsContent>
-            <TabsContent value="performance" className="mt-6">
-                <PerformanceTab attendance={attendance} grades={grades}/>
-            </TabsContent>
+            {/*<TabsContent value="performance" className="mt-6">*/}
+            {/*    <PerformanceTab attendance={attendance} grades={grades}/>*/}
+            {/*</TabsContent>*/}
 
-            <TabsContent value="guardians" className="mt-6">
-                <GuardiansTab guardians={guardians}/>
-            </TabsContent>
+            {/*<TabsContent value="guardians" className="mt-6">*/}
+            {/*    <GuardiansTab guardians={guardians}/>*/}
+            {/*</TabsContent>*/}
         </Tabs>
     );
 }
@@ -125,59 +100,15 @@ function Stat({
     );
 }
 
-function OverviewTab({
-                         student,
-                         attendance,
-                         grades,
-                         behaviorNotes,
-                     }: {
-    student: StudentProfile;
-    attendance: AttendanceSummary;
-    grades: GradeEntry[];
-    behaviorNotes: BehaviorNote[];
-}) {
-
-    const [data, setData] = useState<{
-        student: StudentProfile;
-        attendance: AttendanceSummary;
-        grades: GradeEntry[];
-        behaviorNotes: BehaviorNote[];
-    } | null>(null)
-
-
-    const avg = grades.length
-        ? Math.round(grades.reduce((s, g) => s + g.score, 0) / grades.length)
-        : 0;
-    const attendanceRate = attendance.total
-        ? Math.round((attendance.present / attendance.total) * 100)
-        : 0;
-
-    const classTeacher = [
-        {class: "7A", teacher: "Mrs.Sarah Johnson"},
-        {class: "6C", teacher: "Mr.Benedict Sanga"},
-        {class: "5B", teacher: "Mr.Aloyce Luchiga"},
-        {class: "7C", teacher: "Mrs.Jane Doe"},
-        {class: "5A", teacher: "Mr.Kajuna Mbosso"},
-        {class: "7D", teacher: "Mrs.Catherine Mbugani"},
-    ];
-
-    const selectedTeacher =
-        classTeacher.find((t) => t.class === student.class)?.teacher ?? "";
+function OverviewTab({student}: { student: StudentInfo }) {
 
     const role = useAuthStore((state) => state.user?.userRole)
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setData({
-                student,
-                attendance,
-                grades,
-                behaviorNotes,
-            })
-        }, 2000)
-
-        return () => clearTimeout(timer);
-    }, [student, attendance, grades, behaviorNotes])
+    const {data: behaviourNotes, isPending: loadingBehaviourNotes} = useQuery({
+        queryKey: ['behavior-notes', student.id],
+        queryFn: () => getStudentBehaviourNotes(student.id),
+        staleTime: 24 * 60 * 60 * 1000
+    })
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -191,59 +122,35 @@ function OverviewTab({
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <Info
                             label="Full Name"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : student.name
-                            }
+                            value={student.name}
                         />
                         <Info
                             label="Gender"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : student.gender
-                            }
+                            value={student.gender}
                         />
                         <Info
                             label="Date of Birth"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : new Date(student.dob).toLocaleDateString()
-                            }
+                            value={new Date(student.dateOfBirth).toLocaleDateString()}
                         />
                         <Info
                             label="Admission No."
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : student.admissionNumber
-                            }
+                            value={student.admissionNumber}
                         />
                         <Info
                             label="Class"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : student.class
-                            }
+                            value={student.class}
                         />
                         <Info
                             label="Class Teacher"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : selectedTeacher
-                            }
+                            value={student.classTeacher}
                         />
                         <Info
                             label="Enrollment Date"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : new Date(student.enrollmentDate).toLocaleDateString()
-                            }
+                            value={new Date(student.enrollmentDate).toLocaleDateString()}
                         />
                         <Info
                             label="Academic Status"
-                            value={!data
-                                ? <Skeleton className="h-5 w-full rounded-md"/>
-                                : <Badge>{student.status}</Badge>
-                            }
+                            value={<Badge>{student.status}</Badge>}
                         />
                     </CardContent>
                 </Card>
@@ -253,36 +160,36 @@ function OverviewTab({
                         <CardTitle>Behavior Notes</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {!data
+                        {loadingBehaviourNotes
                             ? (
                                 <BehaviourNotesSkeleton/>
                             )
                             : (
                                 <>
-                                    {behaviorNotes.map((b) => (
-                                        <div key={b.id} className="flex items-start gap-3">
-                                            <div
-                                                className={cn(
-                                                    "mt-1 h-2 w-2 rounded-full",
-                                                    b.type === "positive"
-                                                        ? "bg-emerald-500"
-                                                        : b.type === "warning"
-                                                            ? "bg-rose-500"
-                                                            : "bg-gray-400"
-                                                )}
-                                            />
-                                            <div>
-                                                <div className="text-sm font-medium">
-                                                    {new Date(b.date).toLocaleDateString()}
-                                                </div>
-                                                <div className="text-sm text-muted-foreground">
-                                                    {b.note}
+                                    {behaviourNotes?.length ? (
+                                        behaviourNotes.map((b) => (
+                                            <div key={b.id} className="flex items-start gap-3">
+                                                <div
+                                                    className={cn(
+                                                        "mt-1 h-2 w-2 rounded-full",
+                                                        b.type === "positive"
+                                                            ? "bg-emerald-500"
+                                                            : b.type === "warning"
+                                                                ? "bg-rose-500"
+                                                                : "bg-gray-400"
+                                                    )}
+                                                />
+                                                <div>
+                                                    <div className="text-sm font-medium">
+                                                        {new Date(b.date).toLocaleDateString()}
+                                                    </div>
+                                                    <div className="text-sm text-muted-foreground">
+                                                        {b.note}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    ))}
-
-                                    {!behaviorNotes.length && (
+                                        ))
+                                    ) : (
                                         <div className="text-sm text-muted-foreground">
                                             No behavior notes recorded.
                                         </div>
@@ -297,17 +204,11 @@ function OverviewTab({
             <div className="space-y-6">
                 <Stat
                     label="Average Grade"
-                    value={!data
-                        ? <Skeleton className="h-[30px] w-[50px] rounded-md bg-muted-foreground/15"/>
-                        : `${avg}%`
-                    }
+                    value={student.averageGrade === null ? 0 : `${student.averageGrade}%`}
                     icon={GraduationCap}/>
                 <Stat
                     label="Attendance Rate"
-                    value={!data
-                        ? <Skeleton className="h-[30px] w-[50px] rounded-md bg-muted-foreground/15"/>
-                        : `${attendanceRate}%`
-                    }
+                    value={student.attendanceRate === null ? 0 : `${student.attendanceRate}%`}
                     icon={CheckCircle2}
                 />
                 {role === 'admin' && (
@@ -338,7 +239,13 @@ function Info({label, value}: { label: string; value: React.ReactNode }) {
     );
 }
 
-function SubjectsTab({subjects}: { subjects: Subject[] }) {
+function SubjectsTab({classId}: { classId: string }) {
+    const {data: subjects, isPending: loadingSubjects} = useQuery({
+        queryKey: ['student-subjects', classId],
+        queryFn: () => getClassSubjects(classId),
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
     return (
         <Card>
             <CardHeader className="flex-row items-center justify-between">
@@ -346,7 +253,7 @@ function SubjectsTab({subjects}: { subjects: Subject[] }) {
                     <BookOpen className="h-5 w-5"/>
                     Subjects
                 </CardTitle>
-                <Button size="sm" variant="outline">
+                <Button size="sm" variant="outline" className="cursor-pointer">
                     Add Subject
                 </Button>
             </CardHeader>
@@ -355,21 +262,32 @@ function SubjectsTab({subjects}: { subjects: Subject[] }) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                {/*<TableHead>Code</TableHead>*/}
                                 <TableHead>Name</TableHead>
                                 <TableHead>Teacher</TableHead>
-                                {/*<TableHead>Classroom</TableHead>*/}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {subjects.map((s) => (
-                                <TableRow key={s.code}>
-                                    {/*<TableCell className="font-medium">{s.code}</TableCell>/*/}
-                                    <TableCell>{s.name}</TableCell>
-                                    <TableCell>{s.teacher}</TableCell>
-                                    {/*<TableCell>{s.classroom}</TableCell>*/}
-                                </TableRow>
-                            ))}
+                            {loadingSubjects ? (
+                                <ClassSubjectsSkeleton/>
+                            ) : (
+                                subjects?.length ? (
+                                    subjects.map((s) => (
+                                        <TableRow key={s.id}>
+                                            <TableCell>{s.name}</TableCell>
+                                            <TableCell>{s.teacher}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell
+                                            colSpan={2}
+                                            className="text-center"
+                                        >
+                                            No Subject Data
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            )}
                         </TableBody>
                     </Table>
                 </div>

@@ -181,7 +181,6 @@ export default function AdmissionTable() {
     };
 
     const handleDelete = () => {
-        console.log("The application is rejected")
         toast.success("The application has been rejected.");
         setDeleteDialogOpen(false);
     }

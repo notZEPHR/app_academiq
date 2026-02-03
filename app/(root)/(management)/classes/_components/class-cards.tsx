@@ -32,7 +32,6 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
     const handleDelete = () => {
-        console.log("This will delete the exam");
         setDeleteDialogOpen(false);
     };
 

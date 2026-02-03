@@ -28,7 +28,6 @@ function AddSubjectForm({departmentName}: { departmentName: string }) {
         const formData = new FormData(event.currentTarget);
         const subjectName = formData.get("subject") as string;
         // In a real implementation this would update backend/state
-        console.log("New subject for department", departmentName, "=>", subjectName);
         // You could reset the form if desired
         event.currentTarget.reset();
     };

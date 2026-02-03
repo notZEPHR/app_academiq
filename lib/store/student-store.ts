@@ -1,10 +1,11 @@
 import {create} from "zustand";
-import {StudentBundle, StudentProfile} from "@/app/(root)/(management)/students/[id]/_components/mock-data";
+import {StudentProfile} from "@/app/(root)/(management)/students/[id]/_components/mock-data";
+import {StudentInfo} from "@/types/utils";
 
 type StudentStore = {
-    data: StudentBundle | null,
+    data: StudentInfo | null,
     open: boolean;
-    setInitialData: (d: StudentBundle) => void;
+    setInitialData: (d: StudentInfo | undefined) => void;
     openDialog: () => void;
     closeDialog: () => void;
     updateStudent: (updated: StudentProfile) => void

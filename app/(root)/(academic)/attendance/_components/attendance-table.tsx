@@ -207,7 +207,6 @@ export default function AttendanceTable() {
     };
 
     const handleDelete = () => {
-        console.log("The attendance is deleted")
         toast.success("The attendance has been deleted.");
         setDeleteDialogOpen(false);
     }

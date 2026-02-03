@@ -45,7 +45,6 @@ const ExpensesTable = ({data}: ExpensesTableProps) => {
 
     const handleAction = (expense: string, expenseId: string, actionType = "view") => {
         setPendingAction({id: expenseId, type: actionType});
-        console.log("expense:", expense);
         setSelectedRecord(expense);
         setOpen(true)
         setTimeout(() => {

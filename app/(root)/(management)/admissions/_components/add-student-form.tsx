@@ -221,7 +221,6 @@ export default function AddStudentForm({
             form.reset(updatedData);
         } else {
             // Final step submission
-            console.log("the updated data is:", updatedData);
             setTimeout(() => {
                 if (onSubmit) {
                     onSubmit(updatedData as FormData);

@@ -73,7 +73,6 @@ export default function AddScheduleForm({className, onCompleteChange}: AddSchedu
     const {isSubmitting} = form.formState;
 
     const onSubmit = (data: FormSchema) => {
-        console.log("Schedule data:", data);
         setTimeout(() => {
             setIsComplete(true);
             onCompleteChange?.(true);

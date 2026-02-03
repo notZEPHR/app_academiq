@@ -306,3 +306,33 @@ export type UpcomingEventsData = {
     description: string;
     time: string;
 }
+
+export type StudentInfo = {
+    id: string;
+    name: string;
+    admissionNumber: string;
+    enrollmentDate: string;
+    dateOfBirth: string;
+    gender: Gender;
+    status: StudentStatus;
+    classId: string;
+    class: string;
+    classTeacher: string;
+    averageGrade: string;
+    letterGrade: string;
+    attendanceRate: string;
+    image: string;
+}
+
+export type BehaviorNote = {
+    id: string;
+    date: string;
+    note: string;
+    type: "positive" | "warning" | "neutral";
+};
+
+export type Subject = {
+    id: string;
+    name: string;
+    teacher: string;
+};

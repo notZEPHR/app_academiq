@@ -84,7 +84,6 @@ export default function EditDepartmentForm({
     const {isSubmitting} = form.formState;
 
     const onSubmit = async (data: FormSchema) => {
-        console.log("Updated department data:", data);
         setTimeout(() => {
             setIsComplete(true);
             onCompleteChange?.(true);

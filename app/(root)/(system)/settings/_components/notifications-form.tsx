@@ -35,7 +35,6 @@ const NotificationsForm = ({className}: NotificationsFormProps) => {
 
     // Form Submission
     const onSubmit = async (data: formSchema) => {
-        console.log("The data is:", data);
         await new Promise((resolve) => setTimeout(resolve, 1000));
         toast.success("Notification Preferences Saved");
     };

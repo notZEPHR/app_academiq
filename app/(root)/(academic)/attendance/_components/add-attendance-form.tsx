@@ -138,7 +138,7 @@ export default function AddAttendanceForm({classes, className, onCompleteChange}
             setIsComplete(true);
             onCompleteChange?.(true);
         } catch (error) {
-            console.log(error);
+            console.error(error);
         }
         // you could reset() here if needed, but we keep the data visible
         // reset(defaultValues);

@@ -1,5 +1,6 @@
 import React from 'react'
 import {Skeleton} from "@/components/ui/skeleton";
+import {TableCell, TableRow} from "@/components/ui/table";
 
 export const ChartsSkeleton = () => {
     return (
@@ -77,5 +78,22 @@ export const BehaviourNotesSkeleton = () => {
                 <Skeleton className="h-2.5 w-[150px] rounded-md bg-muted-foreground/15"/>
             </div>
         </div>
+    )
+}
+
+export const ClassSubjectsSkeleton = () => {
+    return (
+        <>
+            {Array.from({length: 5}).map((_, index) => (
+                <TableRow key={index}>
+                    <TableCell>
+                        <Skeleton className="h-4 w-[150px] rounded-md bg-muted-foreground/15"/>
+                    </TableCell>
+                    <TableCell>
+                        <Skeleton className="h-4 w-[150px] rounded-md bg-muted-foreground/15"/>
+                    </TableCell>
+                </TableRow>
+            ))}
+        </>
     )
 }

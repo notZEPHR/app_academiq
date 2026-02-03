@@ -73,7 +73,6 @@ export default function EditClassForm({className, initialData, onCompleteChange}
     const {isSubmitting} = form.formState;
 
     const onSubmit = async (data: FormSchema) => {
-        console.log("Updated class data:", data);
         setTimeout(() => {
             setIsComplete(true);
             onCompleteChange?.(true);

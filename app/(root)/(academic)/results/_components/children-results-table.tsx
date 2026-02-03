@@ -59,7 +59,6 @@ export default function ChildrenResultsTable({data}: ResultsTableProps) {
     const handleAction = (results: string, resultId: string, actionType: string) => {
         if (actionType === "view") {
             setPendingAction({id: resultId, type: actionType});
-            console.log("result", results);
             setSelectedResult(results);
             setOpen(true)
         }
