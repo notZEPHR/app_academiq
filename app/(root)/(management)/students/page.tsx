@@ -9,7 +9,6 @@ export default async function StudentsPage() {
 
     const role = session.user.userRole as Role
     if (role === "user" || role === null) unauthorized()
-
     if ((role !== "admin" && role !== "secretary" && role !== "teacher")) forbidden()
 
     return (

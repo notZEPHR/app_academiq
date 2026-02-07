@@ -1,13 +1,11 @@
 "use client";
 
-import React, {useEffect, useState} from "react";
+import React, {useRef, useState} from "react";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Separator} from "@/components/ui/separator";
-import type {StudentProfile} from "./mock-data";
-import FileUpload from "@/components/file-upload";
 import {useStudentStore} from "@/lib/store/student-store";
 import {useClassStore} from "@/lib/store/class-store";
 import {Controller, useForm} from "react-hook-form";
@@ -15,13 +13,17 @@ import {zodResolver} from "@hookform/resolvers/zod";
 import {z} from "zod";
 import {editStudentSchema} from "@/lib/formSchemas";
 import {Field, FieldError, FieldLabel} from "@/components/ui/field";
+import FileUploader from "@/app/(root)/_components/file-uploader";
+import {StudentInfo} from "@/types/utils";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {removeStudentImage, updateStudentData} from "@/lib/actions/user-actions";
+import {getAllClasses} from "@/lib/actions/db-queries";
+import {capitalizeFirstLetter} from "@/lib/utils";
 
 type FormSchema = z.infer<typeof editStudentSchema>;
 
-const classes = ["6A", "6B", "6C", "6D", "7A", "7B", "7C", "7D"];
-
 function toInputDate(isoOrDate: string) {
-    // Ensure YYYY-MM-DD for input[type=date]
     const d = new Date(isoOrDate);
     const yyyy = d.getFullYear();
     const mm = String(d.getMonth() + 1).padStart(2, "0");
@@ -29,33 +31,38 @@ function toInputDate(isoOrDate: string) {
     return `${yyyy}-${mm}-${dd}`;
 }
 
-export function EditStudentDialog() {
+export type EditStudentProps = {
+    student: StudentInfo;
+};
+
+export function EditStudentDialog(student: EditStudentProps) {
+    const {name, gender, dateOfBirth, admissionNumber, enrollmentDate, status, image} = student.student;
+
     const open = useStudentStore((s) => s.open)
     const closeDialog = useStudentStore((s) => s.closeDialog)
-    const updateStudent = useStudentStore((s) => s.updateStudent)
-    const student = useStudentStore((s) => s.data!)
-    const [saving, setSaving] = useState(false);
-    const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string>(student?.image ?? "");
+    const [previewUrl, setPreviewUrl] = useState<string>(image ?? "");
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const {data: allClasses} = useQuery({
+        queryKey: ['all-classes'],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
 
     const setClass = useClassStore((state) => state.setClass);
 
-    const defaultValues: FormSchema = student ? {
-        id: student.id,
-        name: student.name,
-        gender: student.gender,
-        dob: toInputDate(student.dateOfBirth),
-        image: student.image ?? "",
-        admissionNumber: student.admissionNumber,
-        class: student.class,
-        enrollmentDate: toInputDate(student.enrollmentDate),
-        status: student.status,
+    const defaultValues: Omit<FormSchema, "image"> = student ? {
+        name,
+        gender,
+        dateOfBirth: toInputDate(dateOfBirth),
+        admissionNumber,
+        class: student.student.class,
+        enrollmentDate: toInputDate(enrollmentDate),
+        status,
     } : {
-        id: "",
         name: "",
-        gender: "Male",
-        dob: "",
-        image: "",
+        gender: undefined,
+        dateOfBirth: "",
         admissionNumber: "",
         class: "",
         enrollmentDate: "",
@@ -67,41 +74,70 @@ export function EditStudentDialog() {
         defaultValues,
     });
 
-    useEffect(() => {
+    React.useEffect(() => {
         if (open && student) {
-            const values: FormSchema = {
-                id: student.id,
-                name: student.name,
-                gender: student.gender,
-                dob: toInputDate(student.dateOfBirth),
-                image: student.image ?? "",
-                admissionNumber: student.admissionNumber,
-                class: student.class,
-                enrollmentDate: toInputDate(student.enrollmentDate),
-                status: student.status,
+            const values: Omit<FormSchema, "image"> = {
+                name,
+                gender,
+                dateOfBirth: toInputDate(dateOfBirth),
+                admissionNumber,
+                class: student.student.class,
+                enrollmentDate: toInputDate(enrollmentDate),
+                status,
             };
             form.reset(values);
-            setUploadedFile(null);
-            setPreviewUrl(student.image ?? "");
+            setPreviewUrl(image ?? "");
         }
     }, [open, student, form]);
 
-    const onSubmit = async (data: FormSchema) => {
-        setSaving(true);
-        try {
-            // Convert date strings back to ISO format for storage
-            const updatedStudent: StudentProfile = {
-                ...data,
-                dateOfBirth: new Date(data.dob).toISOString().split('T')[0],
-                enrollmentDate: new Date(data.enrollmentDate).toISOString().split('T')[0],
-            };
-            await new Promise((r) => setTimeout(r, 300));
-            updateStudent(updatedStudent);
-            closeDialog();
-        } finally {
-            setSaving(false);
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, onChange: (file: File | null) => void) => {
+        const file = e.target.files?.[0]
+        if (file) {
+            if (previewUrl.startsWith("blob:")) {
+                URL.revokeObjectURL(previewUrl);
+            }
+            onChange(file);
+            setPreviewUrl(URL.createObjectURL(file));
+        } else {
+            onChange(null)
+            setPreviewUrl("")
         }
+    }
+
+    const queryClient = useQueryClient();
+    const {mutate: updateStudentInfo, isPending: updatingStudent} = useMutation({
+        mutationFn: updateStudentData,
+        onSuccess: () => {
+            closeDialog();
+            toast.success("Student profile updated!");
+            queryClient.invalidateQueries({
+                queryKey: ["student"]
+            })
+        },
+        onError: (err) => {
+            toast.error(err.message || "Failed to update student profile");
+        }
+    })
+
+    const id = student.student.id;
+    const onSubmit = (data: FormSchema) => {
+        updateStudentInfo({data, id})
     };
+
+    const {mutate: removeImage, isPending: removingImage} = useMutation({
+        mutationFn: removeStudentImage,
+        onError: (error: Error) => {
+            toast.error(error.message)
+        },
+        onSuccess: () => {
+            toast.success("Profile photo removed successfully, please save the changes");
+            queryClient.invalidateQueries({queryKey: ["student"]})
+        }
+    })
+
+    const handleRemoveImage = (id: string) => {
+        removeImage(id)
+    }
 
     return (
         <Dialog open={open} onOpenChange={closeDialog}>
@@ -150,8 +186,8 @@ export function EditStudentDialog() {
                                                 <SelectValue placeholder="Select gender"/>
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="Male">Male</SelectItem>
-                                                <SelectItem value="Female">Female</SelectItem>
+                                                <SelectItem value="male">Male</SelectItem>
+                                                <SelectItem value="female">Female</SelectItem>
                                             </SelectContent>
                                         </Select>
                                         {fieldState.invalid && (
@@ -162,7 +198,7 @@ export function EditStudentDialog() {
                             />
 
                             <Controller
-                                name="dob"
+                                name="dateOfBirth"
                                 control={form.control}
                                 render={({field, fieldState}) => (
                                     <Field data-invalid={fieldState.invalid}>
@@ -214,8 +250,9 @@ export function EditStudentDialog() {
                                                 <SelectValue placeholder="Select class"/>
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {classes.map((cls) => (
-                                                    <SelectItem key={cls} value={cls}>{cls}</SelectItem>
+                                                {allClasses?.map((cls) => (
+                                                    <SelectItem key={cls.id}
+                                                                value={cls.name}>{capitalizeFirstLetter(cls.name)}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
@@ -261,6 +298,7 @@ export function EditStudentDialog() {
                                                 <SelectItem value="active">Active</SelectItem>
                                                 <SelectItem value="suspended">Suspended</SelectItem>
                                                 <SelectItem value="expelled">Expelled</SelectItem>
+                                                <SelectItem value="inActive">Inactive</SelectItem>
                                             </SelectContent>
                                         </Select>
                                         {fieldState.invalid && (
@@ -274,49 +312,39 @@ export function EditStudentDialog() {
                                 name="image"
                                 control={form.control}
                                 render={({field, fieldState}) => (
-                                    <Field data-invalid={fieldState.invalid} className="md:col-span-2">
+                                    <Field data-invalid={fieldState.invalid}>
                                         <FieldLabel>Profile Photo</FieldLabel>
-                                        <Input
-                                            {...field}
-                                            placeholder="https://..."
-                                            onChange={(e) => {
-                                                field.onChange(e.target.value);
-                                                setPreviewUrl(e.target.value);
-                                            }}
-                                            aria-invalid={fieldState.invalid}
-                                        />
-                                        <div className="mt-2">
-                                            <FileUpload
-                                                className="w-full h-30 sm:h-28 rounded-md border"
-                                                acceptedFileTypes={["image/png", "image/jpeg", "image/webp"]}
-                                                maxFileSize={5 * 1024 * 1024}
-                                                currentFile={uploadedFile}
-                                                previewUrl={previewUrl}
-                                                onFileRemove={() => {
-                                                    setUploadedFile(null);
-                                                    field.onChange("");
-                                                    setPreviewUrl("");
-                                                }}
-                                                onUploadSuccess={(file) => {
-                                                    setUploadedFile(file);
-                                                    const localUrl = URL.createObjectURL(file);
-                                                    setPreviewUrl(localUrl);
-                                                    field.onChange(localUrl);
-                                                }}
-                                                onUploadError={() => {
-                                                    // Error handling is done by FileUpload component
-                                                }}
-                                                validateFile={(file) => {
-                                                    if (!file.type.startsWith("image/")) {
-                                                        return {
-                                                            code: "invalid_type",
-                                                            message: "Please select an image file",
-                                                        };
-                                                    }
-                                                    return null;
-                                                }}
+                                        <>
+                                            <Input
+                                                id="image"
+                                                type="file"
+                                                ref={fileInputRef}
+                                                onChange={(e) =>
+                                                    handleImageChange(e, field.onChange)
+                                                }
+                                                aria-invalid={fieldState.invalid}
+                                                aria-describedby={
+                                                    fieldState.invalid ? "image-error" : undefined
+                                                }
                                             />
-                                        </div>
+
+                                            {previewUrl && (
+                                                <FileUploader
+                                                    previewUrl={previewUrl}
+                                                    onRemove={() => {
+                                                        form.setValue("image", null)
+                                                        if (fileInputRef.current) {
+                                                            fileInputRef.current.value = ""
+                                                        }
+                                                        if (previewUrl.startsWith("blob:")) {
+                                                            URL.revokeObjectURL(previewUrl);
+                                                        }
+                                                        setPreviewUrl("");
+                                                        handleRemoveImage(id)
+                                                    }}
+                                                />
+                                            )}
+                                        </>
                                         {fieldState.invalid && (
                                             <FieldError errors={[fieldState.error]} className="text-xs"/>
                                         )}
@@ -331,12 +359,17 @@ export function EditStudentDialog() {
                                 type="button"
                                 variant="outline"
                                 onClick={closeDialog}
-                                disabled={saving}
+                                disabled={updatingStudent || removingImage}
+                                className="cursor-pointer"
                             >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={saving}>
-                                {saving ? "Saving..." : "Save changes"}
+                            <Button
+                                type="submit"
+                                disabled={updatingStudent || removingImage}
+                                className="cursor-pointer"
+                            >
+                                {updatingStudent ? "Saving..." : "Save changes"}
                             </Button>
                         </div>
                     </form>

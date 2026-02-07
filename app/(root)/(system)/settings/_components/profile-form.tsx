@@ -15,6 +15,7 @@ import FileUploader from "@/app/(root)/_components/file-uploader";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {removeUserImage, updateUserData} from "@/lib/actions/user-actions";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {Gender} from "@/types/utils";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 
@@ -59,7 +60,7 @@ interface UserIdentity {
     name: string
     image?: string | null | undefined
     imageKey?: string | null | undefined
-    gender: string
+    gender: Gender
     phone?: string | null | undefined
     userRole?: string | null | undefined
     banned: boolean | null | undefined
@@ -73,7 +74,6 @@ interface ProfileFormProps {
 }
 
 const ProfileForm = ({className, user}: ProfileFormProps) => {
-    // const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string>(user?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -81,7 +81,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
         name: user?.name ?? "",
         email: user?.email ?? "",
         phone: user?.phone ?? null,
-        gender: user?.gender ?? "",
+        gender: user?.gender ?? undefined,
     };
 
     React.useEffect(() => {
@@ -104,7 +104,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
                 name: user.name ?? "",
                 email: user.email ?? "",
                 phone: user.phone ?? null,
-                gender: user.gender ?? "",
+                gender: user.gender ?? undefined,
             })
         }
     }, [user, form])

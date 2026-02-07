@@ -32,7 +32,6 @@ import {cn} from "@/lib/utils";
 import {Application, ApplicationActionType, ApplicationStatus} from "@/types/utils";
 import {applicationStatusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
-import AddStudentForm from "./add-student-form";
 import CustomLoader from "@/components/custom-loader";
 import {
     AlertDialog,
@@ -45,6 +44,9 @@ import {
     AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import {toast} from "sonner";
+import dynamic from "next/dynamic";
+
+const AddStudentForm = dynamic(() => import("./add-student-form"), {ssr: false})
 
 // Extend the application row locally to include guardians for the details view
 type AdmissionTable = Application & {

@@ -9,7 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import React, {useEffect, useState} from "react";
+import React, {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -28,26 +28,24 @@ import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
-import {Status, Teacher} from "@/types/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
+import {Status} from "@/types/utils";
 import {statusConfig} from "@/constants/utils";
 import AddTeacherForm from "./add-teacher-form";
 import Link from "next/link";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {TableSkeleton} from "@/components/global-skeletons";
+import {useQuery} from "@tanstack/react-query";
+import {getAllTeachers} from "@/lib/actions/db-queries";
 
-type TeachersTable = Omit<
-    Teacher,
-    | "phone"
-    | "gender"
-    | "dob"
-    | "address"
-    | "image"
-    | "resume"
-    | "headOf"
-    | "hireDate"
-    | "nida"
->;
+type TeacherRow = {
+    id: string;
+    name: string;
+    email: string;
+    department: string;
+    subjects: string | string[];
+    status: Status;
+}
 
 function StatusBadge({status}: { status: Status }) {
     const config = statusConfig[status];
@@ -58,7 +56,7 @@ function StatusBadge({status}: { status: Status }) {
     );
 }
 
-const columns: ColumnDef<TeachersTable>[] = [
+const columns: ColumnDef<TeacherRow>[] = [
     {
         id: "select",
         header: ({table}) => (
@@ -82,17 +80,10 @@ const columns: ColumnDef<TeachersTable>[] = [
         enableHiding: false,
     },
     {
-        accessorKey: "userId",
-        header: "User Id",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("userId")}</span>
-        ),
-    },
-    {
         accessorKey: "name",
         header: "Name",
         cell: ({row}) => (
-            <span className="font-medium">{row.getValue("name")}</span>
+            <span className="font-medium">{capitalizeFirstLetter(row.getValue("name"))}</span>
         ),
     },
     {
@@ -103,18 +94,23 @@ const columns: ColumnDef<TeachersTable>[] = [
         ),
     },
     {
-        accessorKey: "subject",
-        header: "Subject ",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("subject")}</span>
-        ),
-    },
-    {
         accessorKey: "department",
         header: "Department ",
         cell: ({row}) => (
-            <span className="font-medium">{row.getValue("department")}</span>
+            <span className="font-medium">{capitalizeFirstLetter(row.getValue("department"))}</span>
         ),
+    },
+    {
+        accessorKey: "subjects",
+        header: "Subjects",
+        cell: ({row}) => {
+            const value: string | string[] = row.getValue("subjects");
+            return (
+                <span className="font-medium truncate">
+                        {Array.isArray(value) ? value.map(capitalizeFirstLetter).join(", ") : capitalizeFirstLetter(value)}
+                    </span>
+            )
+        },
     },
     {
         accessorKey: "status",
@@ -142,21 +138,20 @@ const columns: ColumnDef<TeachersTable>[] = [
     },
 ];
 
-interface TeacherData {
-    data: TeachersTable[]
-};
-
-export default function TeachersTable({data}: TeacherData) {
+export default function TeachersTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
 
-    // Remove this later when data is being fetched from the database
-    const [teachers, setTeachers] = useState<TeachersTable[] | null>(null);
-    const [loading, setLoading] = useState(true);
+    const {data: allTeachers, isPending} = useQuery({
+        queryKey: ['teachers'],
+        queryFn: getAllTeachers,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
 
+    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data: loading ? Array(5).fill({}) : data,
+        data: allTeachers ?? [],
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -165,7 +160,20 @@ export default function TeachersTable({data}: TeacherData) {
         onSortingChange: setSorting,
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
-        globalFilterFn: "includesString",
+        globalFilterFn: (row, _columnId, filterValue) => {
+            const search = filterValue.toLowerCase();
+
+            const subjectsStr = Array.isArray(row.original.subjects)
+                ? row.original.subjects.join(" ").toLowerCase()
+                : (row.original.subjects || "").toLowerCase();
+
+            return (
+                row.original.name.toLowerCase().includes(search) ||
+                row.original.email.toLowerCase().includes(search) ||
+                row.original.department.toLowerCase().includes(search) ||
+                subjectsStr.includes(search)
+            );
+        },
         state: {
             sorting,
             rowSelection,
@@ -175,15 +183,6 @@ export default function TeachersTable({data}: TeacherData) {
             pagination: {pageSize: 5},
         },
     });
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setTeachers(data);
-            setLoading(false);
-        }, 2000)
-
-        return () => clearTimeout(timer)
-    }, [data]);
 
     const pageCount = table.getPageCount();
     const currentPage = table.getState().pagination.pageIndex + 1;
@@ -262,7 +261,15 @@ export default function TeachersTable({data}: TeacherData) {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {isPending ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}
@@ -270,13 +277,10 @@ export default function TeachersTable({data}: TeacherData) {
                                         >
                                             {row.getVisibleCells().map((cell) => (
                                                 <TableCell key={cell.id}>
-                                                    {loading
-                                                        ? <TableSkeleton/>
-                                                        : flexRender(
-                                                            cell.column.columnDef.cell,
-                                                            cell.getContext()
-                                                        )
-                                                    }
+                                                    {flexRender(
+                                                        cell.column.columnDef.cell,
+                                                        cell.getContext()
+                                                    )}
                                                 </TableCell>
                                             ))}
                                         </TableRow>

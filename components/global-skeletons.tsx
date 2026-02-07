@@ -52,7 +52,7 @@ export const StudentTabsSkeleton = () => {
     return (
         <div className="space-y-6">
             <Skeleton className="h-[300px] w-full rounded-md bg-muted-foreground/15"/>
-            <Skeleton className="h-[50px] w-[600px] rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[50px] w-full rounded-md bg-muted-foreground/15"/>
             <Skeleton className="h-[300px] w-full rounded-md bg-muted-foreground/15"/>
             <Skeleton className="h-[250px] w-full rounded-md bg-muted-foreground/15"/>
             <Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>
@@ -94,6 +94,38 @@ export const ClassSubjectsSkeleton = () => {
                     </TableCell>
                 </TableRow>
             ))}
+        </>
+    )
+}
+
+export const AttendanceStatsSkeleton = () => {
+    return (
+        <>
+            <div className="grid grid-cols-3 gap-3 text-center">
+                <Skeleton className="h-20 w-full rounded-md bg-muted-foreground/15"/>
+                <Skeleton className="h-20 w-full rounded-md bg-muted-foreground/15"/>
+                <Skeleton className="h-20 w-full rounded-md bg-muted-foreground/15"/>
+            </div>
+            <div>
+                <div className="mb-2 text-sm text-muted-foreground">
+                    Attendance Rate
+                </div>
+                <div className="h-2.5 w-full rounded bg-muted-foreground/15">
+                    <Skeleton/>
+                </div>
+                <div className="mt-2 text-xs text-muted-foreground">
+                    <Skeleton className="h-2.5 w-[150px] rounded-md bg-muted-foreground/15"/>
+                </div>
+            </div>
+        </>
+    )
+}
+
+export const GuardiansSkeleton = () => {
+    return (
+        <>
+            <Skeleton className="h-[220px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[220px] w-full rounded-md bg-muted-foreground/15"/>
         </>
     )
 }

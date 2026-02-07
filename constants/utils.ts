@@ -9,7 +9,6 @@ import {
     Priority,
     Status,
 } from "@/types/utils";
-import {BookOpen, DollarSign, GraduationCap, Layers, Users,} from "lucide-react";
 
 export const socialIcons = [
     {name: "facebook", src: "/facebook", alt: "Facebook"},
@@ -173,108 +172,6 @@ export const feeStatusConfig: Record<
     },
 };
 
-
-export const teacherStats = [
-    {title: "Total classes", value: "4", icon: GraduationCap, change: "+12%"},
-    {title: "My Students", value: "85", icon: Users, change: "+5%"},
-    {title: "Subjects", value: "1", icon: BookOpen, change: "+8%"},
-    {title: "Pending Tasks", value: "3", icon: Layers, change: "+18%"},
-];
-
-export const parentStats = [
-    {title: "My Children", value: "1", icon: Users, change: "+5%"},
-    {title: "Outstanding Fess", value: "200,000/=", icon: DollarSign, change: "+12%"},
-    {title: "Class", value: "7B", icon: GraduationCap, change: "+8%"},
-    {title: "Recent Performance", value: "C", icon: BookOpen, change: "+18%"},
-];
-
-export const accountantStats = [
-    {
-        title: "Total Revenue",
-        value: "$45,678",
-        icon: DollarSign,
-        change: "+18%",
-    },
-    {
-        title: "Outstanding Fees",
-        value: "9,522,000/=",
-        icon: DollarSign,
-        change: "+18%",
-    },
-    {title: "Total Expenses", value: "24,546,994/=", icon: DollarSign, change: "+8%"},
-    {title: "Payments Received Today", value: "3,500,000/=", icon: DollarSign, change: "+18%"},
-];
-
-export const secretaryStats = [
-    {title: "Total Students", value: "1,234", icon: Users, change: "+12%"},
-    {title: "Total Teachers", value: "89", icon: GraduationCap, change: "+5%"},
-    {title: "New Admissions", value: "5", icon: Users, change: "+8%"},
-    {
-        title: "Pending Applications",
-        value: "10",
-        icon: Layers,
-        change: "+18%",
-    },
-];
-
-export const enrollmentChartData = [
-    {name: "Jan", students: 400},
-    {name: "Feb", students: 300},
-    {name: "Mar", students: 200},
-    {name: "Apr", students: 278},
-    {name: "May", students: 189},
-    {name: "Jun", students: 239},
-];
-
-export const revenueChartData = [
-    {name: "Jan", revenue: 12000000},
-    {name: "Feb", revenue: 13500000},
-    {name: "Mar", revenue: 12800000},
-    {name: "Apr", revenue: 15000000},
-    {name: "May", revenue: 16200000},
-]
-
-export const attendanceChartData = [
-    {name: "Week 1", attendance: 92},
-    {name: "Week 2", attendance: 89},
-    {name: "Week 3", attendance: 94},
-    {name: "Week 4", attendance: 90},
-];
-
-export const performanceChartData = [
-    {name: "A", students: 8},
-    {name: "B", students: 14},
-    {name: "C", students: 6},
-    {name: "D", students: 2},
-];
-
-export const childAttendanceChartData = [
-    {name: "Jan", attendance: 95},
-    {name: "Feb", attendance: 92},
-    {name: "Mar", attendance: 96},
-    {name: "Apr", attendance: 93},
-];
-
-export const childPerformanceChartData = [
-    {name: "Math", score: 78},
-    {name: "English", score: 85},
-    {name: "Science", score: 81},
-    {name: "History", score: 74},
-];
-
-export const revenueVsExpensesData = [
-    {name: "Jan", revenue: 12000000, expenses: 8000000},
-    {name: "Feb", revenue: 13500000, expenses: 9000000},
-    {name: "Mar", revenue: 12800000, expenses: 8500000},
-    {name: "Apr", revenue: 15000000, expenses: 9500000},
-];
-
-export const outstandingFeesData = [
-    {name: "7A", amount: 2400000},
-    {name: "7B", amount: 1800000},
-    {name: "7C", amount: 3100000},
-];
-
 export const lineData = [
     {year: "2020", averageScore: 62, passRate: 68, enrollment: 120},
     {year: "2021", averageScore: 65, passRate: 72, enrollment: 100},
@@ -305,34 +202,10 @@ export const stackedBarData = [
     {year: "2024", A: 150, B: 88, C: 40, D: 8, F: 2},
 ];
 
-export const adminRecentActivities = [
-    {title: "New student enrolled", description: "2 minutes ago"},
-    {title: "User invitation sent", description: "15 minutes ago"},
-    {title: "New announcementSchema posted", description: "1 hour ago"},
-];
-
-export const adminUpcomingEvents = [
-    {title: "Parent-Teacher Meeting", description: "01 October 2026, 2:00 PM"},
-    {title: "Science Fair", description: "Friday, 10:00 AM"},
-    {title: "Sports Day", description: "Next Monday"},
-];
-
 export const adminQuickActions = [
     {title: "Add New Student", link: "/admissions"},
     {title: "Create Announcement", link: "/announcements"},
     {title: "Schedule Exam", link: "/exams"},
-];
-
-export const teacherRecentActivities = [
-    {title: "Today's Attendance submitted", description: "10 minutes ago"},
-    {title: "Subject Results Submitted", description: "30 minutes ago"},
-    {title: "New Assignment created", description: "1 hour ago"},
-];
-
-export const teacherUpcomingEvents = [
-    {title: "Parent-Teacher Meeting", description: "Friday, 3:30 PM"},
-    {title: "Staff Meeting", description: "Tomorrow, 9:00 AM"},
-    {title: "Midterm Exams", description: "Next Wednesday, 08:00 AM"},
 ];
 
 export const teacherQuickActions = [
@@ -341,53 +214,17 @@ export const teacherQuickActions = [
     {title: "Upload Subject Results", link: "/results"},
 ];
 
-export const parentRecentActivities = [
-    {title: "Viewed child results", description: "5 minutes ago"},
-    {title: "Viewed announcements", description: "20 minutes ago"},
-    {title: "Viewed messages", description: "2 hours ago"},
-];
-
-export const parentUpcomingEvents = [
-    {title: "Parent-Teacher Meeting", description: "Tomorrow, 2:00 PM"},
-    {title: "Academic Visitation", description: "Saturday, 10:00 AM"},
-    {title: "NECTA Exams", description: "Next Monday"},
-];
-
 export const parentQuickActions = [
     {title: "View Children", link: "/children"},
     {title: "Check Timetable", link: "/timetable"},
     {title: "View Announcements", link: "/announcements"},
     {title: "View Messages", link: "/messages"},
-];
-
-export const secretaryRecentActivities = [
-    {title: "New student record added", description: "15 minutes ago"},
-    {title: "Fee payment recorded", description: "30 minutes ago"},
-    {title: "Schedule updated", description: "1 hour ago"},
-];
-
-export const secretaryUpcomingEvents = [
-    {title: "Staff Meeting", description: "Tomorrow, 10:00 AM"},
-    {title: "Enrollment Deadline", description: "Friday, 5:00 PM"},
-    {title: "School Event Prep", description: "Next Monday"},
-];
+]
 
 export const secretaryQuickActions = [
     {title: "Add Student Application", link: "/admissions"},
     {title: "Update Schedule", link: "/timetable"},
     {title: "Create Announcement", link: "/announcements"},
-];
-
-export const accountantRecentActivities = [
-    {title: "Monthly Salaries disbursed", description: "10 minutes ago"},
-    // { title: "Outstanding fees checked", description: "25 minutes ago" },
-    // { title: "Invoice generated", description: "1 hour ago" },
-];
-
-export const accountantUpcomingEvents = [
-    {title: "Financial Report Submission", description: "Tomorrow, 11:00 AM"},
-    {title: "Budget Review Meeting", description: "Friday, 3:00 PM"},
-    {title: "Audit Preparation", description: "Next Monday"},
 ];
 
 export const accountantQuickActions = [

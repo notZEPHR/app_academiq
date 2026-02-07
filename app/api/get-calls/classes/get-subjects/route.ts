@@ -27,7 +27,7 @@ export const GET = async (req: NextRequest) => {
         .select({
             id: subject.id,
             name: subject.name,
-            teacher: user.name,
+            teachers: user.name,
         })
         .from(classSubject)
         .innerJoin(subject, eq(classSubject.subjectId, subject.id))

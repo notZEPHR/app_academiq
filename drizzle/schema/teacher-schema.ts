@@ -21,6 +21,7 @@ export const teacher = pgTable("teacher", {
         dateOfBirth: date("date_of_birth").notNull(),
         resume: text("resume").notNull(),
         hiredOn: date("hired_on").notNull(),
+        status: text("status").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()

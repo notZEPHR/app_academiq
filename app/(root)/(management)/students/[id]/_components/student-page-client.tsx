@@ -20,7 +20,7 @@ const EditStudentDialog = dynamic(
 export function StudentPageClient({studentId}: { studentId: string }) {
 
     const {data, isPending} = useQuery({
-        queryKey: ['student-info', studentId],
+        queryKey: ['student', studentId],
         queryFn: () => getStudentsById(studentId),
         staleTime: Infinity
     })
@@ -30,15 +30,23 @@ export function StudentPageClient({studentId}: { studentId: string }) {
     const setInitialData = useStudentStore((state) => state.setInitialData);
 
     useEffect(() => {
-        setInitialData(studentInfo);
+        if (studentInfo) {
+            setInitialData(studentInfo);
+        }
     }, [studentInfo, setInitialData]);
 
-    if (!studentInfo) return (
-        <div>No student data, please refresh the page or try again later</div>
-    )
-
-
     if (isPending) return <StudentTabsSkeleton/>;
+
+    if (!studentInfo) {
+        return (
+            <div className="flex item-center justify-center py-20">
+                <p className="text-muted-foreground">
+                    No student info found. Please refresh the page or try again later.
+                </p>
+            </div>
+        )
+    }
+
 
     return (
         <div className="space-y-6">
@@ -46,7 +54,9 @@ export function StudentPageClient({studentId}: { studentId: string }) {
             <StudentTabs
                 student={studentInfo}
             />
-            <EditStudentDialog/>
+            <EditStudentDialog
+                student={studentInfo}
+            />
         </div>
     );
 }

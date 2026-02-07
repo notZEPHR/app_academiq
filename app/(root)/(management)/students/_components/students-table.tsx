@@ -20,27 +20,14 @@ import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
-import {Status, Student} from "@/types/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
+import {Status} from "@/types/utils";
 import {statusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import Link from "next/link";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getAllStudents} from "@/lib/actions/db-queries";
-
-type StudentsTable = Omit<
-    Student,
-    | "organizationId"
-    | "address"
-    | "dob"
-    | "gender"
-    | "guardian1"
-    | "guardian2"
-    | "image"
-    | "phone"
-    | "enrollmentDate"
->;
 
 type StudentRow = {
     id: string;
@@ -87,7 +74,7 @@ const columns: ColumnDef<StudentRow>[] = [
         accessorKey: "name",
         header: "Name",
         cell: ({row}) => (
-            <span className="font-medium truncate">{row.getValue("name")}</span>
+            <span className="font-medium truncate">{capitalizeFirstLetter(row.getValue("name"))}</span>
         ),
     },
     {
@@ -101,14 +88,14 @@ const columns: ColumnDef<StudentRow>[] = [
         accessorKey: "class",
         header: "Class ",
         cell: ({row}) => (
-            <span className="font-medium">{row.getValue("class")}</span>
+            <span className="font-medium">{capitalizeFirstLetter(row.getValue("class"))}</span>
         ),
     },
     {
         accessorKey: "classTeacher",
         header: "Class Teacher",
         cell: ({row}) => (
-            <span className="font-medium truncate">{row.getValue("classTeacher")}</span>
+            <span className="font-medium truncate">{capitalizeFirstLetter(row.getValue("classTeacher"))}</span>
         ),
     },
     {

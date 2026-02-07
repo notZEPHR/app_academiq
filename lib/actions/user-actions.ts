@@ -186,7 +186,7 @@ export const updateUserData = async ({data, user}: UserData) => {
     if (file) {
         formData.set("file", file);
 
-        const dbRes = await fetch("api/post-calls/user/upload-image/update-user-image", {
+        const dbRes = await fetch("api/post-calls/user/update-user-image", {
             method: "POST",
             body: formData
         })
@@ -232,12 +232,122 @@ export const updateUserData = async ({data, user}: UserData) => {
     return {emailChanged}
 }
 
+type StudentData = {
+    name: string;
+    gender?: string;
+    dateOfBirth: string;
+    admissionNumber: string;
+    enrollmentDate: string;
+    status: string;
+    image?: File | null | undefined;
+    class: string;
+}
+export const updateStudentData = async ({data, id}: { data: StudentData, id: string }) => {
+    const {name, gender, dateOfBirth, admissionNumber, enrollmentDate, status, image: file} = data
+    const studentClass = data.class
+
+    const formData = new FormData();
+
+    formData.set("id", id);
+    formData.set("name", name);
+    if (gender) {
+        formData.set("gender", gender)
+    }
+    formData.set("dateOfBirth", dateOfBirth)
+    formData.set("admissionNumber", admissionNumber)
+    formData.set("enrollmentDate", enrollmentDate)
+    formData.set("status", status)
+    formData.set("studentClass", studentClass)
+
+    if (file) {
+        formData.set("file", file);
+    }
+
+    const res = await fetch("/api/post-calls/student/update-student-data", {
+        method: "POST",
+        body: formData
+    })
+
+    if (!res.ok) {
+        console.error(await res.text())
+        throw new Error('Failed to update user image')
+    }
+
+    return await res.json()
+}
+
 export const removeUserImage = async () => {
-    const res = await fetch("/api/post-calls/user/upload-image/remove-user-image", {
-        method: "POST"
+    const res = await fetch("/api/delete-calls/user/remove-user-image", {
+        method: "DELETE"
     })
     if (!res.ok) {
         throw new Error('Failed to remove user image')
     }
     return res.json()
+}
+
+export const removeStudentImage = async (id: string) => {
+    const res = await fetch("/api/delete-calls/student/remove-student-image", {
+        method: "DELETE",
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({id})
+    })
+    if (!res.ok) {
+        throw new Error('Failed to remove user image')
+    }
+    return res.json()
+}
+
+type SubjectData = {
+    id: string
+    name: string
+    departmentId: string
+    classes: string[]
+    teachers: string[]
+}
+export const addSubject = async (data: Omit<SubjectData, "id">) => {
+    const {name, departmentId, classes, teachers} = data
+
+    const formData = new FormData();
+
+    formData.set("name", name);
+    formData.set("departmentId", departmentId);
+    formData.set("classes", classes.join(','));
+    formData.set("teachers", teachers.join(','));
+
+    const res = await fetch('/api/post-calls/subjects/add-subject', {
+        method: 'POST',
+        body: formData,
+    });
+
+    if (!res.ok) {
+        console.error(await res.text())
+        throw new Error('Failed to add subject')
+    }
+
+    return await res.json()
+}
+
+export const updateSubject = async (data: SubjectData) => {
+    const {id, name, departmentId, classes, teachers} = data
+
+    const formData = new FormData();
+
+    formData.set("id", id);
+    formData.set("name", name);
+    formData.set("departmentId", departmentId);
+    formData.set("classes", classes.join(','));
+    formData.set("teachers", teachers.join(','));
+
+    const res = await fetch('/api/post-calls/subjects/update-subject', {
+        method: 'PATCH',
+        body: formData,
+    });
+
+    if (!res.ok) {
+        console.error(await res.text())
+        throw new Error('Failed to update subject')
+    }
+
+    return await res.json()
 }

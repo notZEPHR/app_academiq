@@ -10,6 +10,7 @@ import {
     FolderOpen,
     GraduationCap,
     LayoutDashboard,
+    LibraryBig,
     MessageSquare,
     PersonStanding,
     School,
@@ -75,6 +76,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
                 {
                     title: "Academic",
                     items: [
+                        {title: "Subjects", url: "/subjects", icon: LibraryBig},
                         {title: "Attendance", url: "/attendance", icon: UserCheck},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
@@ -131,6 +133,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
                 {
                     title: "Academic",
                     items: [
+                        {title: "Subjects", url: "/subjects", icon: LibraryBig},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
                         {title: "Timetable", url: "/timetable", icon: Calendar},
@@ -180,6 +183,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
                 {
                     title: "Academic",
                     items: [
+                        {title: "Subjects", url: "/subjects", icon: LibraryBig},
                         {title: "Attendance", url: "/attendance", icon: UserCheck},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
@@ -227,6 +231,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
                 {
                     title: "Academic",
                     items: [
+                        {title: "Subjects", url: "/subjects", icon: LibraryBig},
                         {title: "Attendance", url: "/attendance", icon: UserCheck},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},

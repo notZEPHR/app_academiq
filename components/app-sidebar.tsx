@@ -26,10 +26,6 @@ import {useMessageStore} from "@/lib/store/message-store";
 import {authClient} from "@/lib/auth/auth-client";
 import {isRole} from "@/lib/utils";
 
-// interface AppSidebarProps {
-//     user_role: Role;
-// }
-
 export function AppSidebar() {
     const pathname = usePathname();
     const {isMobile, setOpenMobile} = useSidebar();
@@ -47,14 +43,7 @@ export function AppSidebar() {
         return announcements.filter(ann => ann.unread).length
     }, [announcements])
 
-
-    // const {user_role} = defaultUser
     const data = getSidebarData(user_role, unseenCount, unreadCount);
-
-    // const setRole = useAuthStore((state) => state.setRole);
-    // useEffect(() => {
-    //     setRole(user_role)
-    // }, [user_role, setRole]);
 
     return (
         <Sidebar>

@@ -1,5 +1,4 @@
 import {create} from "zustand";
-import {StudentProfile} from "@/app/(root)/(management)/students/[id]/_components/mock-data";
 import {StudentInfo} from "@/types/utils";
 
 type StudentStore = {
@@ -8,7 +7,7 @@ type StudentStore = {
     setInitialData: (d: StudentInfo | undefined) => void;
     openDialog: () => void;
     closeDialog: () => void;
-    updateStudent: (updated: StudentProfile) => void
+    updateStudent: (updated: StudentInfo) => void
 }
 
 export const useStudentStore = create<StudentStore>((set) => ({

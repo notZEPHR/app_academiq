@@ -7,7 +7,7 @@ import {eq} from "drizzle-orm";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand} from "@aws-sdk/client-s3";
 
-export const POST = async () => {
+export const DELETE = async () => {
     const session = await auth.api.getSession({
         headers: await headers()
     });

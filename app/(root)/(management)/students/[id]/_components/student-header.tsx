@@ -5,8 +5,8 @@ import {Card, CardContent, CardHeader} from "@/components/ui/card";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
 import {Separator} from "@/components/ui/separator";
-import {Bell, Cake, CalendarDays, Edit3, IdCard, Mars, User2, Venus,} from "lucide-react";
-import {calculateAge, cn} from "@/lib/utils";
+import {Cake, CalendarDays, Edit3, IdCard, Mars, Send, User2, Venus,} from "lucide-react";
+import {calculateAge, capitalizeFirstLetter, cn} from "@/lib/utils";
 import Link from "next/link";
 import {useStudentStore} from "@/lib/store/student-store";
 import {useAuthStore} from "@/lib/store/auth-store";
@@ -35,12 +35,13 @@ export function StudentHeader() {
                     <div className="flex items-center gap-4">
                         <Avatar className="h-16 w-16 ring-2 ring-border">
                             <AvatarImage src={student?.image} alt={student?.name ?? "initials"}/>
-                            <AvatarFallback>{initials(student?.name ?? "")}</AvatarFallback>
+                            <AvatarFallback
+                                className="text-3xl font-semibold">{initials(student?.name ?? "")}</AvatarFallback>
                         </Avatar>
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">
                                 <h1 className="text-xl sm:text-2xl font-semibold leading-tight">
-                                    {student?.name}
+                                    {capitalizeFirstLetter(student?.name)}
                                 </h1>
                                 <Badge
                                     variant="outline"
@@ -55,7 +56,7 @@ export function StudentHeader() {
                 </span>
                                 <Separator orientation="vertical" className="h-4"/>
                                 <span className="inline-flex items-center gap-1">
-                  <User2 className="h-4 w-4"/> {student?.class}
+                  <User2 className="h-4 w-4"/> {capitalizeFirstLetter(student?.class)}
                 </span>
                                 <Separator orientation="vertical" className="h-4"/>
                                 <span className="inline-flex items-center gap-1">
@@ -69,7 +70,7 @@ export function StudentHeader() {
                         <div className="flex items-center gap-2">
                             <Button variant="outline" className="gap-2" asChild>
                                 <Link href="/messages" aria-label="Notify student">
-                                    <Bell className="h-4 w-4"/>
+                                    <Send className="h-4 w-4"/>
                                 </Link>
                             </Button>
                             <Button
@@ -100,19 +101,21 @@ export function StudentHeader() {
                     <div className="space-y-1">
                         <div className="text-muted-foreground">Age</div>
                         <div className="font-medium inline-flex items-center gap-2">
-                            <Cake className="h-4 w-4"/> {calculateAge(student?.dateOfBirth ?? "")} years
+                            <Cake className="h-4 w-4"/> {calculateAge(student?.dateOfBirth ?? "")} Years
                         </div>
                     </div>
                     <div className="space-y-1">
                         <div className="text-muted-foreground">Gender</div>
                         <div className="flex font-medium gap-1">
-                            {student?.gender === "Male" ? (
+                            {student?.gender === "male" ? (
                                 <>
-                                    <Mars className="h-4 w-4"/> <p>{student?.gender}</p>
+                                    <Mars className="h-4 w-4"/>
+                                    <p>{capitalizeFirstLetter(student?.gender)}</p>
                                 </>
                             ) : (
                                 <>
-                                    <Venus className="h-4 w-4"/> <p>{student?.gender}</p>
+                                    <Venus className="h-4 w-4"/>
+                                    <p>{capitalizeFirstLetter(student?.gender)}</p>
                                 </>
                             )}
                         </div>

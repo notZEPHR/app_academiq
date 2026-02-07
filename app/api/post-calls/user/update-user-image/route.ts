@@ -1,6 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {user} from "@/drizzle/schema/auth-schema";
+import {organization, user} from "@/drizzle/schema/auth-schema";
 import {auth} from "@/lib/auth/auth";
 import {headers} from "next/headers";
 import {eq} from "drizzle-orm";
@@ -15,6 +15,18 @@ export const POST = async (req: NextRequest) => {
     if (!session?.user) {
         return NextResponse.json({error: "Unauthorized"}, {status: 401});
     }
+
+    const organizationId = session.session.activeOrganizationId;
+    if (!organizationId) {
+        return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
+    }
+
+    const res = await db
+        .select({name: organization.name})
+        .from(organization)
+        .where(eq(organization.id, organizationId))
+
+    const orgName = res[0].name;
 
     // const file: File = await req.json()
     const formData = await req.formData()
@@ -40,7 +52,8 @@ export const POST = async (req: NextRequest) => {
     }
     const newFileName = crypto.randomUUID()
 
-    const filePath = `users/${session.user.id}/${name}/avatar/${newFileName}.${extension}`;
+
+    const filePath = `${orgName}/users/${session.user.id}/${name}/avatar/${newFileName}.${extension}`;
     const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
     const bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;

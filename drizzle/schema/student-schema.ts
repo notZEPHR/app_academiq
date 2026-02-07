@@ -17,6 +17,7 @@ export const student = pgTable("student", {
         dateOfBirth: date("date_of_birth").notNull(),
         gender: text("gender").notNull(),
         photo: text("photo"),
+        photoKey: text("photo_key"),
         address: text("address").notNull(),
         city: text("city").notNull(),
         zipCode: text("zip_code").notNull(),

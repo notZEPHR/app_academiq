@@ -220,3 +220,67 @@ export const formatEventTime = (time: string) => {
         hour12: true
     });
 }
+
+export const capitalizeFirstLetter = (str?: string) => {
+    return str ? str.replace(/\b\w/g, char => char.toUpperCase()) : "";
+}
+
+export const initials = (name: string) => {
+    const parts = name.trim().split(/\s+/);
+    return parts
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? "")
+        .join("");
+}
+
+export const getAttendanceUI = (rate?: number) => {
+    const safeRate = Math.max(0, Math.min(rate ?? 0, 100))
+
+    if (safeRate === 0) {
+        return {
+            rate: safeRate,
+            status: "unknown",
+            label: "No data",
+            bgClass: "bg-muted",
+            textClass: "text-muted-foreground",
+        }
+    }
+
+    if (safeRate >= 90) {
+        return {
+            rate: safeRate,
+            status: "excellent",
+            label: "Excellent",
+            bgClass: "bg-emerald-500",
+            textClass: "text-emerald-600",
+        }
+    }
+
+    if (safeRate >= 75) {
+        return {
+            rate: safeRate,
+            status: "good",
+            label: "Good",
+            bgClass: "bg-lime-500",
+            textClass: "text-lime-600",
+        }
+    }
+
+    if (safeRate >= 50) {
+        return {
+            rate: safeRate,
+            status: "warning",
+            label: "Needs Attention",
+            bgClass: "bg-amber-500",
+            textClass: "text-amber-600",
+        }
+    }
+
+    return {
+        rate: safeRate,
+        status: "critical",
+        label: "Critical",
+        bgClass: "bg-rose-500",
+        textClass: "text-rose-600",
+    }
+};

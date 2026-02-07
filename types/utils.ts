@@ -6,13 +6,15 @@ import React from "react";
 type StudentStatus = keyof typeof statusConfig
 type TeacherStatus = keyof typeof statusConfig
 
-export type Gender = "Male" | "Female";
+export type Gender = "male" | "female";
 
 export type Status = "active" | "suspended" | "expelled" | "inActive";
 
 export type ApplicationStatus = "accepted" | "rejected" | "pending";
 
 export type ApplicationActionType = "accept" | "reject" | "view";
+
+export type SubjectActionType = "edit" | "delete";
 
 export type AttendanceStatus = "present" | "absent";
 
@@ -82,14 +84,13 @@ export interface Teacher {
     resume: string;
     hireDate: string;
     headOf: string;
-    subject: string;
+    subjects: string | string[];
     department: string;
     status: TeacherStatus;
 }
 
 export interface Guardian {
     id: string;
-    userId: string;
     name: string;
     email: string;
     phone: string;
@@ -101,8 +102,6 @@ export interface Guardian {
 export interface Class {
     id: string,
     name: string,
-    students: string,
-    teacher: string,
     department: string,
 }
 
@@ -119,9 +118,6 @@ export interface Department {
     id: string,
     name: string,
     head: string,
-    classes: string[],
-    teachers: string[],
-    subjects: string[],
 }
 
 export interface Attendance {
@@ -333,6 +329,30 @@ export type BehaviorNote = {
 
 export type Subject = {
     id: string;
+    organizationId: string
     name: string;
+    department: string;
+    departmentId?: string;
+    classes: string | string[];
+    classIds?: string[];
+    teachers: string | string[];
+    teacherIds?: string[];
+};
+
+export type GradeEntry = {
+    id: string;
+    subject: string;
+    assessment: string;
+    score: number;
     teacher: string;
 };
+
+export type AttendanceSummary = {
+    id: string;
+    present: number;
+    absent: number;
+    late: number;
+    total: number;
+};
+
+export type StudentGuardian = Omit<Guardian, "userId">;

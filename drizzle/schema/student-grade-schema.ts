@@ -15,6 +15,7 @@ export const studentGrade = pgTable("student_grade", {
         subjectId: uuid()
             .notNull()
             .references(() => subject.id, {onDelete: "restrict"}),
+        assessment: text("assessment").notNull(),
         gradeId: uuid()
             .notNull()
             .references(() => grades.id, {onDelete: "restrict"}),
