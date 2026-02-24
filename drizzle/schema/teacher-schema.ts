@@ -1,4 +1,4 @@
-import {date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {boolean, date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {department} from "@/drizzle/schema/department-schema";
 import {relations} from "drizzle-orm";
@@ -16,10 +16,13 @@ export const teacher = pgTable("teacher", {
         departmentId: uuid()
             .notNull()
             .references(() => department.id, {onDelete: "restrict"}),
+        isDeptHead: boolean("is_dept_head").notNull(),
         nida: text("nida").notNull(),
         address: text("address").notNull(),
+        zipCode: text("zip_code"),
+        region: text("region"),
         dateOfBirth: date("date_of_birth").notNull(),
-        resume: text("resume").notNull(),
+        resumeKey: text("resumeKey"),
         hiredOn: date("hired_on").notNull(),
         status: text("status").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),

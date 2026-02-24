@@ -64,6 +64,7 @@ const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
         mutationFn: (data: formSchema) => updateUserPassword({data}),
+        mutationKey: ["user-password-update"],
         onSuccess: () => {
             toast.success("Password updated successfully.");
             form.reset();

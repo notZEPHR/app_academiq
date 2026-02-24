@@ -26,6 +26,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.2.2",
+    "@lottiefiles/dotlottie-react": "^0.18.1",
     "@next/bundle-analyzer": "^16.0.7",
     "@radix-ng/primitives": "^0.50.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",

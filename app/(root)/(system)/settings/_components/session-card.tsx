@@ -67,10 +67,10 @@ const SessionCard = ({
 
                     <div>
                         <p className="text-sm text-muted-foreground">
-                            Created: {formatDate(session.createdAt)}
+                            Created: {formatDate(session.createdAt, {timeStyle: "short"})}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                            Expires: {formatDate(session.expiresAt)}
+                            Expires: {formatDate(session.expiresAt, {timeStyle: "short"})}
                         </p>
                     </div>
                 </div>

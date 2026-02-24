@@ -9,7 +9,7 @@ import {AccountantDashboard} from "./accountant-dashboard";
 import {SecretaryDashboard} from "./secretary-dashboard";
 import {UserDashboard} from "@/app/(root)/_components/non-user-dashboard";
 import {authClient} from "@/lib/auth/auth-client";
-import {isRole} from "@/lib/utils";
+import {isHardRefresh, isRole} from "@/lib/utils";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {DashboardSkeleton} from "@/components/global-skeletons";
 
@@ -28,17 +28,17 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
 
 const DashboardComponent = () => {
     const [mounted, setMounted] = useState(false);
-    // const [showFullPageLoader, setShowFullPageLoader] = useState(false);
+    const [showFullPageLoader, setShowFullPageLoader] = useState(false);
 
     React.useEffect(() => {
         setMounted(true)
     }, [])
 
-    // React.useEffect(() => {
-    //     if (isHardRefresh()) {
-    //         setShowFullPageLoader(true);
-    //     }
-    // }, []);
+    React.useEffect(() => {
+        if (isHardRefresh()) {
+            setShowFullPageLoader(true);
+        }
+    }, []);
     //
     // React.useEffect(() => {
     //     const timer = setTimeout(() => {
@@ -54,7 +54,7 @@ const DashboardComponent = () => {
     // if (showFullPageLoader) {
     //     return (
     //         <div className="flex justify-center items-center">
-    //             <AqDrawLogo/>
+    //             <AcademiqLoader/>
     //         </div>
     //     )
     // }

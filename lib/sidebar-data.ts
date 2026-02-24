@@ -69,7 +69,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
                         {title: "Students", url: "/students", icon: Users},
                         {title: "Teachers", url: "/teachers", icon: GraduationCap},
                         {title: "Classes", url: "/classes", icon: School},
-                        {title: "Admissions", url: "/admissions", icon: UserPlus},
+                        {title: "Applications", url: "/applications", icon: UserPlus},
                         {title: "Departments", url: "/departments", icon: Building2},
                     ],
                 },
@@ -126,7 +126,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
                         {title: "Students", url: "/students", icon: Users},
                         {title: "Teachers", url: "/teachers", icon: GraduationCap},
                         {title: "Classes", url: "/classes", icon: School},
-                        {title: "Admissions", url: "/admissions", icon: UserPlus},
+                        {title: "Applications", url: "/applications", icon: UserPlus},
                         {title: "Departments", url: "/departments", icon: Building2},
                     ],
                 },
@@ -300,9 +300,7 @@ export const getSidebarData = (user_role: Role, announcements: number | null, me
             ];
 
         case "user":
-            return [
-                ...baseNav,
-            ]
+            return []
 
         default:
             return baseNav;

@@ -32,7 +32,7 @@ export const GET = async () => {
             teacherClass,
             and(
                 eq(teacherClass.classId, student.classId),
-                eq(teacherClass.isHead, true)
+                eq(teacherClass.isClassHead, true)
             )
         )
         .leftJoin(

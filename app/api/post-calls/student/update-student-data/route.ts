@@ -1,6 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {organization} from "@/drizzle/schema/auth-schema";
 import {auth} from "@/lib/auth/auth";
 import {headers} from "next/headers";
 import {and, eq, sql} from "drizzle-orm";
@@ -18,19 +17,10 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "Unauthorized"}, {status: 401});
     }
 
-    const userName = session.user.name.toLowerCase().split(" ").join("_");
-
     const organizationId = session.session.activeOrganizationId;
     if (!organizationId) {
         return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
     }
-
-    const res = await db
-        .select({name: organization.name})
-        .from(organization)
-        .where(eq(organization.id, organizationId))
-
-    const orgName = res[0].name;
 
     const formData = await req.formData()
 
@@ -49,6 +39,9 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "No class found"})
     }
     const file = formData.get("file") as File | null
+    if (file && file.size > 2 * 1024 * 1024) {
+        return NextResponse.json({error: "Image too large. Max size allowed is 2MB"}, {status: 400})
+    }
 
     const classRes = await db
         .select({id: classes.id})
@@ -68,6 +61,8 @@ export const POST = async (req: NextRequest) => {
 
     let imgUrl: string | null = null;
     let imgPath: string | null = null;
+    let filePath: string | null = null;
+    let bucketName: string = "";
 
     if (file) {
         const contentType = file.type
@@ -84,45 +79,68 @@ export const POST = async (req: NextRequest) => {
         }
         const newFileName = crypto.randomUUID()
 
-        const filePath = `${orgName}/users/${session.user.id}/${userName}/students/images/${name}/${newFileName}.${extension}`;
+        filePath = `${organizationId}/users/students/images/${id}/${name}/${newFileName}.${extension}`;
         const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
-        const bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
+        bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
         const arrayBuffer = await file.arrayBuffer()
         const buffer = Buffer.from(arrayBuffer)
-        try {
-            await s3.send(
-                new PutObjectCommand({
-                    Bucket: bucketName,
-                    Key: filePath,
-                    Body: buffer
-                })
-            )
-            imgUrl = fileUrl
-            imgPath = filePath
-        } catch (error) {
-            console.error(error)
-            await s3.send(new DeleteObjectCommand({Bucket: bucketName, Key: filePath}))
-            return NextResponse.json({error: "File upload failed"}, {status: 500})
-        }
+
+        await s3.send(
+            new PutObjectCommand({
+                Bucket: bucketName,
+                Key: filePath,
+                Body: buffer
+            })
+        )
+        imgUrl = fileUrl
+        imgPath = filePath
     }
 
-    await db
-        .update(student)
-        .set({
-            name,
-            gender,
-            dateOfBirth: sql`${dateOfBirth}
-            ::date`,
-            admissionNumber,
-            enrollmentDate: sql`${enrollmentDate}
-            ::timestamp`,
-            status,
-            classId,
-            photo: imgUrl ?? undefined,
-            photoKey: imgPath ?? undefined
-        })
-        .where(eq(student.id, id))
+    const existingStudent = await db.query.student.findFirst({
+        where: and(
+            eq(student.id, id),
+        )
+    })
 
-    return NextResponse.json({success: true})
+
+    if (!existingStudent) {
+        return NextResponse.json({error: "User not found"}, {status: 400})
+    }
+
+    try {
+        await db
+            .update(student)
+            .set({
+                name,
+                gender,
+                dateOfBirth: sql`${dateOfBirth}
+                ::date`,
+                admissionNumber,
+                enrollmentDate: sql`${enrollmentDate}
+                ::timestamp`,
+                status,
+                classId,
+                photo: imgUrl ?? undefined,
+                photoKey: imgPath ?? undefined
+            })
+            .where(eq(student.id, id))
+
+        if (imgUrl && existingStudent?.photoKey) {
+            await s3.send(
+                new DeleteObjectCommand({
+                    Bucket: bucketName,
+                    Key: existingStudent.photoKey
+                })
+            )
+        }
+
+        return NextResponse.json({success: true})
+    } catch (error) {
+        console.error(error)
+        if (imgUrl && bucketName && filePath) {
+            await s3.send(new DeleteObjectCommand({Bucket: bucketName, Key: filePath}))
+        }
+        return NextResponse.json({error: "File upload failed"}, {status: 500})
+    }
 }

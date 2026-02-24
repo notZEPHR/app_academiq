@@ -44,6 +44,7 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
     const queryClient = useQueryClient();
     const {mutate: enableTwoFactor} = useMutation({
         mutationFn: (data: formSchema) => enable2FA({data}),
+        mutationKey: ["user-2fa-enable"],
         onSuccess: (data) => {
             toast.success("Two Factor Authentication enabled")
             setTwoFactorData(data)
@@ -62,6 +63,7 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
 
     const {mutate: disableTwoFactor} = useMutation({
         mutationFn: (data: formSchema) => disable2FA({data}),
+        mutationKey: ["user-2fa-disable"],
         onSuccess: () => {
             toast.success("Two Factor Authentication disabled")
             form.reset({password: ""})

@@ -29,14 +29,23 @@ export const GET = async (req: NextRequest) => {
         const aggregates = await tx
             .select({
                 studentId: student.id,
-                averageGrade: sql<number>`ROUND(AVG(${studentGrade.score})::numeric, 1)`,
-                attendanceRate: sql<number>`
-                    ROUND(
-                COUNT(${studentAttendance.id}) FILTER (WHERE ${studentAttendance.status} = 'present')::numeric
-                    / NULLIF(COUNT(${studentAttendance.id}), 0) * 100,
-                    1
-                    )
-                `,
+                averageGrade: sql<number>`
+  ROUND(
+    AVG(${studentGrade.score})::NUMERIC,
+    1
+  )
+`,
+attendanceRate: sql<number>`
+  ROUND(
+    (
+      COUNT(${studentAttendance.id})
+      FILTER (WHERE ${studentAttendance.status} = 'present')
+    )::NUMERIC
+    / NULLIF(COUNT(${studentAttendance.id}), 0)
+    * 100,
+    1
+  )
+`,
             })
             .from(student)
             .leftJoin(studentGrade, eq(studentGrade.studentId, student.id))
@@ -44,7 +53,7 @@ export const GET = async (req: NextRequest) => {
             .where(
                 and(
                     eq(student.organizationId, organizationId),
-                    studentId ? eq(student.id, studentId) : sql`true`
+                    eq(student.id, studentId)
                 )
             )
             .groupBy(student.id)
@@ -73,7 +82,7 @@ export const GET = async (req: NextRequest) => {
                 teacherClass,
                 and(
                     eq(teacherClass.classId, student.classId),
-                    eq(teacherClass.isHead, true)
+                    eq(teacherClass.isClassHead, true)
                 )
             )
             .leftJoin(teacher, eq(teacher.id, teacherClass.teacherId))

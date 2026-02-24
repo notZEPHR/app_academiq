@@ -41,6 +41,28 @@ export const statusConfig: Record<
     }
 };
 
+export type TeacherStatus = Exclude<Status, "expelled">;
+
+export const teacherStatusConfig: Record<
+    TeacherStatus,
+    { label: string; className: string }
+> = {
+    active: {
+        label: "Active",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    suspended: {
+        label: "Suspended",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    inActive: {
+        label: "In-Active",
+        className: "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
+    }
+};
+
 export const applicationStatusConfig: Record<
     ApplicationStatus,
     { label: string; className: string }
@@ -53,7 +75,7 @@ export const applicationStatusConfig: Record<
     pending: {
         label: "Pending",
         className:
-            "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
     rejected: {
         label: "Rejected",
@@ -233,16 +255,7 @@ export const accountantQuickActions = [
     {title: "Update Financial Records", link: "/finance"},
 ];
 
-export const departments = ["science", "business", "arts", "general"];
-
 export const categories = ["all", "roles"];
-
-export const departmentSubjects = [
-    {department: "science", subjects: ["Physics", "Chemistry", "Biology"]},
-    {department: "business", subjects: ["Accounting", "Economics", "Finance"]},
-    {department: "arts", subjects: ["Literature", "Kiswahili", "History"]},
-    {department: "general", subjects: ["Geography", "Mathematics", "Civics"]},
-];
 
 export const classTeacher = [
     {class: "7A", teacher: "Mrs.Sarah Johnson"},

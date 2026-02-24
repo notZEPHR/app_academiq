@@ -1,4 +1,4 @@
-import AdmissionTableWrapper from "./_components/admission-table-wrapper";
+import ApplicationTableWrapper from "@/app/(root)/(management)/applications/_components/application-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
@@ -12,7 +12,7 @@ export default async function AdmissionsPage() {
 
     return (
         <div className="space-y-6">
-            <AdmissionTableWrapper/>
+            <ApplicationTableWrapper/>
         </div>
     );
 }

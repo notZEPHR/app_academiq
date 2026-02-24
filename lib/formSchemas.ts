@@ -192,8 +192,11 @@ export const editStudentSchema = z.object({
         .string()
         .min(1, "Please choose a date of birth"),
     image: z
-        .instanceof(File)
-        .nullable()
+        .union([
+            z.instanceof(File),
+            z.string(),
+            z.null()
+        ])
         .optional(),
     admissionNumber: z
         .string()
@@ -284,56 +287,72 @@ export const gradeScaleSchema = z.array(
 
 
 // Form schema for each step in teacher registration and editing
-export const teacherPersonalInfoSchema = z.object({
+export const addTeacherSchema = z.object({
     name: z
         .string()
         .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
+    email: z
+        .email("Invalid email address")
+        .transform(v => v.toLowerCase()),
     gender: z
-        .enum(["male", "female"]),
+        .enum(["male", "female"])
+        .optional(),
     nida: z
         .string()
         .min(1, "Please provide a National Identification Number"),
+    phone: z
+        .string()
+        .min(1, "Please provide a valid phone number"),
     dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
     image: z
         .instanceof(File)
         .nullable()
-        .refine((file) => file !== null, "Please upload a photo"),
-});
-
-export const teacherAddressSchema = z.object({
+        .refine((file) => file !== null, "Please upload teacher's photo")
+        .refine(
+            (file) =>
+                file
+                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                    : false,
+            "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
     address: z
         .string()
         .min(5, "Address must be at least 5 characters")
         .transform(v => v.toLowerCase()),
-    city: z
+    region: z
         .string()
-        .min(2, "City must be at least 2 characters")
+        .min(2, "Region must be at least 2 characters")
         .transform(v => v.toLowerCase()),
     zipCode: z
         .string()
-        .min(5, "Zip code must be at least 5 characters"),
-});
-
-export const teacherSchoolInfoSchema = z.object({
+        .optional(),
     hireDate: z
         .string()
         .min(1, "Please choose a hire date"),
-    department: z
+    departmentId: z
         .string()
         .min(1, "Please choose a department")
         .transform(v => v.toLowerCase()),
-    headOf: z
-        .string()
-        .min(1, "Please choose a class")
-        .transform(v => v.toLowerCase()),
-    subject: z
-        .string()
-        .min(1, "Please choose a subject")
-        .transform(v => v.toLowerCase()),
-});
+    subjectId: z
+        .union([
+            z.string().min(1, "Please choose a subject"),
+            z.array(
+                z.string().min(1, "Please choose a subject"),
+            ).min(1, "Please choose at least one subject"),
+        ])
+        .transform((value) =>
+            Array.isArray(value)
+                ? value.map(v => v.toLowerCase())
+                : value.toLowerCase()
+        ),
+    resume: z
+        .instanceof(File)
+        .nullable()
+        .refine((file) => file !== null, "Please upload the resume")
+        .refine((file) => file?.type === "application/pdf", "Only PDF files are allowed"),
+})
 
 export const editTeacherSchema = z.object({
     name: z
@@ -347,81 +366,71 @@ export const editTeacherSchema = z.object({
         .string()
         .min(10, "Phone number must be at least 10 characters"),
     gender: z
-        .enum(["male", "female"]),
+        .enum(["male", "female"])
+        .optional(),
     nida: z.string()
         .min(1, "Please provide a National Identification Number"),
-    dob: z
+    dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
     address: z
         .string()
         .min(5, "Address must be at least 5 characters")
         .transform(v => v.toLowerCase()),
+    region: z
+        .string()
+        .min(2, "Region must be at least 2 characters")
+        .transform(v => v.toLowerCase()),
+    zipCode: z
+        .string()
+        .optional(),
     image: z
-        .string()
-        .min(1, "Image is required"),
-    resume: z
-        .string()
-        .min(1, "Resume is required"),
+        .union([
+            z.instanceof(File),
+            z.string(),
+            z.null()
+        ])
+        .optional(),
     hireDate: z
         .string()
         .min(1, "Please choose a hire date"),
-    department: z
+    departmentId: z
         .string()
         .min(1, "Please choose a department")
         .transform(v => v.toLowerCase()),
-    headOf: z.string()
-        .min(1, "Please choose a class")
-        .transform(v => v.toLowerCase()),
-    subject: z
-        .string()
-        .min(1, "Please choose a subject")
-        .transform(v => v.toLowerCase()),
+    subjectId: z
+        .union([
+            z.string().min(1, "Please choose a subject"),
+            z.array(
+                z.string().min(1, "Please choose a subject"),
+            ).min(1, "Please choose at least one subject"),
+        ])
+        .transform((value) =>
+            Array.isArray(value)
+                ? value.map(v => v.toLowerCase())
+                : value.toLowerCase()
+        ),
     status: z
-        .enum(["active", "suspended", "expelled", "inActive"])
+        .enum(["active", "suspended", "inActive"])
 });
 
 
 // Form Schema for adding and editing a class
-export const addClassSchema = z.object({
+export const classBaseSchema = z.object({
     name: z
         .string()
         .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    teacher: z
+    teacherId: z
         .string()
-        .min(1., "Please choose a class teacher")
-        .transform(v => v.toLowerCase()),
-    department: z
+        .min(1, "Please choose a class teacher"),
+    departmentId: z
         .string()
-        .min(1., "Please choose a department")
-        .transform(v => v.toLowerCase()),
-    students: z
-        .string()
-        .min(1., "Please choose students")
-        .transform(v => v.toLowerCase()),
+        .min(1, "Please choose a department"),
 });
 
-export const editClassSchema = z.object({
-    id: z
-        .string()
-        .min(1, "Class ID is required"),
-    name: z
-        .string()
-        .min(2, "Name must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    teacher: z
-        .string()
-        .min(1, "Please choose a class teacher")
-        .transform(v => v.toLowerCase()),
-    department: z
-        .string()
-        .min(1, "Please choose a department")
-        .transform(v => v.toLowerCase()),
-    students: z
-        .string()
-        .min(1, "Please choose students"),
-});
+export const addClassSchema = classBaseSchema;
+export const editClassSchema = classBaseSchema;
 
 
 // Form Schema for adding and editing a department

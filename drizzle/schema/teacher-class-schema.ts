@@ -11,7 +11,7 @@ export const teacherClass = pgTable("teacher_class", {
         classId: uuid()
             .notNull()
             .references(() => classes.id, {onDelete: "cascade"}),
-        isHead: boolean(),
+        isClassHead: boolean().notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -23,6 +23,6 @@ export const teacherClass = pgTable("teacher_class", {
         teacherClassIdx: index("teacher_class_idx").on(t.classId),
         uniquerTeacherPerClass: uniqueIndex("one_head_teacher_per_class")
             .on(t.classId)
-            .where(sql`${t.isHead}
+            .where(sql`${t.isClassHead}
             = true`)
     }))

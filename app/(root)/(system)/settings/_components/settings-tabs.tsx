@@ -17,7 +17,7 @@ import PasskeyForm from "@/app/(root)/(system)/settings/_components/passkey-form
 import dynamic from "next/dynamic";
 import {Organization} from "better-auth/client";
 import {useOrgStore} from "@/lib/store/organization-store";
-import {Invitation} from "@/types/utils";
+import {Invitation, UserIdentity} from "@/types/utils";
 import {useQuery} from "@tanstack/react-query";
 import {
     getUserAccounts,
@@ -28,23 +28,6 @@ import {
 import {Account} from "better-auth";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useAuthStore} from "@/lib/store/auth-store";
-
-interface UserIdentity {
-    id: string
-    createdAt: Date
-    updatedAt: Date
-    email: string
-    emailVerified: boolean
-    name: string
-    image?: string | null | undefined
-    imageKey?: string | null | undefined
-    gender: string
-    phone?: string | null | undefined
-    userRole?: string | null | undefined
-    banned: boolean | null | undefined
-    role?: string | null | undefined
-    banReason?: string | null | undefined
-}
 
 interface SettingsTabsProps {
     activeTab: string;

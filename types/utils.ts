@@ -1,10 +1,10 @@
-import {statusConfig} from "@/constants/utils";
+import {statusConfig, teacherStatusConfig} from "@/constants/utils";
 import {Role} from "@/lib/sidebar-data";
 import {InvitationStatus} from "better-auth/client";
 import React from "react";
 
 type StudentStatus = keyof typeof statusConfig
-type TeacherStatus = keyof typeof statusConfig
+type TeacherStatus = keyof typeof teacherStatusConfig
 
 export type Gender = "male" | "female";
 
@@ -53,6 +53,22 @@ export interface User {
     avatar?: string | null;
 }
 
+export interface UserIdentity {
+    id: string
+    createdAt: Date
+    updatedAt: Date
+    email: string
+    emailVerified: boolean
+    name: string
+    image?: string | null | undefined
+    gender: Gender
+    phone?: string | null | undefined
+    userRole?: string | null | undefined
+    banned: boolean | null | undefined
+    role?: string | null | undefined
+    banReason?: string | null | undefined
+}
+
 export interface Student {
     id: string;
     organizationId: string;
@@ -72,7 +88,6 @@ export interface Student {
 
 export interface Teacher {
     id: string;
-    userId: string;
     name: string;
     email: string;
     phone: string;
@@ -102,7 +117,12 @@ export interface Guardian {
 export interface Class {
     id: string,
     name: string,
+    departmentId: string,
     department: string,
+    students: number,
+    classTeacherId: string;
+    classTeacher: string,
+    subjects?: number,
 }
 
 export interface Application {
@@ -118,6 +138,18 @@ export interface Department {
     id: string,
     name: string,
     head: string,
+}
+
+export interface DepartmentTeachers {
+    id: string;
+    name: string;
+    teachers: Pick<Teacher, "id" | "name">[];
+}
+
+export interface DepartmentSubjects {
+    id: string;
+    name: string;
+    subjects: Pick<Subject, "id" | "name">[];
 }
 
 export interface Attendance {
@@ -318,6 +350,31 @@ export type StudentInfo = {
     letterGrade: string;
     attendanceRate: string;
     image: string;
+}
+
+export type TeacherInfo = {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    dateOfBirth: string;
+    gender: Gender;
+    nida: string;
+    address: string;
+    region: string;
+    zipCode: string;
+    image: string;
+    imageKey: string;
+    resumeKey: string;
+    hireDate: string;
+    department: string;
+    subjects: Pick<Subject, "id" | "name">[];
+    isDeptHead: boolean;
+    headOfDept: string;
+    isClassHead: boolean;
+    headOfClass: string;
+    subjectCount: number;
+    status: TeacherStatus;
 }
 
 export type BehaviorNote = {

@@ -1,8 +1,8 @@
-import SendMessageWrapper from "./_components/send-message-wrapper";
-import MessageBlock from "./_components/message-block";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import SendMessageWrapper from "./_components/send-message-wrapper";
+import MessageBlock from "./_components/message-block";
 
 
 export default async function MessagesPage() {

@@ -83,7 +83,7 @@ const columns: ColumnDef<TeacherRow>[] = [
         accessorKey: "name",
         header: "Name",
         cell: ({row}) => (
-            <span className="font-medium">{capitalizeFirstLetter(row.getValue("name"))}</span>
+            <span className="font-medium truncate">{capitalizeFirstLetter(row.getValue("name"))}</span>
         ),
     },
     {

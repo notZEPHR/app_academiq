@@ -1,127 +1,47 @@
 "use client";
 
-import React, {useState} from "react";
+import React, {useRef, useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {Progress} from "@/components/ui/progress";
 import {ArrowLeft, ArrowRight, CheckCircle2} from "lucide-react";
-import {FieldGroup, FieldSet} from "@/components/ui/field";
-import CustomField from "@/components/custom-field";
-import {useDepartmentStore} from "@/lib/store/department-store";
-import {teacherAddressSchema, teacherPersonalInfoSchema, teacherSchoolInfoSchema,} from "@/lib/formSchemas";
+import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
+import {addTeacherSchema,} from "@/lib/formSchemas";
 import CustomLoader from "@/components/custom-loader";
-import {departmentSubjects} from "@/constants/utils";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {addTeacher} from "@/lib/actions/user-actions";
+import {getDepartmentSubjects} from "@/lib/actions/db-queries";
+import {Input} from "@/components/ui/input";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import FileUploader from "@/app/(root)/_components/file-uploader";
+import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 
-// Combine all schemas for the final form data
-const formSchema = z.object({
-    ...teacherPersonalInfoSchema.shape,
-    ...teacherAddressSchema.shape,
-    ...teacherSchoolInfoSchema.shape,
-});
-
-type FormData = z.infer<typeof formSchema>;
-
-interface MultiStepFormProps {
-    className?: string;
-    onSubmit?: (data: FormData) => void;
-}
-
+// type FormSchema = z.infer<typeof formSchema>;
+type FormSchema = z.infer<typeof addTeacherSchema>;
 // Define the steps
 const steps = [
     {
         id: "personal",
         title: "Personal",
         description: "Student's personal information.",
-        schema: teacherPersonalInfoSchema,
-        fields: [
-            {
-                name: "name",
-                label: "Full Name",
-                type: "text",
-                placeholder: "John Doe",
-            },
-            {
-                name: "gender",
-                label: "Gender",
-                type: "text",
-                placeholder: "Select gender",
-            },
-            {
-                name: "nida",
-                label: "Nida",
-                type: "text",
-                placeholder: "xxxxxxxx-xxxx-xxxxx-xxx",
-            },
-            {
-                name: "dateOfBirth",
-                label: "Date of Birth",
-                type: "date",
-                placeholder: "mm/dd/yyyy",
-            },
-            {
-                name: "image",
-                label: "Photo",
-                type: "file",
-                placeholder: "",
-            },
-        ],
+        fields: ["name", "email", "gender", "nida", "phone", "dateOfBirth", "image"],
     },
     {
         id: "address",
         title: "Address",
         description: "Where do you live?",
-        schema: teacherAddressSchema,
-        fields: [
-            {
-                name: "address",
-                label: "Address",
-                type: "text",
-                placeholder: "123 Main St",
-            },
-            {name: "city", label: "City", type: "text", placeholder: "New York"},
-            {
-                name: "zipCode",
-                label: "Zip Code",
-                type: "text",
-                placeholder: "10001",
-            },
-        ],
+        fields: ["address", "city", "zipCode"],
     },
     {
         id: "school",
         title: "School",
         description: "Enter your school information.",
-        schema: teacherSchoolInfoSchema,
-        fields: [
-            {
-                name: "hireDate",
-                label: "Hire Date",
-                type: "date",
-                placeholder: "mm/dd/yyyy",
-            },
-            {
-                name: "department",
-                label: "Department",
-                type: "text",
-                placeholder: "Select department",
-            },
-            {
-                name: "headOf",
-                label: "Head Of",
-                type: "text",
-                placeholder: "Select class",
-            },
-            {
-                name: "subject",
-                label: "Subject",
-                type: "text",
-                placeholder: "Select subject",
-            },
-        ],
+        fields: ["hireDate", "department", "subject", "resume"],
     },
 ];
 
@@ -132,68 +52,92 @@ const variants = {
     exit: {opacity: 0, x: -50},
 };
 
-export default function AddTeacherForm({
-                                           className,
-                                           onSubmit,
-                                       }: MultiStepFormProps & { className?: string }) {
+export default function AddTeacherForm() {
     const [step, setStep] = useState(0);
-    const [formData, setFormData] = useState<Partial<FormData>>({});
     const [isComplete, setIsComplete] = useState(false);
-
-    // Access department and setDepartment from store
-    const selectedDepartment = useDepartmentStore((state) => state.department);
-    const setDepartment = useDepartmentStore((state) => state.setDepartment);
-
-    const subjectSelection =
-        departmentSubjects.find((d) => d.department === selectedDepartment)
-            ?.subjects ?? [];
-
-    // Get the current step schema
-    const currentStepSchema = steps[step].schema;
-
-    const defaultValues: FormData = {
-        name: "",
-        gender: "",
-        nida: "",
-        dateOfBirth: "",
-        image: null,
-        address: "",
-        city: "",
-        zipCode: "",
-        hireDate: "",
-        department: "",
-        headOf: "",
-        subject: "",
-    };
+    const [previewUrl, setPreviewUrl] = useState<string>("");
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     // Setup form with the current step schema
-    const form = useForm<z.infer<typeof currentStepSchema>>({
-        resolver: zodResolver(currentStepSchema),
-        defaultValues,
+    const {reset, handleSubmit, control, trigger, setValue} = useForm<FormSchema>({
+        resolver: zodResolver(addTeacherSchema),
+        defaultValues: {
+            name: "",
+            email: "",
+            gender: undefined,
+            nida: "",
+            phone: "",
+            dateOfBirth: "",
+            image: null,
+            address: "",
+            region: "",
+            zipCode: "",
+            hireDate: "",
+            departmentId: "",
+            subjectId: [],
+            resume: null,
+        },
     });
 
-    const {isSubmitting} = form.formState;
+    const queryClient = useQueryClient();
+
+    const {data: departmentSubjects, isLoading: loadingDepartments} = useQuery({
+        queryKey: ['department-subjects'],
+        queryFn: getDepartmentSubjects,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
+    const departments = departmentSubjects ?? []
+    const selectedDepartment = useWatch({control, name: "departmentId"})
+
+    const originalSubjects = departmentSubjects?.find((d) => d.id === selectedDepartment)?.subjects ?? [];
+    const subjects = originalSubjects.map(og => ({
+        label: capitalizeFirstLetter(og.name),
+        value: og.id,
+    }))
+
+    const {mutate, isPending} = useMutation({
+        mutationFn: addTeacher,
+        mutationKey: ['add-teacher'],
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ['teachers']});
+            setStep(0);
+            reset();
+            setIsComplete(true);
+        },
+        onError: (error: any) => {
+            toast.error(error.message || "An unexpected error occurred");
+        }
+    })
 
     // Calculate progress percentage
     const progress = ((step + 1) / steps.length) * 100;
 
-    // Handle next step
-    const handleNextStep = (data: any) => {
-        const updatedData = {...defaultValues, ...formData, ...data};
-        setFormData(updatedData);
+    type FieldName = keyof FormSchema;
 
-        if (step < steps.length - 1) {
-            setStep(step + 1);
-            // Reset form with the updated data for the next step
-            form.reset(updatedData);
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, onChange: (file: File | null) => void) => {
+        const file = e.target.files?.[0]
+        if (file) {
+            if (previewUrl.startsWith("blob:")) {
+                URL.revokeObjectURL(previewUrl);
+            }
+            onChange(file);
+            setPreviewUrl(URL.createObjectURL(file));
         } else {
-            // Final step submission
-            setTimeout(() => {
-                if (onSubmit) {
-                    onSubmit(updatedData as FormData);
-                }
-                setIsComplete(true);
-            }, 1500);
+            onChange(null)
+            setPreviewUrl("")
+        }
+    }
+
+    // Validate only the current step when advancing; full validation on final submit
+    const onFormSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (step < steps.length - 1) {
+            trigger(steps[step].fields as FieldName[]).then((valid) => {
+                if (valid) setStep(step + 1);
+            });
+        } else {
+            handleSubmit((data) => mutate(data))();
         }
     };
 
@@ -207,14 +151,12 @@ export default function AddTeacherForm({
     // Reset all steps and form data
     const resetAll = () => {
         setStep(0);
-        setFormData({});
         setIsComplete(false);
-        setDepartment("");
-        form.reset({});
+        reset();
     };
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
+        <div className="w-full mx-auto p-6 rounded-lg bg-card/40">
             {!isComplete ? (
                 <>
                     {/* Progress bar */}
@@ -270,32 +212,600 @@ export default function AddTeacherForm({
                             </div>
 
                             <form
-                                onSubmit={form.handleSubmit(handleNextStep)}
+                                onSubmit={onFormSubmit}
                                 className="space-y-4"
                             >
-                                <FieldGroup>
-                                    <FieldSet className="grid gap-4 sm:grid-cols-2">
-                                        {steps[step].fields.map((f) => (
-                                            <div key={f.name} className="space-y-2">
-                                                <Controller
-                                                    name={f.name as any}
-                                                    control={form.control}
-                                                    render={({field, fieldState}) => (
-                                                        <CustomField
-                                                            f={f}
-                                                            field={field}
-                                                            fieldState={fieldState}
-                                                            type="teacher"
-                                                            subjectSelection={subjectSelection}
-                                                        />
+                                {step === 0 && (
+                                    <FieldGroup>
+                                        <FieldSet className="grid gap-4 sm:grid-cols-2">
+                                            {/*NAME*/}
+                                            <Controller
+                                                name="name"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="name"
+                                                                className="form-label max-w-[47px] font-normal"
+                                                            >
+                                                                Name
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="name"
+                                                                {...field}
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "name-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="name-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
 
+                                            {/*EMAIL*/}
+                                            <Controller
+                                                name="email"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="email"
+                                                                className="form-label max-w-[55px] font-normal"
+                                                            >
+                                                                Gender
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="email"
+                                                                {...field}
+                                                                type="email"
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "email-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="email-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
 
-                                                    )}
-                                                />
-                                            </div>
-                                        ))}
-                                    </FieldSet>
-                                </FieldGroup>
+                                            {/*GENDER*/}
+                                            <Controller
+                                                name="gender"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="gender"
+                                                                className="form-label max-w-[55px] font-normal"
+                                                            >
+                                                                Gender
+                                                            </FieldLabel>
+                                                            <Select
+                                                                name={field.name}
+                                                                value={field.value ?? ""}
+                                                                onValueChange={(value: "male" | "female") => {
+                                                                    field.onChange(value);
+                                                                }}
+                                                            >
+                                                                <SelectTrigger
+                                                                    id="gender-trigger"
+                                                                    className={`${field.value ? "form-input" : ""}`}
+                                                                    aria-invalid={fieldState.invalid}
+                                                                >
+                                                                    <SelectValue placeholder=" "/>
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="male">Male</SelectItem>
+                                                                    <SelectItem value="female">Female</SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="gender-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*NIDA*/}
+                                            <Controller
+                                                name="nida"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="nida"
+                                                                className="form-label max-w-[210px] font-normal"
+                                                            >
+                                                                National Identification Number
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="nida"
+                                                                {...field}
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "nida-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="nida-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*PHONE*/}
+                                            <Controller
+                                                name="phone"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="phone"
+                                                                className="form-label max-w-[210px] font-normal"
+                                                            >
+                                                                Phone Number
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="phone"
+                                                                {...field}
+                                                                type="tel"
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "phone-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="phone-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*DATE OF BIRTH*/}
+                                            <Controller
+                                                name="dateOfBirth"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="dateOfBirth"
+                                                                className="form-label max-w-[90px] font-normal"
+                                                            >
+                                                                Date Of Birth
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="dateOfBirth"
+                                                                {...field}
+                                                                type="date"
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "dateOfBirth-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="dateOfBirth-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*IMAGE*/}
+                                            <Controller
+                                                name="image"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="image"
+                                                                className="form-label max-w-[45px] font-normal"
+                                                            >
+                                                                Photo
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="image"
+                                                                type="file"
+                                                                accept="image/jpeg,image/jpg,image/png,image/svg+xml,image/gif"
+                                                                ref={fileInputRef}
+                                                                className={`${field.value ? "form-input" : ""}`}
+                                                                onChange={(e) =>
+                                                                    handleImageChange(e, field.onChange)
+                                                                }
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "image-error" : undefined
+                                                                }
+                                                            />
+                                                            {previewUrl && (
+                                                                <FileUploader
+                                                                    previewUrl={previewUrl}
+                                                                    onRemove={() => {
+                                                                        setValue("image", null)
+                                                                        if (fileInputRef.current) {
+                                                                            fileInputRef.current.value = ""
+                                                                        }
+                                                                        if (previewUrl.startsWith("blob:")) {
+                                                                            URL.revokeObjectURL(previewUrl);
+                                                                        }
+                                                                        setPreviewUrl("");
+                                                                    }}
+                                                                />
+                                                            )}
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="image-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+                                        </FieldSet>
+                                    </FieldGroup>
+                                )}
+
+                                {step === 1 && (
+                                    <FieldGroup>
+                                        <FieldSet className="grid gap-4 sm:grid-cols-2">
+                                            {/*REGION*/}
+                                            <Controller
+                                                name="region"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="region"
+                                                                className="form-label max-w-[55px] font-normal"
+                                                            >
+                                                                Region
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="region"
+                                                                {...field}
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "region-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="region-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*ADDRESS*/}
+                                            <Controller
+                                                name="address"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="address"
+                                                                className="form-label max-w-[60px] font-normal"
+                                                            >
+                                                                Address
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="address"
+                                                                {...field}
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "address-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="address-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*ZIPCODE */}
+                                            <Controller
+                                                name="zipCode"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="zipCode"
+                                                                className="form-label max-w-[65px] font-normal"
+                                                            >
+                                                                Zip Code
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="zipCode"
+                                                                {...field}
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "zipCode-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="zipCode-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+                                        </FieldSet>
+                                    </FieldGroup>
+                                )}
+
+                                {step === 2 && (
+                                    <FieldGroup>
+                                        <FieldSet className="grid gap-4 sm:grid-cols-2">
+                                            {/*HIRE DATE*/}
+                                            <Controller
+                                                name="hireDate"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="hireDate"
+                                                                className="form-label max-w-[68px] font-normal"
+                                                            >
+                                                                Hire Date
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="hireDate"
+                                                                {...field}
+                                                                type="date"
+                                                                className="form-input"
+                                                                placeholder=" "
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "hireDate-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="hireDate-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*DEPARTMENT*/}
+                                            <Controller
+                                                name="departmentId"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="departmentId"
+                                                                className="form-label max-w-[75px] font-normal"
+                                                            >
+                                                                Department
+                                                            </FieldLabel>
+                                                            <Select
+                                                                name={field.name}
+                                                                value={field.value ?? ""}
+                                                                onValueChange={(value) => {
+                                                                    field.onChange(value)
+                                                                    setValue("subjectId", "")
+                                                                }}
+                                                            >
+                                                                <SelectTrigger
+                                                                    id="department-id-trigger"
+                                                                    className={`${field.value ? "form-input" : ""}`}
+                                                                    aria-invalid={fieldState.invalid}
+                                                                >
+                                                                    <SelectValue placeholder=" "/>
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {loadingDepartments ? (
+                                                                        <SelectItem disabled value="loading">
+                                                                            Loading...
+                                                                        </SelectItem>
+                                                                    ) : (
+                                                                        departments?.map((d) => (
+                                                                            <SelectItem key={`${d.id}-${d.name}`}
+                                                                                        value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
+                                                                        ))
+                                                                    )}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="department-id-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*SUBJECT*/}
+                                            <Controller
+                                                name="subjectId"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <MultiSelector
+                                                                value={Array.isArray(field.value) ? field.value : []}
+                                                                options={subjects}
+                                                                onChange={(val) => field.onChange(val)}
+                                                                type="subjects"
+                                                                disabled={!selectedDepartment}
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="subject-id-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+
+                                            {/*RESUME*/}
+                                            <Controller
+                                                name="resume"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Field
+                                                            data-invalid={fieldState.invalid}
+                                                            className="input-group w-full"
+                                                        >
+                                                            <FieldLabel
+                                                                htmlFor="resume"
+                                                                className="form-label max-w-[210px] font-normal"
+                                                            >
+                                                                Resume
+                                                            </FieldLabel>
+                                                            <Input
+                                                                id="resume"
+                                                                type="file"
+                                                                accept="application/pdf"
+                                                                className={`${field.value ? "form-input" : ""}`}
+                                                                onChange={(e) => field.onChange(e.target.files?.[0] ?? null)}
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "dateOfBirth-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="resume-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    </div>
+                                                )}
+                                            />
+                                        </FieldSet>
+                                    </FieldGroup>
+                                )}
 
                                 <div className="flex justify-between pt-4">
                                     <Button
@@ -308,9 +818,9 @@ export default function AddTeacherForm({
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
                                     </Button>
 
-                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
                                         {step === steps.length - 1 ? (
-                                            isSubmitting ? (
+                                            isPending ? (
                                                 <>
                                                     <CustomLoader/>
                                                     &nbsp;Submitting...

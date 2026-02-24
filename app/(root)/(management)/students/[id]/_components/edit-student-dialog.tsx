@@ -1,13 +1,12 @@
 "use client";
 
-import React, {useRef, useState} from "react";
+import React, {useMemo, useRef, useState} from "react";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Separator} from "@/components/ui/separator";
 import {useStudentStore} from "@/lib/store/student-store";
-import {useClassStore} from "@/lib/store/class-store";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {z} from "zod";
@@ -36,11 +35,10 @@ export type EditStudentProps = {
 };
 
 export function EditStudentDialog(student: EditStudentProps) {
-    const {name, gender, dateOfBirth, admissionNumber, enrollmentDate, status, image} = student.student;
 
     const open = useStudentStore((s) => s.open)
     const closeDialog = useStudentStore((s) => s.closeDialog)
-    const [previewUrl, setPreviewUrl] = useState<string>(image ?? "");
+    const [previewUrl, setPreviewUrl] = useState<string>(student.student.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const {data: allClasses} = useQuery({
@@ -49,25 +47,29 @@ export function EditStudentDialog(student: EditStudentProps) {
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
-    const setClass = useClassStore((state) => state.setClass);
-
-    const defaultValues: Omit<FormSchema, "image"> = student ? {
-        name,
-        gender,
-        dateOfBirth: toInputDate(dateOfBirth),
-        admissionNumber,
-        class: student.student.class,
-        enrollmentDate: toInputDate(enrollmentDate),
-        status,
-    } : {
-        name: "",
-        gender: undefined,
-        dateOfBirth: "",
-        admissionNumber: "",
-        class: "",
-        enrollmentDate: "",
-        status: "active",
-    };
+    const defaultValues = useMemo<FormSchema>(() => {
+        return (
+            student ? {
+                name: student.student.name,
+                gender: student.student.gender,
+                dateOfBirth: toInputDate(student.student.dateOfBirth),
+                image: student.student.image ?? null,
+                admissionNumber: student.student.admissionNumber,
+                class: student.student.class,
+                enrollmentDate: toInputDate(student.student.enrollmentDate),
+                status: student.student.status,
+            } : {
+                name: "",
+                gender: undefined,
+                dateOfBirth: "",
+                image: null,
+                admissionNumber: "",
+                class: "",
+                enrollmentDate: "",
+                status: "active",
+            }
+        )
+    }, [student])
 
     const form = useForm<FormSchema>({
         resolver: zodResolver(editStudentSchema),
@@ -76,17 +78,14 @@ export function EditStudentDialog(student: EditStudentProps) {
 
     React.useEffect(() => {
         if (open && student) {
-            const values: Omit<FormSchema, "image"> = {
-                name,
-                gender,
-                dateOfBirth: toInputDate(dateOfBirth),
-                admissionNumber,
+            const values: FormSchema = {
+                ...student.student,
+                dateOfBirth: toInputDate(student.student.dateOfBirth),
                 class: student.student.class,
-                enrollmentDate: toInputDate(enrollmentDate),
-                status,
+                enrollmentDate: toInputDate(student.student.enrollmentDate),
             };
             form.reset(values);
-            setPreviewUrl(image ?? "");
+            setPreviewUrl(student.student.image ?? "");
         }
     }, [open, student, form]);
 
@@ -111,11 +110,11 @@ export function EditStudentDialog(student: EditStudentProps) {
             closeDialog();
             toast.success("Student profile updated!");
             queryClient.invalidateQueries({
-                queryKey: ["student"]
+                queryKey: ["student", id],
             })
         },
-        onError: (err) => {
-            toast.error(err.message || "Failed to update student profile");
+        onError: (error) => {
+            toast.error(error.message || "Failed to update student profile");
         }
     })
 
@@ -126,6 +125,7 @@ export function EditStudentDialog(student: EditStudentProps) {
 
     const {mutate: removeImage, isPending: removingImage} = useMutation({
         mutationFn: removeStudentImage,
+        mutationKey: ["remove-student-image", id],
         onError: (error: Error) => {
             toast.error(error.message)
         },
@@ -241,10 +241,7 @@ export function EditStudentDialog(student: EditStudentProps) {
                                         <FieldLabel>Class</FieldLabel>
                                         <Select
                                             value={field.value}
-                                            onValueChange={(value) => {
-                                                field.onChange(value);
-                                                setClass(value);
-                                            }}
+                                            onValueChange={(value) => field.onChange(value)}
                                         >
                                             <SelectTrigger aria-invalid={fieldState.invalid}>
                                                 <SelectValue placeholder="Select class"/>

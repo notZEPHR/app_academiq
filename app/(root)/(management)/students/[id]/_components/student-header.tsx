@@ -6,7 +6,7 @@ import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
 import {Separator} from "@/components/ui/separator";
 import {Cake, CalendarDays, Edit3, IdCard, Mars, Send, User2, Venus,} from "lucide-react";
-import {calculateAge, capitalizeFirstLetter, cn} from "@/lib/utils";
+import {calculateAge, capitalizeFirstLetter, cn, formatDate} from "@/lib/utils";
 import Link from "next/link";
 import {useStudentStore} from "@/lib/store/student-store";
 import {useAuthStore} from "@/lib/store/auth-store";
@@ -61,7 +61,8 @@ export function StudentHeader() {
                                 <Separator orientation="vertical" className="h-4"/>
                                 <span className="inline-flex items-center gap-1">
                   <CalendarDays className="h-4 w-4"/> Enrolled{" "}
-                                    {new Date(student?.enrollmentDate ?? "").toLocaleDateString()}
+                                    {/*{new Date(student?.enrollmentDate ?? "").toLocaleDateString()}*/}
+                                    {student?.enrollmentDate ? formatDate(new Date(student?.enrollmentDate)) : ""}
                 </span>
                             </div>
                         </div>
@@ -95,7 +96,8 @@ export function StudentHeader() {
                         <div className="text-muted-foreground">Date of Birth</div>
                         <div className="font-medium inline-flex items-center gap-2">
                             <CalendarDays className="h-4 w-4"/>{" "}
-                            {new Date(student?.dateOfBirth ?? "").toLocaleDateString()}
+                            {/*{new Date(student?.dateOfBirth ?? "").toLocaleDateString()}*/}
+                            {student?.dateOfBirth ? formatDate(new Date(student?.dateOfBirth)) : ""}
                         </div>
                     </div>
                     <div className="space-y-1">

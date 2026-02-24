@@ -4,10 +4,10 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/
 import {Input} from "@/components/ui/input";
 import {ControllerFieldState, ControllerRenderProps} from "react-hook-form";
 import {useClassStore} from "@/lib/store/class-store";
-import {useDepartmentStore} from "@/lib/store/department-store";
-import {departments} from "@/constants/utils";
 import {CheckCircle2} from "lucide-react";
 import {Progress} from "@/components/ui/progress";
+import {capitalizeFirstLetter} from "@/lib/utils";
+import {DepartmentSubjecs, Subject} from "@/types/utils";
 
 interface CustomFieldProps {
     f: {
@@ -19,11 +19,22 @@ interface CustomFieldProps {
     field: ControllerRenderProps;
     fieldState: ControllerFieldState;
     type: "teacher" | "student";
+    departments?: DepartmentSubjecs[]
+    subjects?: Pick<Subject, "name" | "id">[]
+    loadingDepartments?: boolean
     selectedTeacher?: string;
-    subjectSelection?: string[];
 }
 
-const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelection}: CustomFieldProps) => {
+const CustomField = ({
+                         f,
+                         field,
+                         fieldState,
+                         type,
+                         departments,
+                         subjects,
+                         loadingDepartments,
+                         selectedTeacher
+                     }: CustomFieldProps) => {
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
     const [uploaded, setUploaded] = useState(false);
@@ -32,10 +43,7 @@ const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelect
     // Access the store to set the class
     const setClass = useClassStore((state) => state.setClass);
 
-    // Access the store to set the department
-    const setDepartment = useDepartmentStore((state) => state.setDepartment);
-
-    async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
 
         // Clear any existing interval
@@ -76,7 +84,6 @@ const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelect
         <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={f.name}>{f.label}</FieldLabel>
             {f.name === "gender" ||
-            f.name === "headOf" ||
             f.name === "subject" ||
             f.name === "department" ||
             f.name === "class" ||
@@ -91,9 +98,9 @@ const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelect
                             if (f.name === "class") {
                                 setClass(value);
                             }
-                            if (f.name === "department") {
-                                setDepartment(value);
-                            }
+                            // if (f.name === "department") {
+                            //     setDepartment(value);
+                            // }
                         }}
                     >
                         <SelectTrigger
@@ -111,23 +118,22 @@ const CustomField = ({f, field, fieldState, type, selectedTeacher, subjectSelect
                             )}
                             {type === "teacher" && (
                                 <>
-                                    {f.name === "headOf" && (
-                                        <>
-                                            <SelectItem value="7-A">7A</SelectItem>
-                                            <SelectItem value="7-B">7B</SelectItem>
-                                            <SelectItem value="7-C">7C</SelectItem>
-                                            <SelectItem value="7-D">7D</SelectItem>
-                                        </>
-                                    )}
                                     {f.name === "department" && (
-                                        departments.map((d, index) => (
-                                            <SelectItem key={index}
-                                                        value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</SelectItem>
-                                        ))
+                                        loadingDepartments ? (
+                                            <SelectItem disabled value="loading">
+                                                Loading...
+                                            </SelectItem>
+                                        ) : (
+                                            departments?.map((d) => (
+                                                <SelectItem key={d.id}
+                                                            value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
+                                            ))
+                                        )
                                     )}
                                     {f.name === "subject" && (
-                                        subjectSelection?.map((subject, index) => (
-                                            <SelectItem key={index} value={subject}>{subject}</SelectItem>
+                                        subjects?.map((s) => (
+                                            <SelectItem key={s.id}
+                                                        value={s.id}>{capitalizeFirstLetter(s.name)}</SelectItem>
                                         ))
                                     )}
                                 </>

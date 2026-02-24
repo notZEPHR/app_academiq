@@ -12,6 +12,6 @@ export default async function Page(props: PageProps<"/students/[id]">) {
     const params = await props.params;
 
     return <StudentPageClient
-        studentId={params.id}
+        id={params.id}
     />;
 }

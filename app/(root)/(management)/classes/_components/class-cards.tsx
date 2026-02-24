@@ -2,6 +2,13 @@
 
 import React, {useState} from 'react'
 import {Class} from "@/types/utils";
+import {Role} from "@/lib/sidebar-data";
+import {Badge} from "@/components/ui/badge";
+import {LibraryBig, MoreVertical, Pencil, Trash2, UserRound, Users} from "lucide-react";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
+import {capitalizeFirstLetter} from "@/lib/utils";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import {Button} from "@/components/ui/button";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -10,16 +17,12 @@ import {
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogHeader,
-    AlertDialogTitle,
+    AlertDialogTitle
 } from "@/components/ui/alert-dialog";
-import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
-import EditClassForm from "./edit-class-form";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
-import {Badge} from "@/components/ui/badge";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
-import {Button} from "@/components/ui/button";
-import {MoreVertical, Pencil, Trash2, Users} from "lucide-react";
-import {Role} from "@/lib/sidebar-data";
+import {useClassStore} from "@/lib/store/class-store";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {removeClass} from "@/lib/actions/user-actions";
 
 interface ClassCardsProps {
     classItem: Class;
@@ -28,64 +31,125 @@ interface ClassCardsProps {
 
 const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const setClass = useClassStore(s => s.setClass)
+    const openDialog = useClassStore(s => s.openDialog)
 
-    const handleDelete = () => {
-        setDeleteDialogOpen(false);
+    const queryClient = useQueryClient();
+    const {mutate: deleteClass, isPending: deletingClass} = useMutation({
+        mutationFn: removeClass,
+        mutationKey: ["delete-class", classItem.id],
+        onSuccess: () => {
+            setDeleteDialogOpen(false)
+            toast.success("Class deleted!")
+            queryClient.invalidateQueries({
+                queryKey: ["all-classes"]
+            })
+        },
+        onError: (error) => {
+            console.error(error)
+            toast.error(error.message || "Failed to delete class. Please try again later.")
+        }
+    })
+
+    const handleDelete = (id: string) => {
+        deleteClass(id)
     };
 
     const handleEditClick = () => {
         setDropdownOpen(false);
-        setEditDialogOpen(true);
+        setClass(classItem)
+        openDialog()
     };
+
+    const subjectCount = classItem.subjects ?? 0
+    const studentCount = classItem.students ?? 0
 
     return (
         <>
-            <div className="cursor-pointer hover:shadow-lg rounded-lg relative min-w-[250px]">
-                <Card>
+            <div className="cursor-pointer hover:shadow-lg relative min-w-[250px] rounded-3xl h-fit">
+                <Card
+                    className="rounded-3xl cursor-pointer transition-all duration-300"
+                    onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("[data-dropdown]")) return;
+                        setExpanded(prev => !prev)
+                    }}
+                >
                     <CardHeader>
-                        <CardTitle className="flex items-center justify-between">
-                            <span>{classItem.name}</span>
-                            <div className="flex items-center gap-2">
-                                <Badge>{classItem.department}</Badge>
-                                {(user_role === "admin" || user_role === "secretary") && (
-                                    <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="cursor-pointer h-8 w-8">
-                                                <MoreVertical className="h-4 w-4"/>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="pt-2">
-                                            <DropdownMenuItem
-                                                className="cursor-pointer"
-                                                onClick={handleEditClick}
-                                            >
-                                                <Pencil className="text-muted-foreground mr-2 h-4 w-4"/>
-                                                Edit
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                className="cursor-pointer text-destructive"
-                                                onClick={() => {
-                                                    setDropdownOpen(false);
-                                                    setDeleteDialogOpen(true);
-                                                }}
-                                            >
-                                                <Trash2 className="mr-2 h-4 w-4"/>
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                )}
+                        <CardTitle className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                                <Badge
+                                    className="bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-100 hover:bg-red-100">
+                                    {capitalizeFirstLetter(classItem.department)}
+                                </Badge>
+                                <div className="flex items-center gap-2">
+                                    {(user_role === "admin" || user_role === "secretary") && (
+                                        <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="cursor-pointer h-8 w-8">
+                                                    <MoreVertical className="h-4 w-4"/>
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="pt-2">
+                                                <DropdownMenuItem
+                                                    className="cursor-pointer"
+                                                    onClick={handleEditClick}
+                                                >
+                                                    <Pencil className="text-muted-foreground mr-2 h-4 w-4"/>
+                                                    Edit
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    className="cursor-pointer text-destructive"
+                                                    onClick={() => {
+                                                        setDropdownOpen(false);
+                                                        setDeleteDialogOpen(true);
+                                                    }}
+                                                >
+                                                    <Trash2 className="mr-2 h-4 w-4"/>
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    )}
+                                </div>
                             </div>
+
+                            <span>{capitalizeFirstLetter(classItem.name)}</span>
                         </CardTitle>
-                        <CardDescription>{classItem.teacher}</CardDescription>
+                        <CardDescription>{expanded ? "Click to hide details" : "Click to show details"}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2">
-                                <Users className="h-4 w-4 text-muted-foreground"/>
-                                <span className="text-sm">{classItem.students} Students</span>
+                            <div className={`transition-all duration-300 overflow-hidden ${
+                                expanded ? "max h-25 mt-4 opacity-100" : "max h-0 mt-0 opacity-0"
+                            }`}>
+                                <div className="flex flex-col gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <UserRound className="h-4 w-4 text-muted-foreground"/>
+                                        <span className="text-sm">
+                                            {capitalizeFirstLetter(classItem.classTeacher)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Users className="h-4 w-4 text-muted-foreground"/>
+                                        <span className="text-sm">
+                                            {studentCount === 1
+                                                ? `${studentCount} Student`
+                                                : `${studentCount} Students`
+                                            }
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <LibraryBig className="h-4 w-4 text-muted-foreground"/>
+                                        <span className="text-sm">
+                                            {subjectCount === 1
+                                                ? `${subjectCount} Subject`
+                                                : `${subjectCount} Subjects`
+                                            }
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </CardContent>
@@ -98,14 +162,15 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This action cannot be undone. This will permanently delete the
-                            class &quot;{classItem.name}&quot;
+                            class &quot;{capitalizeFirstLetter(classItem.name)}&quot;
                             and remove all associated data.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            onClick={handleDelete}
+                            onClick={() => handleDelete(classItem.id)}
+                            disabled={deletingClass || (user_role !== "admin" && user_role !== "secretary")}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
                             Delete
@@ -113,25 +178,6 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
-            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader className="px-6 pt-6">
-                        <DialogTitle className="text-3xl">Edit Class</DialogTitle>
-                        <DialogDescription>
-                            Update class information
-                        </DialogDescription>
-                    </DialogHeader>
-                    <EditClassForm
-                        initialData={classItem}
-                        onCompleteChange={(complete) => {
-                            if (complete) {
-                                setEditDialogOpen(false);
-                            }
-                        }}
-                    />
-                </DialogContent>
-            </Dialog>
         </>
     )
 }

@@ -1,13 +1,13 @@
 import {create} from "zustand";
-import {TeacherBundle, TeacherProfile} from "@/app/(root)/(management)/teachers/[id]/_components/mock-data";
+import {TeacherInfo} from "@/types/utils";
 
 type TeacherStore = {
-    data: TeacherBundle | null,
+    data: TeacherInfo | null,
     open: boolean;
-    setInitialData: (d: TeacherBundle) => void;
+    setInitialData: (d: TeacherInfo) => void;
     openDialog: () => void;
     closeDialog: () => void;
-    updateTeacher: (updated: TeacherProfile) => void
+    updateTeacher: (updated: TeacherInfo) => void
 }
 
 export const useTeacherStore = create<TeacherStore>((set) => ({

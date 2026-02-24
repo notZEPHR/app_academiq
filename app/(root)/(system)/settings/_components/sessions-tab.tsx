@@ -29,6 +29,7 @@ const SessionsTab = ({currentSessionId}: SessionsTabProps) => {
     const queryClient = useQueryClient();
     const {mutate, isPending: revokingSessions} = useMutation({
         mutationFn: revokeOtherSessions,
+        mutationKey: ["revokeOtherSessions"],
         onSuccess: () => {
             toast.success("All sessions revoked successfully.");
             queryClient.invalidateQueries({queryKey: ["sessions"]});

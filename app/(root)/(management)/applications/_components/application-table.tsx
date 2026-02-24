@@ -49,7 +49,7 @@ import dynamic from "next/dynamic";
 const AddStudentForm = dynamic(() => import("./add-student-form"), {ssr: false})
 
 // Extend the application row locally to include guardians for the details view
-type AdmissionTable = Application & {
+type ApplicationTable = Application & {
     guardian1: string;
     guardian2: string;
 }
@@ -63,7 +63,7 @@ function StatusBadge({status}: { status: ApplicationStatus }) {
     );
 }
 
-const data: AdmissionTable[] = [
+const data: ApplicationTable[] = [
     {
         id: "1",
         name: "Somoye Ligombela",
@@ -86,16 +86,6 @@ const data: AdmissionTable[] = [
     },
     {
         id: "3",
-        name: "Asha Bundala",
-        class: "7A",
-        applicationDate: "11/28/2025",
-        assignee: "Zachariah Benjamin",
-        status: "accepted",
-        guardian1: "Benedict Bundala",
-        guardian2: "Neema Bundala",
-    },
-    {
-        id: "4",
         name: "George Kazungu",
         class: "7A",
         applicationDate: "11/28/2025",
@@ -103,46 +93,6 @@ const data: AdmissionTable[] = [
         status: "rejected",
         guardian1: "Samson Kazungu",
         guardian2: "Grace Kazungu",
-    },
-    {
-        id: "5",
-        name: "Folimbopele Shaiza",
-        class: "7A",
-        applicationDate: "11/28/2025",
-        assignee: "Zachariah Benjamin",
-        status: "rejected",
-        guardian1: "Mwinyi Shaiza",
-        guardian2: "Rehema Shaiza",
-    },
-    {
-        id: "6",
-        name: "Kabuku Mitungi",
-        class: "7A",
-        applicationDate: "11/28/2025",
-        assignee: "Zachariah Benjamin",
-        status: "pending",
-        guardian1: "Hassan Mitungi",
-        guardian2: "Zawadi Mitungi",
-    },
-    {
-        id: "7",
-        name: "Chanika Chanua",
-        class: "7A",
-        applicationDate: "11/28/2025",
-        assignee: "Zachariah Benjamin",
-        status: "accepted",
-        guardian1: "Moses Chanika",
-        guardian2: "Halima Chanika",
-    },
-    {
-        id: "8",
-        name: "Zombi Hajui",
-        class: "7A",
-        applicationDate: "11/28/2025",
-        assignee: "Zachariah Benjamin",
-        status: "rejected",
-        guardian1: "Steven Hajui",
-        guardian2: "Mariam Hajui",
     },
 ];
 
@@ -155,7 +105,7 @@ export default function AdmissionTable() {
         type: ApplicationActionType;
     } | null>(null);
     const [isViewOpen, setIsViewOpen] = useState(false);
-    const [selectedApplication, setSelectedApplication] = useState<AdmissionTable | null>(null);
+    const [selectedApplication, setSelectedApplication] = useState<ApplicationTable | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
     const isApplicationActionPending = (action: ApplicationActionType, applicationId: string) =>
@@ -187,7 +137,7 @@ export default function AdmissionTable() {
         setDeleteDialogOpen(false);
     }
 
-    const columns: ColumnDef<AdmissionTable>[] = [
+    const columns: ColumnDef<ApplicationTable>[] = [
         {
             id: "select",
             header: ({table}) => (
@@ -343,9 +293,9 @@ export default function AdmissionTable() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Admissions</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">Applications</h1>
                     <p className="text-muted-foreground">
-                        Manage student admission applications
+                        Manage student applications
                     </p>
                 </div>
                 <Dialog>

@@ -6,7 +6,7 @@ import {useStudentStore} from "@/lib/store/student-store";
 import dynamic from "next/dynamic";
 import {StudentTabsSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
-import {getStudentsById} from "@/lib/actions/db-queries";
+import {getStudentById} from "@/lib/actions/db-queries";
 import {StudentHeader} from "./student-header";
 
 const EditStudentDialog = dynamic(
@@ -17,11 +17,11 @@ const EditStudentDialog = dynamic(
     {ssr: false}
 );
 
-export function StudentPageClient({studentId}: { studentId: string }) {
+export function StudentPageClient({id}: { id: string }) {
 
     const {data, isPending} = useQuery({
-        queryKey: ['student', studentId],
-        queryFn: () => getStudentsById(studentId),
+        queryKey: ['student', id],
+        queryFn: () => getStudentById(id),
         staleTime: Infinity
     })
 

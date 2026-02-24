@@ -1,6 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {organization, user} from "@/drizzle/schema/auth-schema";
+import {user} from "@/drizzle/schema/auth-schema";
 import {auth} from "@/lib/auth/auth";
 import {headers} from "next/headers";
 import {eq} from "drizzle-orm";
@@ -20,13 +20,6 @@ export const POST = async (req: NextRequest) => {
     if (!organizationId) {
         return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
     }
-
-    const res = await db
-        .select({name: organization.name})
-        .from(organization)
-        .where(eq(organization.id, organizationId))
-
-    const orgName = res[0].name;
 
     // const file: File = await req.json()
     const formData = await req.formData()
@@ -53,13 +46,19 @@ export const POST = async (req: NextRequest) => {
     const newFileName = crypto.randomUUID()
 
 
-    const filePath = `${orgName}/users/${session.user.id}/${name}/avatar/${newFileName}.${extension}`;
+    const filePath = `${organizationId}/users/${session.user.id}/${name}/avatar/${newFileName}.${extension}`;
     const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
     const bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
     try {
+        const existingUser = await db.query.user.findFirst({
+            where: eq(user.id, session.user.id)
+        })
+
+        const oldImageUrl = existingUser?.image ?? null;
+
         await s3.send(
             new PutObjectCommand({
                 Bucket: bucketName,
@@ -71,9 +70,20 @@ export const POST = async (req: NextRequest) => {
             .update(user)
             .set({
                 image: fileUrl,
-                imageKey: filePath
             })
             .where(eq(user.id, session.user.id))
+
+        if (oldImageUrl) {
+            const oldKey = oldImageUrl.replace(`${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/`, "");
+
+            await s3.send(
+                new DeleteObjectCommand({
+                    Bucket: bucketName,
+                    Key: oldKey
+                })
+            )
+        }
+
 
         return NextResponse.json({success: true})
     } catch (error) {

@@ -4,7 +4,6 @@ import React from "react";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
-import {Badge} from "@/components/ui/badge";
 import {
     BookOpen,
     Building2,
@@ -33,7 +32,6 @@ import {
     getStudentGuardians
 } from "@/lib/actions/db-queries";
 import {Avatar, AvatarFallback} from "@/components/ui/avatar";
-import {statusConfig} from "@/constants/utils";
 
 export type StudentTabsProps = {
     student: StudentInfo;
@@ -118,7 +116,7 @@ function OverviewTab({student}: { student: StudentInfo }) {
         queryFn: () => getStudentBehaviourNotes(student.id),
         staleTime: 24 * 60 * 60 * 1000
     })
-    const status = statusConfig[student.status] ?? [student.status, "text-gray-400"]
+    // const status = statusConfig[student.status] ?? [student.status, "text-gray-400"]
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -158,14 +156,14 @@ function OverviewTab({student}: { student: StudentInfo }) {
                             label="Enrollment Date"
                             value={new Date(student.enrollmentDate).toLocaleDateString()}
                         />
-                        <Info
-                            label="Academic Status"
-                            value={
-                                <Badge className={status.className}>
-                                    {capitalizeFirstLetter(student.status)}
-                                </Badge>
-                            }
-                        />
+                        {/*<Info*/}
+                        {/*    label="Academic Status"*/}
+                        {/*    value={*/}
+                        {/*        <Badge className={status.className}>*/}
+                        {/*            {capitalizeFirstLetter(student.status)}*/}
+                        {/*        </Badge>*/}
+                        {/*    }*/}
+                        {/*/>*/}
                     </CardContent>
                 </Card>
 

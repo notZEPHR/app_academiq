@@ -18,10 +18,6 @@ const AddClass = () => {
 
     return (
         <div className="flex items-center justify-between">
-            {/*<div>*/}
-            {/*    <h1 className="text-3xl font-bold tracking-tight">Classes</h1>*/}
-            {/*    <p className="text-muted-foreground">Manage all classes and grades</p>*/}
-            {/*</div>*/}
             <Dialog onOpenChange={(open) => {
                 if (!open) {
                     setIsFormComplete(false);

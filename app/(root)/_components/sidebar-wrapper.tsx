@@ -4,11 +4,11 @@ import React, {useState} from 'react'
 import {authClient} from "@/lib/auth/auth-client";
 import {useRouter} from "next/navigation";
 import Loader from "@/components/loader";
-import {Progress} from "@/components/ui/progress";
-import Image from "next/image";
 import {SidebarInset, SidebarProvider} from "@/components/ui/sidebar";
 import {AppSidebar} from "@/components/app-sidebar";
 import DashboardHeaderWrapper from "./dashboard-header-wrapper";
+import {Progress} from "@/components/ui/progress";
+import Image from "next/image";
 
 
 interface SidebarWrapperProps {
@@ -19,8 +19,6 @@ type LoaderState = "none" | "register" | "login";
 
 
 const SidebarWrapper = ({children}: SidebarWrapperProps) => {
-    // const [showPostRegisterLoader, setShowPostRegisterLoader] = useState(false);
-    // const [showPostLoginLoader, setShowPostLoginLoader] = useState(false);
     const [loader, setLoader] = useState<LoaderState>("none");
     const [value, setValue] = useState(0)
     const {data, isPending} = authClient.useSession()
@@ -53,15 +51,19 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
 
     }, []);
 
+    const LOGIN_DURATION = 3000;
+    const STEP_TIME = 100;
+    const STEP = 100 / (LOGIN_DURATION / STEP_TIME);
+
     React.useEffect(() => {
-        if (loader === "login") return;
+        if (loader !== "login") return;
         setValue(0);
 
         const interval = setInterval(() => {
-            setValue((prev) => Math.min(prev + 10, 100))
-        }, 100);
+            setValue((prev) => Math.min(prev + STEP, 100))
+        }, STEP_TIME);
         return () => clearInterval(interval);
-    }, [loader]);
+    }, [loader, STEP]);
 
     React.useEffect(() => {
         if (loader === "register") {
@@ -75,15 +77,11 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
         if (loader === "login") {
             const timer = setTimeout(() => {
                 setLoader("none")
-            }, 3000)
+            }, LOGIN_DURATION)
 
             return () => clearTimeout(timer)
         }
     }, [loader])
-
-    // if (isPending) return (
-    //     <div>Loading...</div>
-    // )
 
     if (loader === "register") {
         return (
@@ -95,6 +93,12 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
 
     if (loader === "login") {
         return (
+            // <DotLottieReact
+            //     src="https://pub-08580d74d2cd4fd19852c2b133b3664c.r2.dev/loaders/custom-preloader.lottie"
+            //     autoplay
+            //     loop
+            //     speed={1.5}
+            // />
             <div className="flex flex-col justify-center items-center gap-3 h-screen">
                 <Image
                     src="/logo-light.svg"

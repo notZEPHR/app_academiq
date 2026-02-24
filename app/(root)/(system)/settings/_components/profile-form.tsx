@@ -15,7 +15,7 @@ import FileUploader from "@/app/(root)/_components/file-uploader";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {removeUserImage, updateUserData} from "@/lib/actions/user-actions";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Gender} from "@/types/utils";
+import {Gender, UserIdentity} from "@/types/utils";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 
@@ -50,23 +50,6 @@ const inputFields: {
     },
     {name: "photo", label: "Profile Photo", type: "file", placeholder: ""},
 ];
-
-interface UserIdentity {
-    id: string
-    createdAt: Date
-    updatedAt: Date
-    email: string
-    emailVerified: boolean
-    name: string
-    image?: string | null | undefined
-    imageKey?: string | null | undefined
-    gender: Gender
-    phone?: string | null | undefined
-    userRole?: string | null | undefined
-    banned: boolean | null | undefined
-    role?: string | null | undefined
-    banReason?: string | null | undefined
-}
 
 interface ProfileFormProps {
     className?: string;
@@ -127,6 +110,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
         mutationFn: updateUserData,
+        mutationKey: ["update-user"],
         onError: (error: Error) => {
             toast.error(error.message)
         },

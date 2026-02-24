@@ -782,8 +782,27 @@
 
 @media (width: 375px) {
     .resume-btn {
-        width: 140px;
-        font-size: 12px;
+        width: 50px;
+    }
+
+    .resume-text {
+        display: none;
+    }
+}
+
+@media (width: 360px) {
+    .resume-text {
+        display: none;
+    }
+}
+
+@media (width: 344px) {
+    .resume-btn {
+        width: 50px;
+    }
+
+    .resume-text {
+        display: none;
     }
 }
 
@@ -792,12 +811,8 @@
         width: 30px;
         height: 30px;
     }
-
-    .resume-btn {
-        width: 125px;
-        font-size: 11px;
-    }
 }
+
 
 @media (max-width: 375px) {
     .pdf-total-pages {

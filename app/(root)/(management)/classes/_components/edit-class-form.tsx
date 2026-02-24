@@ -1,20 +1,22 @@
 "use client";
 
-import React, {useEffect, useState} from "react";
-import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
+import React, {useMemo} from "react";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
-import {CheckCircle2} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {editClassSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {departments} from "@/constants/utils";
 import {Class} from "@/types/utils";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {getDepartmentTeachers} from "@/lib/actions/db-queries";
+import {updateClass} from "@/lib/actions/user-actions";
+import {useClassStore} from "@/lib/store/class-store";
 
 type FormSchema = z.infer<typeof editClassSchema>;
 
@@ -29,184 +31,186 @@ const inputFields: {
     placeholder: string,
 }[] = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
-    {name: "department", label: "Department", type: "select", placeholder: "Select department"},
-    {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
-    {name: "students", label: "Number of Students", type: "text", placeholder: "Enter number of students"},
+    {name: "departmentId", label: "Department", type: "select", placeholder: "Select department"},
+    {name: "teacherId", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
 ];
 
+type EditedClass = Omit<Class, "subjects" | "students">
+
 interface EditClassFormProps {
-    className?: string;
-    initialData?: Class;
-    onCompleteChange?: (isComplete: boolean) => void;
+    initialData?: EditedClass;
 }
 
-const normalize = (v: string) => v.toLowerCase();
 
-export default function EditClassForm({className, initialData, onCompleteChange}: EditClassFormProps) {
-    const [isComplete, setIsComplete] = useState(false);
+export default function EditClassForm({initialData}: EditClassFormProps) {
+    const open = useClassStore((s) => s.open)
+    const closeDialog = useClassStore((s) => s.closeDialog)
 
-    const defaultValues: FormSchema = initialData ? {
-        ...initialData,
-        department: normalize(initialData.department)
-    } : {
-        id: "",
-        name: "",
-        teacher: "",
-        department: "",
-        students: "0",
-    };
-
-    const form = useForm<FormSchema>({
+    const {control, reset, handleSubmit, setValue} = useForm<FormSchema>({
         resolver: zodResolver(editClassSchema),
-        defaultValues,
+        defaultValues: {
+            name: capitalizeFirstLetter(initialData?.name),
+            departmentId: initialData?.departmentId,
+            teacherId: initialData?.classTeacherId
+        },
     });
 
-    useEffect(() => {
-        if (initialData) {
-            form.reset({
-                ...initialData,
-                department: normalize(initialData.department),
+    const {data: departmentsTeachers, isLoading: loadingDepartments} = useQuery({
+        queryKey: ['departments-teachers'],
+        queryFn: getDepartmentTeachers,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const departments = useMemo(() => departmentsTeachers ?? [], [departmentsTeachers])
+
+    const selectedDepartment = useWatch({control: control, name: "departmentId"})
+
+    const teachers = useMemo(() => {
+        return departmentsTeachers?.find((d) => d.id === selectedDepartment)?.teachers ?? [];
+    }, [departmentsTeachers, selectedDepartment])
+
+    React.useEffect(() => {
+        if (open && initialData) {
+            reset({
+                name: capitalizeFirstLetter(initialData.name),
+                departmentId: initialData.departmentId,
+                teacherId: initialData.classTeacherId
             });
         }
-    }, [initialData, form]);
+    }, [open, initialData, reset]);
 
-    const {isSubmitting} = form.formState;
-
-    const onSubmit = async (data: FormSchema) => {
-        setTimeout(() => {
-            setIsComplete(true);
-            onCompleteChange?.(true);
-        }, 1000);
-    };
-
-    const resetAll = () => {
-        setIsComplete(false);
-        onCompleteChange?.(false);
-        if (initialData) {
-            form.reset({
-                ...initialData,
-                department: normalize(initialData.department),
-            });
+    const queryClient = useQueryClient()
+    const {mutate, isPending} = useMutation({
+        mutationFn: updateClass,
+        mutationKey: ['update-class', initialData?.id],
+        onSuccess: () => {
+            toast.success("Class updated!")
+            closeDialog()
+            queryClient.invalidateQueries({
+                queryKey: ['all-classes'],
+            })
+        },
+        onError: (error) => {
+            console.error(error)
+            toast.error(error.message || "Failed to update class")
         }
+    })
+
+    const onSubmit = (data: FormSchema) => {
+        const id = initialData?.id;
+        if (!id) {
+            return toast.error("Class not found")
+        }
+
+        mutate({data, id})
     };
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
-            {!isComplete ? (
-                <>
-                    <AnimatePresence mode="wait">
-                        <MotionDiv
-                            initial="hidden"
-                            animate="visible"
-                            exit="exit"
-                            transition={{duration: 0.3}}
-                        >
-                            <form
-                                onSubmit={form.handleSubmit(onSubmit)}
-                                className="space-y-4"
-                            >
-                                <FieldGroup>
-                                    <FieldSet>
-                                        {inputFields.map((i) => (
-                                            <div key={i.name} className="space-y-2">
-                                                <Controller
-                                                    name={i.name as any}
-                                                    control={form.control}
-                                                    render={({field, fieldState}) => (
-                                                        <Field data-invalid={fieldState.invalid}>
-                                                            <FieldLabel>{i.label}</FieldLabel>
-                                                            {i.name === "department" ? (
-                                                                <Select
-                                                                    value={field.value ?? undefined}
-                                                                    onValueChange={(value) => {
-                                                                        field.onChange(value);
-                                                                    }}
-                                                                >
-                                                                    <SelectTrigger
-                                                                        aria-invalid={fieldState.invalid}
-                                                                    >
-                                                                        <SelectValue placeholder={i.placeholder}/>
-                                                                    </SelectTrigger>
-                                                                    <SelectContent>
-                                                                        {departments.map((d, index) => (
-                                                                            <SelectItem key={index}
-                                                                                        value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</SelectItem>
-                                                                        ))}
-                                                                    </SelectContent>
-                                                                </Select>
+        <div className="max-h-[65vh] overflow-y-auto pr-1">
+            <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="space-y-4"
+            >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FieldGroup>
+                        <FieldSet>
+                            {inputFields.map((i) => (
+                                <div key={i.name} className="space-y-2">
+                                    <Controller
+                                        name={i.name as any}
+                                        control={control}
+                                        render={({field, fieldState}) => (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel>{i.label}</FieldLabel>
+                                                {(i.name === "departmentId" || i.name === "teacherId") ? (
+                                                    <Select
+                                                        name={field.name}
+                                                        value={field.value ?? undefined}
+                                                        onValueChange={(value) => {
+                                                            field.onChange(value)
+                                                            if (i.name === "departmentId") {
+                                                                setValue("teacherId", "")
+                                                            }
+                                                        }}
+                                                    >
+                                                        <SelectTrigger
+                                                            id={`${i.name}-trigger`}
+                                                            aria-invalid={fieldState.invalid}
+                                                        >
+                                                            <SelectValue
+                                                                placeholder={i.placeholder}/>
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {loadingDepartments ? (
+                                                                <SelectItem disabled
+                                                                            value="loading">
+                                                                    Loading...
+                                                                </SelectItem>
                                                             ) : (
-                                                                <Input
-                                                                    {...field}
-                                                                    id={i.name}
-                                                                    type={i.type}
-                                                                    placeholder={i.placeholder}
-                                                                    aria-invalid={fieldState.invalid}
-                                                                    aria-describedby={
-                                                                        fieldState.invalid ? `${i.name}-error` : undefined
-                                                                    }
-                                                                />
+                                                                i.name === "departmentId" ? (
+                                                                    departments?.map((d) => (
+                                                                        <SelectItem key={d.id}
+                                                                                    value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
+                                                                    ))
+                                                                ) : (
+                                                                    teachers?.map((t) => (
+                                                                        <SelectItem key={t.id}
+                                                                                    value={t.id}>{capitalizeFirstLetter(t.name)}</SelectItem>
+                                                                    ))
+                                                                )
                                                             )}
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id={`${i.name}-error`}
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
-                                                                />
-                                                            )}
-                                                        </Field>
-                                                    )}
-                                                />
-                                            </div>
-                                        ))}
-                                    </FieldSet>
-                                </FieldGroup>
-
-                                <div className="flex justify-end gap-3 pt-4">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="cursor-pointer"
-                                        onClick={resetAll}
-                                        disabled={isSubmitting}
-                                    >
-                                        Reset
-                                    </Button>
-                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
-                                        {isSubmitting ? (
-                                            <>
-                                                <CustomLoader/>&nbsp;Updating...
-                                            </>
-                                        ) : (
-                                            "Update Class"
+                                                        </SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <Input
+                                                        {...field}
+                                                        id={i.name}
+                                                        type={i.type}
+                                                        placeholder={i.placeholder}
+                                                        aria-invalid={fieldState.invalid}
+                                                        aria-describedby={
+                                                            fieldState.invalid ? `${i.name}-error` : undefined
+                                                        }
+                                                    />
+                                                )}
+                                                {fieldState.invalid && (
+                                                    <FieldError
+                                                        id={`${i.name}-error`}
+                                                        errors={[fieldState.error]}
+                                                        className="form-error"
+                                                    />
+                                                )}
+                                            </Field>
                                         )}
-                                    </Button>
+                                    />
                                 </div>
-                            </form>
-                        </MotionDiv>
-                    </AnimatePresence>
-                </>
-            ) : (
-                <MotionDiv
-                    initial={{opacity: 0, scale: 0.9}}
-                    animate={{opacity: 1, scale: 1}}
-                    transition={{duration: 0.5}}
-                    className="text-center py-10"
-                >
-                    <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
-                        <CheckCircle2 className="h-8 w-8 text-primary"/>
-                    </div>
-                    <h2 className="text-2xl font-bold mb-2">Class Updated!</h2>
-                    <p className="text-muted-foreground mb-6">
-                        The class has been successfully updated.
-                    </p>
+                            ))}
+                        </FieldSet>
+                    </FieldGroup>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4">
                     <Button
+                        type="button"
+                        variant="outline"
                         className="cursor-pointer"
-                        onClick={resetAll}
+                        onClick={closeDialog}
+                        disabled={isPending}
                     >
-                        Edit Again
+                        Cancel
                     </Button>
-                </MotionDiv>
-            )}
+                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                        {isPending ? (
+                            <>
+                                <CustomLoader className="h-4 w-4"/>
+                                <span className="ml-2">Saving</span>
+                            </>
+                        ) : (
+                            "Save Changes"
+                        )}
+                    </Button>
+                </div>
+            </form>
         </div>
     );
 }

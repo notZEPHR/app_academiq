@@ -69,6 +69,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
 
     const {mutate: cancelInvitation} = useMutation({
         mutationFn: (invitationId: string) => cancelUserInvitation({invitationId}),
+        mutationKey: ["cancel-invitations"],
         onMutate: () => setAction("cancel"),
         onSuccess: () => {
             setAction(null)
@@ -87,6 +88,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
 
     const {mutate: rejectInvitation} = useMutation({
         mutationFn: (invitationId: string) => rejectUserInvitation({invitationId}),
+        mutationKey: ["reject-invitations"],
         onMutate: () => setAction("reject"),
         onSuccess: () => {
             setAction(null)
@@ -105,6 +107,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
 
     const {mutate: acceptInvitation} = useMutation({
         mutationFn: (invitationId: string) => acceptUserInvitation({invitationId}),
+        mutationKey: ["accept-invitations"],
         onMutate: () => setAction("accept"),
         onSuccess: async (organizationId) => {
             setAction(null)

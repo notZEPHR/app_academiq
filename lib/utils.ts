@@ -144,11 +144,26 @@ export const formatCurrency = (value: { amount: string }[] | string | number) =>
     )
 }
 
-export const formatDate = (date: Date) => {
+type FormatDateOptions = {
+    timeStyle?: Intl.DateTimeFormatOptions["timeStyle"];
+}
+
+export const formatDate = (date: Date, options?: FormatDateOptions) => {
+    const {timeStyle} = options ?? {};
     return new Intl.DateTimeFormat(undefined, {
         dateStyle: "medium",
-        timeStyle: "short",
+        ...(timeStyle && {timeStyle}),
     }).format(new Date(date));
+}
+
+export const formatUserNida = async (value: string | number) => {
+    const digits = value.toString().replace(/\D/g, "");
+
+    if (digits.length !== 20) {
+        throw new Error("Invalid NIDA number");
+    }
+
+    return `${digits.slice(0, 8)}-${digits.slice(8, 13)}-${digits.slice(13, 18)}-${digits.slice(18, 20)}`;
 }
 
 export const getBrowserInformation = (userAgentInfo: UAParser.IResult | null) => {

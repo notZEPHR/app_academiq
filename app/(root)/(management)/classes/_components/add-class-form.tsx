@@ -3,9 +3,9 @@
 import React, {useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
@@ -13,7 +13,10 @@ import {addClassSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {departments} from "@/constants/utils";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {getDepartmentTeachers} from "@/lib/actions/db-queries";
+import {addClass} from "@/lib/actions/user-actions";
 
 
 type formSchema = z.infer<typeof addClassSchema>
@@ -29,9 +32,8 @@ const inputFields: {
     placeholder: string,
 }[] = [
     {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
-    {name: "department", label: "Department", type: "text", placeholder: "Select department"},
-    {name: "teacher", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
-    {name: "students", label: "Number of Students", type: "text", placeholder: "Enter number of students"},
+    {name: "departmentId", label: "Department", type: "text", placeholder: "Select department"},
+    {name: "teacherId", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
 ];
 
 interface ClassFormProps {
@@ -45,32 +47,59 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
 
     const defaultValues: formSchema = {
         name: "",
-        teacher: "",
-        department: "",
-        students: "0"
+        teacherId: "",
+        departmentId: "",
     };
 
     // Setup form with the current step schema
-    const form = useForm<formSchema>({
+    const {control, reset, handleSubmit, setValue} = useForm<formSchema>({
         resolver: zodResolver(addClassSchema),
         defaultValues,
     });
 
-    const {isSubmitting} = form.formState;
+    const {data: departmentsTeachers, isLoading: loadingDepartments} = useQuery({
+        queryKey: ['departments-teachers'],
+        queryFn: getDepartmentTeachers,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const departments = departmentsTeachers ?? []
+
+    const selectedDepartment = useWatch({
+        control: control,
+        name: "departmentId",
+    })
+
+    const selectedDepartmentData = departments?.find((d) => d.id === selectedDepartment)
+    const teachers = selectedDepartmentData?.teachers ?? []
+
+    const queryClient = useQueryClient();
+    const {mutate, isPending: addingClass} = useMutation({
+        mutationFn: addClass,
+        mutationKey: ['add-class'],
+        onSuccess: () => {
+            setIsComplete(true)
+            onCompleteChange?.(true)
+            toast.success("Class added successfully")
+            queryClient.invalidateQueries({
+                queryKey: ['all-classes'],
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to add class")
+        }
+    })
 
     // Form Submission
-    const onSubmit = () => {
-        setTimeout(() => {
-            setIsComplete(true);
-            onCompleteChange?.(true);
-        }, 1000);
+    const onSubmit = (data: formSchema) => {
+        mutate(data)
     };
 
     // Reset all steps and form data
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset({});
+        reset(defaultValues);
     }
 
     return (
@@ -86,7 +115,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                             transition={{duration: 0.3}}
                         >
                             <form
-                                onSubmit={form.handleSubmit(onSubmit)}
+                                onSubmit={handleSubmit(onSubmit)}
                                 className="space-y-4"
                             >
                                 <FieldGroup>
@@ -95,16 +124,17 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                             <div key={i.name} className="space-y-2">
                                                 <Controller
                                                     name={i.name as any}
-                                                    control={form.control}
+                                                    control={control}
                                                     render={({field, fieldState}) => (
                                                         <Field data-invalid={fieldState.invalid}>
                                                             <FieldLabel>{i.label}</FieldLabel>
-                                                            {i.name === "department" ? (
+                                                            {i.name === "departmentId" ? (
                                                                 <Select
                                                                     name={field.name}
                                                                     value={field.value ?? undefined}
                                                                     onValueChange={(value) => {
-                                                                        field.onChange(value);
+                                                                        field.onChange(value)
+                                                                        setValue("teacherId", "")
                                                                     }}
                                                                 >
                                                                     <SelectTrigger
@@ -114,23 +144,57 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                                                         <SelectValue placeholder={i.placeholder}/>
                                                                     </SelectTrigger>
                                                                     <SelectContent>
-                                                                        {departments.map((d, index) => (
-                                                                            <SelectItem key={index}
-                                                                                        value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</SelectItem>
-                                                                        ))}
+                                                                        {loadingDepartments ? (
+                                                                            <SelectItem disabled value="loading">
+                                                                                Loading...
+                                                                            </SelectItem>
+                                                                        ) : (
+                                                                            departments?.map((d) => (
+                                                                                <SelectItem key={d.id}
+                                                                                            value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
+                                                                            ))
+                                                                        )}
                                                                     </SelectContent>
                                                                 </Select>
                                                             ) : (
-                                                                <Input
-                                                                    {...field}
-                                                                    id={i.name}
-                                                                    type={i.type}
-                                                                    placeholder={i.placeholder}
-                                                                    aria-invalid={fieldState.invalid}
-                                                                    aria-describedby={
-                                                                        fieldState.invalid ? `${i.name}-error` : undefined
-                                                                    }
-                                                                />
+                                                                i.name === "teacherId" ? (
+                                                                    <Select
+                                                                        name={field.name}
+                                                                        value={field.value ?? undefined}
+                                                                        disabled={!selectedDepartment}
+                                                                        onValueChange={(value) => {
+                                                                            field.onChange(value);
+                                                                        }}
+                                                                    >
+                                                                        <SelectTrigger
+                                                                            id={`${i.name}-trigger`}
+                                                                            aria-invalid={fieldState.invalid}
+                                                                        >
+                                                                            <SelectValue placeholder={
+                                                                                selectedDepartment
+                                                                                    ? i.placeholder
+                                                                                    : "Select department first"
+                                                                            }/>
+                                                                        </SelectTrigger>
+                                                                        <SelectContent>
+                                                                            {teachers.map((t) => (
+                                                                                <SelectItem key={t.id}
+                                                                                            value={t.id}>{capitalizeFirstLetter(t.name)}</SelectItem>
+                                                                            ))}
+                                                                        </SelectContent>
+                                                                    </Select>
+                                                                ) : (
+                                                                    <Input
+                                                                        {...field}
+                                                                        id={i.name}
+                                                                        type={i.type}
+                                                                        placeholder={i.placeholder}
+                                                                        aria-invalid={fieldState.invalid}
+                                                                        aria-describedby={
+                                                                            fieldState.invalid ? `${i.name}-error` : undefined
+                                                                        }
+                                                                    />
+                                                                )
                                                             )}
                                                             {fieldState.invalid && (
                                                                 <FieldError
@@ -148,8 +212,8 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                 </FieldGroup>
 
                                 <div className="flex justify-between pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
-                                        {isSubmitting ? (
+                                    <Button className="cursor-pointer" type="submit" disabled={addingClass}>
+                                        {addingClass ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
                                             </>

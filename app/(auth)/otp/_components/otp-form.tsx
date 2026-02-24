@@ -11,7 +11,7 @@ import CustomLoader from "@/components/custom-loader";
 import {authClient} from "@/lib/auth/auth-client";
 import {z} from "zod";
 import {emailOTPSchema} from "@/lib/formSchemas";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 
 type formSchema = z.infer<typeof emailOTPSchema>
@@ -60,8 +60,10 @@ export function OTPForm({
 
     const {isSubmitting} = form.formState;
 
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const otp = form.watch("otp")
+    const otp = useWatch({
+        control: form.control,
+        name: "otp",
+    })
     const isOtpCompleted = otp?.length === 6;
 
     const onSubmit = async (data: formSchema) => {

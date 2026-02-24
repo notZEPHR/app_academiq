@@ -1,10 +1,13 @@
 "use client";
+
 import React, {useEffect} from "react";
-import type {TeacherBundle} from "./mock-data";
 import {TeacherHeader} from "./teacher-header";
 import {TeacherTabs} from "./teacher-tabs";
-import {useTeacherStore} from "@/lib/store/teacher-store";
 import dynamic from "next/dynamic";
+import {useQuery} from "@tanstack/react-query";
+import {getTeacherById} from "@/lib/actions/db-queries";
+import {TeacherTabsSkeleton} from "@/components/global-skeletons";
+import {useTeacherStore} from "@/lib/store/teacher-store";
 
 const EditTeacherDialog = dynamic(
     () =>
@@ -14,28 +17,47 @@ const EditTeacherDialog = dynamic(
     {ssr: false}
 );
 
-export function TeacherPageClient({
-                                      initialData,
-                                  }: {
-    initialData: TeacherBundle;
-}) {
+export function TeacherPageClient({id}: { id: string }) {
 
+    const {data, isPending} = useQuery({
+        queryKey: ['teacher', id],
+        queryFn: () => getTeacherById(id),
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
+    const teacherInfo = data?.[0]
+
+    console.log("The teacher info is: ", teacherInfo)
     const setInitialData = useTeacherStore((state) => state.setInitialData);
-    const data = useTeacherStore((state) => state.data);
-
 
     useEffect(() => {
-        setInitialData(initialData);
-    }, [initialData, setInitialData]);
+        if (teacherInfo) {
+            setInitialData(teacherInfo);
+        }
+    }, [teacherInfo, setInitialData]);
 
-    if (!data) return null;
+    if (isPending) return <TeacherTabsSkeleton/>;
+
+    if (!teacherInfo) {
+        return (
+            <div className="flex item-center justify-center py-20">
+                <p className="text-muted-foreground">
+                    No teacher info found. Please refresh the page or try again later.
+                </p>
+            </div>
+        )
+    }
 
     return (
         <div className="space-y-6">
             <TeacherHeader/>
-            <TeacherTabs {...data}/>
+            <TeacherTabs
+                teacher={teacherInfo}
+            />
 
-            <EditTeacherDialog/>
+            <EditTeacherDialog
+                teacher={teacherInfo}
+            />
         </div>
     );
 }

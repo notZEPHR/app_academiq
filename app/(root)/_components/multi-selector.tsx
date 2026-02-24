@@ -26,6 +26,7 @@ interface MultiSelectorProps {
     onChange: (value: string[]) => void;
     className?: string;
     disabled?: boolean;
+    type?: string
 }
 
 export function MultiSelector({
@@ -34,6 +35,7 @@ export function MultiSelector({
                                   onChange,
                                   className,
                                   disabled,
+                                  type
                               }: MultiSelectorProps) {
     return (
         <Combobox
@@ -59,7 +61,7 @@ export function MultiSelector({
                     })}
                 </ComboboxBadgeList>
                 <ComboboxInput
-                    placeholder="Select entry..."
+                    placeholder={type === "subjects" ? ("Select subjects...") : ("Select entry...")}
                     className="h-auto min-w-20 flex-1"
                 />
                 <ComboboxTrigger className="absolute top-3 right-2">
@@ -67,7 +69,7 @@ export function MultiSelector({
                 </ComboboxTrigger>
             </ComboboxAnchor>
             <ComboboxContent className="pointer-events-auto max-h-[300px] overflow-y-auto">
-                <ComboboxEmpty>No entries found.</ComboboxEmpty>
+                <ComboboxEmpty>{type === "subjects" ? "No subject entries found" : "No entries found."}</ComboboxEmpty>
                 {options.map((opt) => (
                     <ComboboxItem key={opt.value} value={opt.value}>
                         {opt.label}

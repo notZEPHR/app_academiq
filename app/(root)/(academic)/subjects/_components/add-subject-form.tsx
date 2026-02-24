@@ -62,7 +62,7 @@ export default function AddSubjectForm({
 
     })
 
-    const onSubmit = async (values: FormSchema) => {
+    const onSubmit = (values: FormSchema) => {
         mutate(values)
     };
 

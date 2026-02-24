@@ -35,7 +35,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
 
     // Determine initial panel from route: sign-up route activates sign-up panel
     const initialActive = useMemo(
-        () => !!pathname?.includes("/sign-up"),
+        () => pathname?.includes("/sign-up"),
         [pathname]
     );
     const [isActive, setIsActive] = useState(initialActive); // controls panel slide
@@ -53,8 +53,8 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
             name: "",
             email: "",
             password: "",
-            gender: "",
-            user_role: "",
+            gender: undefined,
+            user_role: "admin",
         },
     });
 

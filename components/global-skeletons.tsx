@@ -62,6 +62,20 @@ export const StudentTabsSkeleton = () => {
     )
 }
 
+export const TeacherTabsSkeleton = () => {
+    return (
+        <div className="space-y-6">
+            <Skeleton className="h-[300px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[50px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[300px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[250px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[150px] w-full rounded-md bg-muted-foreground/15"/>
+        </div>
+    )
+}
+
 export const BehaviourNotesSkeleton = () => {
     return (
         <div className="flex flex-col gap-5">
@@ -95,6 +109,29 @@ export const ClassSubjectsSkeleton = () => {
                 </TableRow>
             ))}
         </>
+    )
+}
+
+export const ClassesSkeleton = () => {
+    return (
+        <div className="space-y-6">
+            {/*<div className="flex justify-between items-center">*/}
+            {/*    <div>*/}
+            {/*        <h1 className="text-3xl font-bold tracking-tight">Classes</h1>*/}
+            {/*        <p className="text-muted-foreground">*/}
+            {/*            Keep track on your classes*/}
+            {/*        </p>*/}
+            {/*    </div>*/}
+            {/*    <Skeleton className="h-10 w-40"/>*/}
+            {/*</div>*/}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {
+                    Array.from({length: 4}).map((_, index) => (
+                        <Skeleton key={index} className="h-[200px] w-full"/>
+                    ))
+                }
+            </div>
+        </div>
     )
 }
 

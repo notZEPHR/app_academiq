@@ -69,10 +69,6 @@ export const auth = betterAuth({
             userRole: {
                 type: "string",
                 required: false,
-            },
-            imageKey: {
-                type: "string",
-                required: false,
             }
         }
     },
