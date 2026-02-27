@@ -1,7 +1,8 @@
-import {index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {index, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {guardian} from "@/drizzle/schema/guardian-schema";
 import {student} from "@/drizzle/schema/student-schema";
 import {relations} from "drizzle-orm";
+import {relationships} from "@/drizzle/enums";
 
 export const guardianStudent = pgTable("guardian_student", {
         id: uuid().defaultRandom().primaryKey(),
@@ -11,7 +12,7 @@ export const guardianStudent = pgTable("guardian_student", {
         studentId: uuid("student_id")
             .notNull()
             .references(() => student.id, {onDelete: "cascade"}),
-        relationship: text("relationship").notNull(),
+        relationship: relationships("relationship").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()

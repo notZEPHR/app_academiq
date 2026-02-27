@@ -1,4 +1,5 @@
 import {
+    Application,
     AttendanceData,
     AttendanceSummary,
     BehaviorNote,
@@ -6,6 +7,7 @@ import {
     ChildPerformanceData,
     Class,
     Department,
+    DepartmentClasses,
     DepartmentSubjects,
     DepartmentTeachers,
     EnrollmentData,
@@ -20,6 +22,23 @@ import {
     TeacherInfo,
     UpcomingEventsData
 } from "@/types/utils";
+
+// Application Content
+export const getAllApplications = async (): Promise<Application[]> => {
+    const response = await fetch('/api/get-calls/applications/all-applications', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return Array.isArray(res) ? res : [];
+}
+
 
 // Student Content
 export const getStudentCount = async () => {
@@ -357,6 +376,20 @@ export const getAllDepartments = async (): Promise<Department[]> => {
 }
 export const getDepartmentTeachers = async (): Promise<DepartmentTeachers[]> => {
     const response = await fetch('/api/get-calls/departments/get-department-teachers', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return Array.isArray(res) ? res : [];
+}
+export const getDepartmentClasses = async (): Promise<DepartmentClasses[]> => {
+    const response = await fetch('/api/get-calls/departments/get-department-classes', {
         method: 'GET',
         credentials: 'include',
     })

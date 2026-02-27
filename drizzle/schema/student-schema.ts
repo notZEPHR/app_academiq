@@ -1,9 +1,10 @@
-import {date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {date, index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
 import {relations} from "drizzle-orm";
 import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
+import {genders, studentStatus} from "@/drizzle/enums";
 
 export const student = pgTable("student", {
         id: uuid().defaultRandom().primaryKey(),
@@ -15,7 +16,7 @@ export const student = pgTable("student", {
             .references(() => classes.id, {onDelete: "restrict"}),
         name: text("name").notNull(),
         dateOfBirth: date("date_of_birth").notNull(),
-        gender: text("gender").notNull(),
+        gender: genders("gender").notNull(),
         photo: text("photo"),
         photoKey: text("photo_key"),
         address: text("address").notNull(),
@@ -23,7 +24,7 @@ export const student = pgTable("student", {
         zipCode: text("zip_code").notNull(),
         admissionNumber: text("admission_number").notNull(),
         enrollmentDate: timestamp("enrollment_date").defaultNow().notNull(),
-        status: text("status").notNull(),
+        status: studentStatus("status").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -32,6 +33,10 @@ export const student = pgTable("student", {
     },
     (t) => ({
         studentOrgIdx: index("student_org_idx").on(t.organizationId),
+        studentOrgAdmissionUnique: unique("student_org_admission_unique").on(
+            t.organizationId,
+            t.admissionNumber
+        ),
         orgEnrollmentIdx: index("student_org_enrollment_idx").on(
             t.organizationId,
             t.enrollmentDate

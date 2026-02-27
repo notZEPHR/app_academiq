@@ -31,7 +31,7 @@ import {
     getStudentGrades,
     getStudentGuardians
 } from "@/lib/actions/db-queries";
-import {Avatar, AvatarFallback} from "@/components/ui/avatar";
+import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 
 export type StudentTabsProps = {
     student: StudentInfo;
@@ -476,10 +476,11 @@ function GuardiansTab({studentId}: { studentId: string }) {
             ) : (
                 guardians?.length ? (
                     guardians.map((g) => (
-                        <Card key={g.id}>
+                        <Card key={g.id} className="hover:shadow-lg cursor-pointer">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-3">
                                     <Avatar className="h-9 w-9">
+                                        <AvatarImage src={g.image} alt={g.name}/>
                                         <AvatarFallback>{initials(g.name)}</AvatarFallback>
                                     </Avatar>
                                     <div>

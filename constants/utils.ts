@@ -35,8 +35,8 @@ export const statusConfig: Record<
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },
-    inActive: {
-        label: "In-Active",
+    inactive: {
+        label: "Inactive",
         className: "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
     }
 };
@@ -57,8 +57,8 @@ export const teacherStatusConfig: Record<
         className:
             "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
-    inActive: {
-        label: "In-Active",
+    inactive: {
+        label: "Inactive",
         className: "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
     }
 };

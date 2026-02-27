@@ -21,7 +21,6 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import FileUploader from "@/app/(root)/_components/file-uploader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 
-// type FormSchema = z.infer<typeof formSchema>;
 type FormSchema = z.infer<typeof addTeacherSchema>;
 // Define the steps
 const steps = [
@@ -104,9 +103,10 @@ export default function AddTeacherForm() {
             setStep(0);
             reset();
             setIsComplete(true);
+            toast.success("Application created!")
         },
         onError: (error: any) => {
-            toast.error(error.message || "An unexpected error occurred");
+            toast.error(error.message || "Failed to add teacher");
         }
     })
 

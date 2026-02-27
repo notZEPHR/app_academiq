@@ -11,9 +11,9 @@ const Loading = () => {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Admissions</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">Applications</h1>
                     <p className="text-muted-foreground">
-                        Manage student admission applications
+                        Manage student applications
                     </p>
                 </div>
                 <Skeleton className="h-10 w-40"/>

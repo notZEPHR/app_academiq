@@ -74,7 +74,7 @@ export const AddUserSchema = z.object({
         .enum(["male", "female"]),
     phone: z
         .string()
-        .min(1, "Phone number must be at least 1 characters")
+        .regex(/^\d{10}$/, "Phone number must be 10 digits")
     ,
     organizationId: z
         .string()
@@ -85,99 +85,212 @@ export const AddUserSchema = z.object({
 });
 
 // Form schema for each step in student registration and editing
-export const personalInfoSchema = z.object({
+export const guardianSchema = z.object({
     name: z
         .string()
-        .min(2, "Name must be at least 2 characters")
+        .min(2, "First name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    gender: z
-        .enum(["male", "female"]),
-    dateOfBirth: z
+    phone: z
         .string()
-        .min(1, "Please choose a date of birth"),
-    image: z
-        .instanceof(File, {message: "Please upload a photo"}),
-});
-
-export const addressSchema = z.object({
+        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
+    email: z
+        .email("Please enter a valid email address")
+        .transform(v => v.toLowerCase()),
+    nida: z
+        .string()
+        .min(1, "Please provide a National ID (NIDA)"),
+    relationship: z
+        .enum(["father", "mother", "guardian", "sibling"], "Please select a relationship"),
     address: z
         .string()
         .min(5, "Address must be at least 5 characters")
         .transform(v => v.toLowerCase()),
-    city: z
+    gender: z
+        .enum(["male", "female"], "Please select a gender"),
+    region: z
         .string()
-        .min(2, "City must be at least 2 characters")
+        .min(2, "Region must be at least 2 characters")
         .transform(v => v.toLowerCase()),
     zipCode: z
         .string()
         .min(5, "Zip code must be at least 5 characters"),
 });
 
-export const guardian1Schema = z.object({
-    guardian1name: z
+export const addApplicationSchema = z.object({
+    name: z
         .string()
-        .min(2, "First name must be at least 2 characters")
+        .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    guardian1phone: z
+    gender: z
+        .enum(["male", "female"], "Please select a gender"),
+    dateOfBirth: z
         .string()
-        .min(10, "Phone Number must have 10 digits")
-        .max(10, "Phone Number must have 10 digits"),
-    guardian1email: z
-        .email("Please enter a valid email address")
-        .transform(v => v.toLowerCase()),
-    guardian1nida: z
-        .string()
-        .min(1, "Please provide a National ID (NIDA)"),
-    guardian1relationship: z
-        .string()
-        .min(1, "Please choose a relationship")
-        .transform(v => v.toLowerCase()),
-    guardian1address: z
+        .min(1, "Please choose a date of birth"),
+    image: z
+        .instanceof(File)
+        .nullable()
+        .refine((file) => file !== null, "Please upload teacher's photo")
+        .refine(
+            (file) =>
+                file
+                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                    : false,
+            "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
+    address: z
         .string()
         .min(5, "Address must be at least 5 characters")
         .transform(v => v.toLowerCase()),
+    region: z
+        .string()
+        .min(2, "Region must be at least 2 characters")
+        .transform(v => v.toLowerCase()),
+    zipCode: z
+        .string()
+        .min(5, "Zip code must be at least 5 characters"),
+    applicationNumber: z
+        .string()
+        .min(3, "Please enter the application number"),
+    departmentId: z
+        .string()
+        .min(1, "Please choose a department"),
+    classId: z
+        .string()
+        .min(1, "Please choose a class"),
+    guardians: z
+        .array(guardianSchema)
+        .length(2, "Exactly two guardians are required")
 });
 
-export const guardian2Schema = z.object({
-    guardian2name: z
+
+// Form schema for teacher registration and editing
+export const addTeacherSchema = z.object({
+    name: z
         .string()
-        .min(2, "First name must be at least 2 characters")
+        .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    guardian2phone: z
-        .string()
-        .min(10, "Phone Number must have 10 digits")
-        .max(10, "Phone Number must have 10 digits"),
-    guardian2email: z
-        .email("Please enter a valid email address")
+    email: z
+        .email("Invalid email address")
         .transform(v => v.toLowerCase()),
-    guardian2nida: z
+    gender: z
+        .enum(["male", "female"])
+        .optional(),
+    nida: z
         .string()
-        .min(1, "Please provide a National ID (NIDA)"),
-    guardian2relationship: z
+        .min(1, "Please provide a National Identification Number"),
+    phone: z
         .string()
-        .min(1, "Please choose a relationship")
-        .transform(v => v.toLowerCase()),
-    guardian2address: z
+        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
+    dateOfBirth: z
+        .string()
+        .min(1, "Please choose a date of birth"),
+    image: z
+        .instanceof(File)
+        .nullable()
+        .refine((file) => file !== null, "Please upload teacher's photo")
+        .refine(
+            (file) =>
+                file
+                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                    : false,
+            "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
+    address: z
         .string()
         .min(5, "Address must be at least 5 characters")
         .transform(v => v.toLowerCase()),
-});
-
-export const schoolInfoSchema = z.object({
-    admissionNumber: z
+    region: z
         .string()
-        .min(3, "Username must be at least 3 characters"),
-    enrollmentDate: z
-        .string()
-        .min(1, "Please choose an enrollment date"),
-    class: z
-        .string()
-        .min(1, "Please choose a class")
+        .min(2, "Region must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    classTeacher: z
+    zipCode: z
         .string()
-        .optional()
-        .transform(v => v?.toLowerCase()),
+        .optional(),
+    hireDate: z
+        .string()
+        .min(1, "Please choose a hire date"),
+    departmentId: z
+        .string()
+        .min(1, "Please choose a department")
+        .transform(v => v.toLowerCase()),
+    subjectId: z
+        .union([
+            z.string().min(1, "Please choose a subject"),
+            z.array(
+                z.string().min(1, "Please choose a subject"),
+            ).min(1, "Please choose at least one subject"),
+        ])
+        .transform((value) =>
+            Array.isArray(value)
+                ? value.map(v => v.toLowerCase())
+                : value.toLowerCase()
+        ),
+    resume: z
+        .instanceof(File)
+        .nullable()
+        .refine((file) => file !== null, "Please upload the resume")
+        .refine((file) => file?.type === "application/pdf", "Only PDF files are allowed"),
+})
+
+export const editTeacherSchema = z.object({
+    name: z
+        .string()
+        .min(2, "Name must be at least 2 characters")
+        .transform(v => v.toLowerCase()),
+    email: z
+        .email("Invalid email address")
+        .transform(v => v.toLowerCase()),
+    phone: z
+        .string()
+        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
+    gender: z
+        .enum(["male", "female"])
+        .optional(),
+    nida: z.string()
+        .min(1, "Please provide a National Identification Number"),
+    dateOfBirth: z
+        .string()
+        .min(1, "Please choose a date of birth"),
+    address: z
+        .string()
+        .min(5, "Address must be at least 5 characters")
+        .transform(v => v.toLowerCase()),
+    region: z
+        .string()
+        .min(2, "Region must be at least 2 characters")
+        .transform(v => v.toLowerCase()),
+    zipCode: z
+        .string()
+        .optional(),
+    image: z
+        .instanceof(File)
+        .nullable()
+        .refine(
+            (file) =>
+                file
+                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                    : false,
+            "Only JPEG, JPG, PNG, SVG and GIF files are allowed")
+        .optional(),
+    hireDate: z
+        .string()
+        .min(1, "Please choose a hire date"),
+    departmentId: z
+        .string()
+        .min(1, "Please choose a department")
+        .transform(v => v.toLowerCase()),
+    subjectId: z
+        .union([
+            z.string().min(1, "Please choose a subject"),
+            z.array(
+                z.string().min(1, "Please choose a subject"),
+            ).min(1, "Please choose at least one subject"),
+        ])
+        .transform((value) =>
+            Array.isArray(value)
+                ? value.map(v => v.toLowerCase())
+                : value.toLowerCase()
+        ),
+    status: z
+        .enum(["active", "suspended", "inActive"])
 });
 
 export const editStudentSchema = z.object({
@@ -192,11 +305,14 @@ export const editStudentSchema = z.object({
         .string()
         .min(1, "Please choose a date of birth"),
     image: z
-        .union([
-            z.instanceof(File),
-            z.string(),
-            z.null()
-        ])
+        .instanceof(File)
+        .nullable()
+        .refine(
+            (file) =>
+                file
+                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                    : false,
+            "Only JPEG, JPG, PNG, SVG and GIF files are allowed")
         .optional(),
     admissionNumber: z
         .string()
@@ -284,135 +400,6 @@ export const gradeScaleSchema = z.array(
         }
 
     })
-
-
-// Form schema for each step in teacher registration and editing
-export const addTeacherSchema = z.object({
-    name: z
-        .string()
-        .min(2, "Name must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    email: z
-        .email("Invalid email address")
-        .transform(v => v.toLowerCase()),
-    gender: z
-        .enum(["male", "female"])
-        .optional(),
-    nida: z
-        .string()
-        .min(1, "Please provide a National Identification Number"),
-    phone: z
-        .string()
-        .min(1, "Please provide a valid phone number"),
-    dateOfBirth: z
-        .string()
-        .min(1, "Please choose a date of birth"),
-    image: z
-        .instanceof(File)
-        .nullable()
-        .refine((file) => file !== null, "Please upload teacher's photo")
-        .refine(
-            (file) =>
-                file
-                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
-                    : false,
-            "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
-    address: z
-        .string()
-        .min(5, "Address must be at least 5 characters")
-        .transform(v => v.toLowerCase()),
-    region: z
-        .string()
-        .min(2, "Region must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    zipCode: z
-        .string()
-        .optional(),
-    hireDate: z
-        .string()
-        .min(1, "Please choose a hire date"),
-    departmentId: z
-        .string()
-        .min(1, "Please choose a department")
-        .transform(v => v.toLowerCase()),
-    subjectId: z
-        .union([
-            z.string().min(1, "Please choose a subject"),
-            z.array(
-                z.string().min(1, "Please choose a subject"),
-            ).min(1, "Please choose at least one subject"),
-        ])
-        .transform((value) =>
-            Array.isArray(value)
-                ? value.map(v => v.toLowerCase())
-                : value.toLowerCase()
-        ),
-    resume: z
-        .instanceof(File)
-        .nullable()
-        .refine((file) => file !== null, "Please upload the resume")
-        .refine((file) => file?.type === "application/pdf", "Only PDF files are allowed"),
-})
-
-export const editTeacherSchema = z.object({
-    name: z
-        .string()
-        .min(2, "Name must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    email: z
-        .email("Invalid email address")
-        .transform(v => v.toLowerCase()),
-    phone: z
-        .string()
-        .min(10, "Phone number must be at least 10 characters"),
-    gender: z
-        .enum(["male", "female"])
-        .optional(),
-    nida: z.string()
-        .min(1, "Please provide a National Identification Number"),
-    dateOfBirth: z
-        .string()
-        .min(1, "Please choose a date of birth"),
-    address: z
-        .string()
-        .min(5, "Address must be at least 5 characters")
-        .transform(v => v.toLowerCase()),
-    region: z
-        .string()
-        .min(2, "Region must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    zipCode: z
-        .string()
-        .optional(),
-    image: z
-        .union([
-            z.instanceof(File),
-            z.string(),
-            z.null()
-        ])
-        .optional(),
-    hireDate: z
-        .string()
-        .min(1, "Please choose a hire date"),
-    departmentId: z
-        .string()
-        .min(1, "Please choose a department")
-        .transform(v => v.toLowerCase()),
-    subjectId: z
-        .union([
-            z.string().min(1, "Please choose a subject"),
-            z.array(
-                z.string().min(1, "Please choose a subject"),
-            ).min(1, "Please choose at least one subject"),
-        ])
-        .transform((value) =>
-            Array.isArray(value)
-                ? value.map(v => v.toLowerCase())
-                : value.toLowerCase()
-        ),
-    status: z
-        .enum(["active", "suspended", "inActive"])
-});
 
 
 // Form Schema for adding and editing a class

@@ -1,5 +1,5 @@
 import {authClient} from "@/lib/auth/auth-client";
-import {Grade, UserIdentity} from "@/types/utils";
+import {Application, ApplicationGuardian, Grade, UserIdentity} from "@/types/utils";
 import {z} from "zod";
 import {PasskeySchema, twoFactorAuthSchema, updatePasswordSchema} from "@/lib/formSchemas";
 
@@ -586,9 +586,100 @@ export const updateClass = async ({data, id}: UpdatedClassData) => {
 }
 
 export const removeClass = async (id: string) => {
-    const res = await fetch('/api/delete-calls/classes/remove-class', {
+    await fetch('/api/delete-calls/classes/remove-class', {
         method: 'DELETE',
         headers: {'content-type': 'application/json'},
         body: JSON.stringify({id})
     });
 }
+
+type ApplicationData = {
+    name: string
+    gender: string
+    dateOfBirth: string
+    image: File | null
+    address: string
+    region: string
+    zipCode: string
+    applicationNumber: string
+    departmentId: string
+    classId: string
+    guardians: ApplicationGuardian[]
+}
+export const addApplication = async (application: ApplicationData) => {
+    console.log("The application is:", application)
+    const {
+        name,
+        gender,
+        dateOfBirth,
+        image,
+        address,
+        region,
+        zipCode,
+        applicationNumber,
+        departmentId,
+        classId,
+        guardians
+    } = application
+
+    const formData = new FormData();
+
+    formData.set("name", name);
+    formData.set("gender", gender);
+    formData.set("dateOfBirth", dateOfBirth);
+    if (image) {
+        formData.set("image", image)
+    }
+    formData.set("address", address);
+    formData.set("region", region);
+    formData.set("applicationNumber", applicationNumber);
+    formData.set("zipCode", zipCode);
+    formData.set("departmentId", departmentId);
+    formData.set("classId", classId);
+    formData.append("guardians", JSON.stringify(guardians))
+
+
+    const res = await fetch('/api/post-calls/applications/add-application', {
+        method: 'POST',
+        body: formData,
+    });
+
+    if (!res.ok) {
+        console.error(await res.text())
+        throw new Error('Failed to add application')
+    }
+
+    return await res.json()
+}
+
+export const acceptApplication = async (application: Application) => {
+
+    const res = await fetch('/api/post-calls/applications/accept-application', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(application),
+    });
+
+    if (!res.ok) {
+        console.error(await res.text())
+        throw new Error('Failed to accept application')
+    }
+
+    return await res.json()
+}
+
+export const rejectApplication = async (id: string) => {
+    const res = await fetch('/api/post-calls/applications/reject-application', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({id}),
+    });
+
+    if (!res.ok) {
+        console.error(await res.text())
+        throw new Error('Failed to accept application')
+    }
+
+    return await res.json()
+}
+

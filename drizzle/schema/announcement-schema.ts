@@ -1,7 +1,6 @@
-import {date, index, pgEnum, pgTable, text, time, timestamp, uuid} from "drizzle-orm/pg-core";
+import {date, index, pgTable, text, time, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
-
-export const announcementCategory = pgEnum("announcement_category", ["all", "roles"])
+import {announcementCategory} from "@/drizzle/enums";
 
 export const announcementSchema = pgTable("announcement", {
         id: uuid().defaultRandom().primaryKey(),

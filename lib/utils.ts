@@ -149,6 +149,8 @@ type FormatDateOptions = {
 }
 
 export const formatDate = (date: Date, options?: FormatDateOptions) => {
+    if (!date) return "-";
+
     const {timeStyle} = options ?? {};
     return new Intl.DateTimeFormat(undefined, {
         dateStyle: "medium",
@@ -176,6 +178,8 @@ export const getBrowserInformation = (userAgentInfo: UAParser.IResult | null) =>
 }
 
 export const formatEventDate = (input: Date | string) => {
+    if (!input) return "-";
+
     const eventDate = new Date(input);
     const today = new Date();
 

@@ -4,6 +4,7 @@ import {department} from "@/drizzle/schema/department-schema";
 import {relations} from "drizzle-orm";
 import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
 import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
+import {teacherStatus} from "@/drizzle/enums";
 
 export const teacher = pgTable("teacher", {
         id: uuid().defaultRandom().primaryKey(),
@@ -24,7 +25,7 @@ export const teacher = pgTable("teacher", {
         dateOfBirth: date("date_of_birth").notNull(),
         resumeKey: text("resumeKey"),
         hiredOn: date("hired_on").notNull(),
-        status: text("status").notNull(),
+        status: teacherStatus("status").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()

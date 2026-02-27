@@ -1,8 +1,7 @@
-import {index, pgEnum, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {index, pgTable, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {student} from "@/drizzle/schema/student-schema";
 import {attendanceSession} from "@/drizzle/schema/attendance-session-schema";
-
-export const attendanceStatus = pgEnum("attendance_status", ["present", "absent", "late"])
+import {attendanceStatus} from "@/drizzle/enums";
 
 export const studentAttendance = pgTable("student_attendance", {
         id: uuid().defaultRandom().primaryKey(),

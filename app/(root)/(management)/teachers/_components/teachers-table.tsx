@@ -143,7 +143,7 @@ export default function TeachersTable() {
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
 
-    const {data: allTeachers, isPending} = useQuery({
+    const {data: allTeachers, isLoading} = useQuery({
         queryKey: ['teachers'],
         queryFn: getAllTeachers,
         staleTime: 7 * 24 * 60 * 60 * 1000
@@ -261,7 +261,7 @@ export default function TeachersTable() {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {isPending ? (
+                                {isLoading ? (
                                     Array.from({length: 5}).map((_, i) => (
                                         <TableRow key={i}>
                                             <TableCell colSpan={columns.length}>

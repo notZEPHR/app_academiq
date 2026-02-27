@@ -19,12 +19,15 @@ export const DELETE = async () => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const Key = session.user.image;
+    const fileUrl = session.user.image;
 
-    if (!Key) {
+    if (!fileUrl) {
         return NextResponse.json({error: "No file"}, {status: 400})
     }
     const bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
+    const bucketUrl = process.env.CLOUDFLARE_IMAGES_BUCKET_URL!;
+
+    const Key = fileUrl.replace(`${bucketUrl}/`, "")
 
     try {
         await db

@@ -8,7 +8,7 @@ type TeacherStatus = keyof typeof teacherStatusConfig
 
 export type Gender = "male" | "female";
 
-export type Status = "active" | "suspended" | "expelled" | "inActive";
+export type Status = "active" | "suspended" | "expelled" | "inactive";
 
 export type ApplicationStatus = "accepted" | "rejected" | "pending";
 
@@ -25,6 +25,8 @@ export type Grades = "A" | "B" | "C" | "D" | "F";
 export type Priority = "high" | "medium" | "low";
 
 export type FeeStatus = "paid" | "unpaid" | "partial";
+
+export type Relationship = "father" | "mother" | "guardian" | "sibling";
 
 
 export interface Fields {
@@ -109,10 +111,15 @@ export interface Guardian {
     name: string;
     email: string;
     phone: string;
+    gender: string;
     nida: string;
+    image: string;
     address: string;
+    zipCode: string;
+    region: string;
     relationship: string;
 }
+
 
 export interface Class {
     id: string,
@@ -128,10 +135,21 @@ export interface Class {
 export interface Application {
     id: string;
     name: string;
-    class: string;
+    dateOfBirth: string;
+    gender: string;
+    photo: string;
+    address: string;
+    city: string;
+    zipCode: string;
     applicationDate: string;
-    assignee: string;
+    applicationNumber: string;
+    assignedClassId: string;
+    assignedClass: string;
     status: ApplicationStatus;
+    studentId: string;
+    reviewedBy: string;
+    reviewedOn: string;
+    guardians: Guardian[]
 }
 
 export interface Department {
@@ -144,6 +162,12 @@ export interface DepartmentTeachers {
     id: string;
     name: string;
     teachers: Pick<Teacher, "id" | "name">[];
+}
+
+export interface DepartmentClasses {
+    id: string;
+    name: string;
+    classes: Pick<Class, "id" | "name">[];
 }
 
 export interface DepartmentSubjects {
@@ -413,3 +437,4 @@ export type AttendanceSummary = {
 };
 
 export type StudentGuardian = Omit<Guardian, "userId">;
+export type ApplicationGuardian = Omit<Guardian, "id" | "image">

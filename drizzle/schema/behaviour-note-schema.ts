@@ -1,8 +1,7 @@
-import {date, index, pgEnum, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
 import {student} from "@/drizzle/schema/student-schema";
-
-export const noteTypes = pgEnum("types", ["positive", "neutral", "warning"])
+import {noteTypes} from "@/drizzle/enums";
 
 export const behaviourNote = pgTable("behaviour_note", {
         id: uuid().defaultRandom().primaryKey(),

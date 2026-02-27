@@ -1,9 +1,8 @@
-import {boolean, index, integer, pgEnum, pgTable, timestamp, uuid} from "drizzle-orm/pg-core";
+import {boolean, index, integer, pgTable, timestamp, uuid} from "drizzle-orm/pg-core";
 import {student} from "@/drizzle/schema/student-schema";
 import {fee} from "@/drizzle/schema/fee-schema";
 import {sql} from "drizzle-orm";
-
-export const feeStatus = pgEnum("fee_status", ["paid", "unpaid", "partial"])
+import {feeStatus} from "@/drizzle/enums";
 
 export const studentFee = pgTable("student_fee", {
         id: uuid().defaultRandom().primaryKey(),

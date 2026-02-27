@@ -36,3 +36,15 @@ export const verifyCodes = async (formData: FormData) => {
         headers: await headers()
     })
 }
+
+export const checkUser = async (email: string) => {
+    const users = await auth.api.listUsers({
+        query: {
+            searchValue: email,
+            searchField: "email",
+        },
+        headers: await headers()
+    })
+
+    return {user: users.users[0], exists: users.total > 0}
+}

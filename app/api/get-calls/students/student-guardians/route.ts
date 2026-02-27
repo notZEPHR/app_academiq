@@ -26,6 +26,7 @@ export const GET = async (req: NextRequest) => {
             name: user.name,
             email: user.email,
             phone: user.phone,
+            image: user.image,
             nida: guardian.nida,
             address: guardian.address,
             relationship: guardianStudent.relationship,
