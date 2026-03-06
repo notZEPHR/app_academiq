@@ -3,10 +3,10 @@ import {organization, user} from "@/drizzle/schema/auth-schema";
 
 export const revenue = pgTable("revenue", {
         id: uuid().defaultRandom().primaryKey(),
-        organizationId: text()
+        organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        userId: text()
+        userId: text("user_id")
             .references(() => user.id, {onDelete: "set null"}),
         name: text().notNull(),
         amount: integer().notNull(),

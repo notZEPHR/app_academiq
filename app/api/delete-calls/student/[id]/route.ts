@@ -5,8 +5,12 @@ import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand} from "@aws-sdk/client-s3";
 import {student} from "@/drizzle/schema/student-schema";
 import {apiAuthentication} from "@/lib/server/api-authentication";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
-export const DELETE = async (req: NextRequest) => {
+export const DELETE = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
 
     if (!session?.user) {
@@ -19,18 +23,28 @@ export const DELETE = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const {id} = await req.json();
+    const userId = session.session.userId;
+
+    const {id} = await params;
 
     if (!id) {
         return NextResponse.json({error: "No student ID"}, {status: 400})
     }
 
     const res = await db
-        .select({photoKey: student.photoKey})
+        .select({
+            name: student.name,
+            photoKey: student.photoKey
+        })
         .from(student)
         .where(eq(student.id, id))
 
+    const name = res[0].name;
     const Key = res[0].photoKey;
+
+    if (!name) {
+        return NextResponse.json({error: "Student not found"})
+    }
 
     if (!Key) {
         return NextResponse.json({success: true})
@@ -39,13 +53,24 @@ export const DELETE = async (req: NextRequest) => {
     const bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
 
     try {
-        await db
-            .update(student)
-            .set({
-                photo: null,
-                photoKey: null
-            })
-            .where(eq(student.id, id))
+        await db.transaction(async (tx) => {
+            await tx
+                .update(student)
+                .set({
+                    photo: null,
+                    photoKey: null
+                })
+                .where(eq(student.id, id))
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Removed ${name} image`,
+                    type: "student.image.removed"
+                })
+        })
 
         try {
             await s3.send(

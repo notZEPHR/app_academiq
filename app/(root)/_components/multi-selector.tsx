@@ -21,7 +21,7 @@ interface Option {
 }
 
 interface MultiSelectorProps {
-    options: Option[];
+    options?: Option[];
     value: string[];
     onChange: (value: string[]) => void;
     className?: string;
@@ -45,12 +45,24 @@ export function MultiSelector({
             multiple
             autoHighlight
             disabled={disabled}
+            onFilter={(optionValues, inputValue) => {
+                if (!options) return optionValues;
+
+                return optionValues.filter((value) => {
+                        const option = options.find((opt) => opt.value === value);
+                        if (!option) return false;
+                        return option.label
+                            .toLowerCase()
+                            .includes(inputValue.toLowerCase());
+                    }
+                )
+            }}
         >
             {/*<ComboboxLabel>Tricks</ComboboxLabel>*/}
             <ComboboxAnchor className="h-full min-h-10 flex-wrap px-3 py-2 z-20">
                 <ComboboxBadgeList>
                     {value.map((item) => {
-                        const option = options.find((opt) => opt.value === item);
+                        const option = options?.find((opt) => opt.value === item);
                         if (!option) return null;
 
                         return (
@@ -61,7 +73,13 @@ export function MultiSelector({
                     })}
                 </ComboboxBadgeList>
                 <ComboboxInput
-                    placeholder={type === "subjects" ? ("Select subjects...") : ("Select entry...")}
+                    placeholder={type === "subjects"
+                        ? ("Select subjects...")
+                        : type === "classes"
+                            ? ("Select classes")
+                            : type === "teachers"
+                                ? ("Select teachers")
+                                : ("Select entry...")}
                     className="h-auto min-w-20 flex-1"
                 />
                 <ComboboxTrigger className="absolute top-3 right-2">
@@ -70,7 +88,7 @@ export function MultiSelector({
             </ComboboxAnchor>
             <ComboboxContent className="pointer-events-auto max-h-[300px] overflow-y-auto">
                 <ComboboxEmpty>{type === "subjects" ? "No subject entries found" : "No entries found."}</ComboboxEmpty>
-                {options.map((opt) => (
+                {options?.map((opt) => (
                     <ComboboxItem key={opt.value} value={opt.value}>
                         {opt.label}
                     </ComboboxItem>

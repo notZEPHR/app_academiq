@@ -27,7 +27,6 @@ export function TeacherPageClient({id}: { id: string }) {
 
     const teacherInfo = data?.[0]
 
-    console.log("The teacher info is: ", teacherInfo)
     const setInitialData = useTeacherStore((state) => state.setInitialData);
 
     useEffect(() => {

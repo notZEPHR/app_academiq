@@ -4,12 +4,12 @@ import React from 'react'
 import dynamic from "next/dynamic";
 
 
-const AdmissionTable = dynamic(() => import("./application-table"), {ssr: false})
+const ApplicationTable = dynamic(() => import("./application-table"), {ssr: false})
 
 const ApplicationTableWrapper = () => {
     return (
         <div>
-            <AdmissionTable/>
+            <ApplicationTable/>
         </div>
     )
 }

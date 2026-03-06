@@ -6,17 +6,17 @@ import {feeStatus} from "@/drizzle/enums";
 
 export const studentFee = pgTable("student_fee", {
         id: uuid().defaultRandom().primaryKey(),
-        studentId: uuid()
+        studentId: uuid("student_id")
             .references(() => student.id, {onDelete: "set null"}),
-        feeId: uuid()
+        feeId: uuid("fee_id")
             .references(() => fee.id, {onDelete: "set null"}),
         status: feeStatus().notNull(),
-        toPay: integer()
+        toPay: integer("to_pay")
             .notNull(),
-        amountPaid: integer()
+        amountPaid: integer("amount_paid")
             .default(0)
             .notNull(),
-        isPaid: boolean()
+        isPaid: boolean("is_paid")
             .default(false)
             .notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),

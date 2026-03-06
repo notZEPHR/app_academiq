@@ -1,192 +1,128 @@
 "use client";
 
-import React, {useEffect, useState} from "react";
+import React, {useMemo, useState} from "react";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 
-import {AttendanceStatus} from "@/types/utils";
-import {useAttendanceStore} from "@/lib/store/attendance-store";
+import {AttendanceStatus, NoteType} from "@/types/utils";
 
 import {Button} from "@/components/ui/button";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
-import {Textarea} from "@/components/ui/textarea";
-import {RadioGroup, RadioGroupItem} from "@/components/ui/radio-group";
-import {Label} from "@/components/ui/label";
-import {CheckCircle2, NotebookPen} from "lucide-react";
-import {cn} from "@/lib/utils";
+import {CheckCircle2} from "lucide-react";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
 import {editAttendanceSchema} from "@/lib/formSchemas";
 import CustomLoader from "@/components/custom-loader";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {updateAttendance} from "@/lib/actions/user-actions";
+import {Textarea} from "@/components/ui/textarea";
 
 export type EditAttendanceFormData = z.infer<typeof editAttendanceSchema>;
 
+type AttendanceRow = {
+    id: string
+    date: string
+    classname: string
+    studentId: string
+    studentName: string
+    status: AttendanceStatus
+    note: {
+        id: string
+        text: string
+        type: string
+        teacher: string
+    }
+}
+
 interface EditAttendanceFormProps {
-    classes: string[];
+    classId: string;
     className?: string;
-    initialData?: {
-        id: string;
-        class: string;
-        date: string;
-        attendance: Record<string, AttendanceStatus>;
-        notes: Record<string, string | null>;
-    };
+    initialData?: AttendanceRow;
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
-/* ---------- Mock / local data (replace with real data later) ---------- */
-const classStudents: Record<string, string[]> = {
-    "7A": ["Somoye Ligombela", "Nishai Kitwango", "Asha Bundala"],
-    "7B": ["George Kazungu", "Folimbopele Shaiza", "Kabuku Mitungi"],
-    "7C": ["Chanika Chanua", "Zombi Hajui"],
-};
-/* --------------------------------------------------------------------- */
-
 export default function EditAttendanceForm({
-                                               classes,
-                                               className,
+                                               classId,
                                                initialData,
-                                               onCompleteChange,
+                                               className,
+                                               onCompleteChange
                                            }: EditAttendanceFormProps) {
     const [isComplete, setIsComplete] = useState(false);
 
-    // local note dialog state (for editing a single student's note)
-    const [noteState, setNoteState] = useState<{ student: string | null; note: string }>({
-        student: null,
-        note: "",
-    });
-
-    // Zustand store for selected class (shared app state)
-    const selectedClass = useAttendanceStore((s) => s.attendance);
-    const setAttendanceStore = useAttendanceStore((s) => s.setAttendance);
-
-    const defaultValues: EditAttendanceFormData = initialData ? {
-        id: initialData.id,
-        class: initialData.class,
-        attendance: initialData.attendance || {},
-        notes: initialData.notes || {},
-    } : {
-        id: "",
-        class: selectedClass || "",
-        attendance: {},
-        notes: {},
-    };
+    const defaultValues: EditAttendanceFormData = useMemo(() => {
+        return {
+            attendance: (initialData?.status ?? "") as AttendanceStatus | "",
+            notes: initialData?.note?.text ?? "",
+            type: initialData?.note?.type ?? "",
+        };
+    }, [initialData?.note?.text, initialData?.note?.type, initialData?.status]);
 
     // form
-    const form = useForm<EditAttendanceFormData>({
+    const {control, handleSubmit, reset} = useForm<EditAttendanceFormData>({
         resolver: zodResolver(editAttendanceSchema),
         defaultValues,
         mode: "onBlur",
     });
 
-    const {control, handleSubmit, setValue, getValues} = form;
+    const queryClient = useQueryClient()
 
-    // Initialize form with initial data
-    useEffect(() => {
-        if (initialData) {
-            setAttendanceStore(initialData.class);
-            form.reset({
-                id: initialData.id,
-                class: initialData.class,
-                attendance: initialData.attendance || {},
-                notes: initialData.notes || {},
-            });
-        }
-    }, [initialData, form, setAttendanceStore]);
-
-    const {isSubmitting} = form.formState;
-
-    // When store's selectedClass changes, update the form value
-    useEffect(() => {
-        if (selectedClass) {
-            setValue("class", selectedClass);
-            // preset attendance for students of that class if not present
-            const students = classStudents[selectedClass] ?? [];
-            const currentAttendance = getValues("attendance") ?? {};
-            const preset: Record<string, AttendanceStatus> = {};
-            students.forEach((s) => {
-                preset[s] = (currentAttendance[s] as AttendanceStatus) ?? "present";
-            });
-            setValue("attendance", {...currentAttendance, ...preset});
-        } else {
-            setValue("attendance", {});
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedClass, setValue]);
-
-    // helper: when selecting a class in this form, update store and form
-    function handleSelectClass(value: string) {
-        setAttendanceStore(value);
-        setValue("class", value);
-        const students = classStudents[value] ?? [];
-        const currentAttendance = getValues("attendance") ?? {};
-        const preset: Record<string, AttendanceStatus> = {};
-        students.forEach((s) => {
-            preset[s] = (currentAttendance[s] as AttendanceStatus) ?? "present";
-        });
-        setValue("attendance", {...currentAttendance, ...preset});
-    }
-
-    // helper: mark all students in selected class
-    function handleMarkAll(status: AttendanceStatus) {
-        const cls = getValues("class") || selectedClass;
-        if (!cls) return;
-        const students = classStudents[cls] ?? [];
-        const attendance = {...(getValues("attendance") ?? {})};
-        students.forEach((s) => {
-            attendance[s] = status;
-            // also update per-controller values so UI stays consistent
-            setValue(`attendance.${s}` as any, status);
-        });
-        setValue("attendance", attendance);
-    }
-
-    // Note dialog open
-    function openNoteEditor(student: string) {
-        const notes = getValues("notes") ?? {};
-        setNoteState({student, note: notes[student] ?? ""});
-    }
-
-    function closeNoteEditor() {
-        setNoteState({student: null, note: ""});
-    }
-
-    function saveNote() {
-        if (!noteState.student) return;
-        const notes = {...(getValues("notes") ?? {})};
-        notes[noteState.student] = noteState.note;
-        setValue("notes", notes);
-        closeNoteEditor();
-    }
-
-    async function onSubmit() {
-        try {
-            // simulate api call - replace with real fetch/mutation later
-            await new Promise((res) => setTimeout(res, 900));
+    const {mutate, isPending} = useMutation({
+        mutationFn: updateAttendance,
+        mutationKey: ['update-attendance'],
+        onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true);
-        } catch (error) {
-            console.error(error);
+            toast.success("Attendance updated successfully!");
+            queryClient.invalidateQueries({queryKey: ['class-attendance', classId, initialData?.date]})
+        },
+        onError: (error) => {
+            console.error("Error updating attendance:", error);
+            toast.error("Failed to update attendance. Please try again.");
+        },
+    })
+
+    const onSubmit = (data: EditAttendanceFormData) => {
+        if (!initialData?.studentId) {
+            toast.error("Missing student information for this attendance record.");
+            return;
         }
+
+        const noteText = (data.notes ?? "").trim();
+        const noteType = (data.type ?? "") as NoteType;
+
+        const editedAttendance = {
+            classId,
+            sessionDate: initialData.date,
+            attendanceSessionId: initialData.id,
+            attendanceData: [
+                {
+                    studentId: initialData.studentId,
+                    attendance: data.attendance as AttendanceStatus,
+                    note: noteText
+                        ? {
+                            type: noteType,
+                            note: noteText,
+                        }
+                        : null,
+                },
+            ],
+        }
+
+        mutate(editedAttendance)
     }
 
-    function resetAll() {
+    const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        if (initialData) {
-            form.reset({
-                id: initialData.id,
-                class: initialData.class,
-                attendance: initialData.attendance || {},
-                notes: initialData.notes || {},
-            });
-        }
+        reset(defaultValues);
     }
 
-    /* ---------- Render ---------- */
+    const selectedAttendance = useWatch({control, name: "attendance"});
+
     return (
         <div className={cn("contents", className)}>
             {!isComplete ? (
@@ -195,200 +131,124 @@ export default function EditAttendanceForm({
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             <FieldGroup>
                                 <FieldSet>
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <div className="space-y-2">
-                                            <Controller
-                                                control={control}
-                                                name="class"
-                                                render={({field, fieldState}) => (
-                                                    <Field data-invalid={fieldState.invalid}>
-                                                        <FieldLabel>Class</FieldLabel>
-                                                        <Select
-                                                            name={field.name}
-                                                            value={field.value ?? selectedClass ?? undefined}
-                                                            onValueChange={(val) => {
-                                                                field.onChange(val);
-                                                                handleSelectClass(val);
-                                                            }}
-                                                        >
-                                                            <SelectTrigger id="class-trigger" className="w-full">
-                                                                <SelectValue placeholder="Select class"/>
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                {classes.map((cls) => (
-                                                                    <SelectItem key={cls} value={cls}>
-                                                                        {cls}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectContent>
-                                                        </Select>
-                                                        {fieldState.invalid &&
-                                                            <FieldError id="class-error" errors={[fieldState.error]}/>}
-                                                    </Field>
-                                                )}
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Controller
-                                                control={control}
-                                                name="attendance"
-                                                render={({field, fieldState}) => (
-                                                    <Field data-invalid={fieldState.invalid}>
-                                                        <FieldLabel>Mark all</FieldLabel>
-                                                        <Select
-                                                            name={field.name}
-                                                            onValueChange={(v) => {
-                                                                field.onChange(field.value);
-                                                                handleMarkAll(v as AttendanceStatus);
-                                                            }}
-                                                            disabled={!(selectedClass || getValues("class"))}
-                                                        >
-                                                            <SelectTrigger id="attendance-trigger" className="w-full">
-                                                                <SelectValue placeholder="Set all students to..."/>
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                <SelectItem value="present">Present</SelectItem>
-                                                                <SelectItem value="absent">Absent</SelectItem>
-                                                            </SelectContent>
-                                                        </Select>
-                                                        {fieldState.invalid && <FieldError id="attendance-error"
-                                                                                           errors={[fieldState.error]}/>}
-                                                    </Field>
-                                                )}
-                                            />
+                                    <div className="rounded-lg border bg-muted/30 p-4">
+                                        <div className="grid gap-1 text-sm">
+                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span className="text-muted-foreground">Student:</span>
+                                                <span className="font-medium">
+                                                    {capitalizeFirstLetter(initialData?.studentName ?? "—")}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span className="text-muted-foreground">Class:</span>
+                                                <span className="font-medium">
+                                                    {capitalizeFirstLetter(initialData?.classname ?? "—")}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span className="text-muted-foreground">Date:</span>
+                                                <span className="font-medium">{initialData?.date ?? "—"}</span>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    {/* Students list */}
-                                    {(selectedClass || getValues("class")) && (
-                                        <FieldSet className="flex flex-col gap-2">
-                                            <FieldLabel>Students in {selectedClass || getValues("class")}</FieldLabel>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Controller
+                                            control={control}
+                                            name="attendance"
+                                            render={({field, fieldState}) => (
+                                                <Field data-invalid={fieldState.invalid}>
+                                                    <FieldLabel>Status</FieldLabel>
+                                                    <Select
+                                                        name={field.name}
+                                                        value={field.value ?? ""}
+                                                        onValueChange={field.onChange}
+                                                        disabled={isPending}
+                                                    >
+                                                        <SelectTrigger id="attendance-trigger" className="w-full">
+                                                            <SelectValue placeholder="Select status"/>
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="present">Present</SelectItem>
+                                                            <SelectItem value="absent">Absent</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    {fieldState.invalid && (
+                                                        <FieldError id="attendance-error" errors={[fieldState.error]}/>
+                                                    )}
+                                                </Field>
+                                            )}
+                                        />
 
-                                            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
-                                                {(classStudents[selectedClass || getValues("class")] ?? []).map((student) => {
-                                                    // current status in form (if available) or default to "present"
-                                                    const formAttendance = (getValues("attendance") ?? {})[student] as AttendanceStatus | undefined;
-                                                    const status = formAttendance ?? "present";
+                                        <Controller
+                                            control={control}
+                                            name="type"
+                                            render={({field, fieldState}) => (
+                                                <Field data-invalid={fieldState.invalid}>
+                                                    <FieldLabel>Note type</FieldLabel>
+                                                    <Select
+                                                        name={field.name}
+                                                        value={field.value ?? "neutral"}
+                                                        onValueChange={field.onChange}
+                                                        disabled={isPending || !selectedAttendance}
+                                                    >
+                                                        <SelectTrigger id="note-type-trigger" className="w-full">
+                                                            <SelectValue placeholder="Select note type"/>
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="positive">Positive</SelectItem>
+                                                            <SelectItem value="neutral">Neutral</SelectItem>
+                                                            <SelectItem value="warning">Warning</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    {fieldState.invalid && (
+                                                        <FieldError id="type-error" errors={[fieldState.error]}/>
+                                                    )}
+                                                </Field>
+                                            )}
+                                        />
+                                    </div>
 
-                                                    return (
-                                                        <div
-                                                            key={student}
-                                                            className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
-                                                        >
-                                                            <div className="flex items-center gap-2">
-                                                                <Dialog
-                                                                    open={noteState.student === student}
-                                                                    onOpenChange={(open) => {
-                                                                        if (open) openNoteEditor(student);
-                                                                        else closeNoteEditor();
-                                                                    }}
-                                                                >
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="ghost"
-                                                                        size="icon"
-                                                                        className={cn(
-                                                                            "shrink-0",
-                                                                            (getValues("notes") ?? {})[student]?.trim() ? "text-green-600 hover:text-green-700" : ""
-                                                                        )}
-                                                                        onClick={() => openNoteEditor(student)}
-                                                                    >
-                                                                        <NotebookPen className="h-4 w-4"/>
-                                                                        <span className="sr-only">Add note</span>
-                                                                    </Button>
+                                    <Controller
+                                        control={control}
+                                        name="notes"
+                                        render={({field, fieldState}) => (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel>Note (optional)</FieldLabel>
+                                                <Textarea
+                                                    value={field.value ?? ""}
+                                                    onChange={field.onChange}
+                                                    placeholder="Add a short note (optional)"
+                                                    className="min-h-[120px]"
+                                                    disabled={isPending || !selectedAttendance}
+                                                />
+                                                {fieldState.invalid && (
+                                                    <FieldError id="notes-error" errors={[fieldState.error]}/>
+                                                )}
+                                            </Field>
+                                        )}
+                                    />
 
-                                                                    <DialogContent className="rounded-lg p-6 max-w-md">
-                                                                        <DialogHeader>
-                                                                            <DialogTitle>Add note
-                                                                                for {student}</DialogTitle>
-                                                                        </DialogHeader>
-
-                                                                        <Textarea
-                                                                            value={noteState.note}
-                                                                            onChange={(e) => setNoteState((prev) => ({
-                                                                                ...prev,
-                                                                                note: e.target.value
-                                                                            }))}
-                                                                            placeholder="Enter note..."
-                                                                            className="min-h-[120px]"
-                                                                        />
-
-                                                                        <div className="flex justify-end gap-2 mt-2">
-                                                                            <Button variant="outline"
-                                                                                    onClick={closeNoteEditor}>
-                                                                                Cancel
-                                                                            </Button>
-                                                                            <Button
-                                                                                onClick={() => {
-                                                                                    saveNote();
-                                                                                }}
-                                                                            >
-                                                                                Save Note
-                                                                            </Button>
-                                                                        </div>
-                                                                    </DialogContent>
-                                                                </Dialog>
-
-                                                                <span
-                                                                    className="font-medium w-[145px] leading-tight">{student}</span>
-                                                            </div>
-
-                                                            {/* per-student attendance control bound to RHF via Controller */}
-                                                            <Controller
-                                                                key={student}
-                                                                control={control}
-                                                                name={`attendance.${student}` as any}
-                                                                render={({field}) => (
-                                                                    <Field>
-                                                                        <RadioGroup
-                                                                            value={field.value ?? status}
-                                                                            onValueChange={(v) => {
-                                                                                field.onChange(v as AttendanceStatus);
-                                                                                // keep top-level map in sync as well
-                                                                                const attendance = {...(getValues("attendance") ?? {})};
-                                                                                attendance[student] = v as AttendanceStatus;
-                                                                                setValue("attendance", attendance);
-                                                                            }}
-                                                                            className="flex flex-wrap items-center gap-4 sm:justify-end"
-                                                                        >
-                                                                            <div className="flex items-center gap-2">
-                                                                                <RadioGroupItem value="present"
-                                                                                                id={`${student}-present`}/>
-                                                                                <Label htmlFor={`${student}-present`}
-                                                                                       className="cursor-pointer">
-                                                                                    Present
-                                                                                </Label>
-                                                                            </div>
-
-                                                                            <div className="flex items-center gap-2">
-                                                                                <RadioGroupItem value="absent"
-                                                                                                id={`${student}-absent`}/>
-                                                                                <Label htmlFor={`${student}-absent`}
-                                                                                       className="cursor-pointer">
-                                                                                    Absent
-                                                                                </Label>
-                                                                            </div>
-                                                                        </RadioGroup>
-                                                                    </Field>
-                                                                )}
-                                                            />
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </FieldSet>
-                                    )}
-
-                                    <div className="flex justify-end">
-                                        <Button type="submit"
-                                                className="cursor-pointer"
-                                                disabled={isSubmitting || !(selectedClass || getValues("class"))}>
-                                            {isSubmitting ? (
+                                    <div className="flex justify-end gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="cursor-pointer"
+                                            onClick={resetAll}
+                                            disabled={isPending}
+                                        >
+                                            Reset
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            className="cursor-pointer"
+                                            disabled={isPending || !selectedAttendance}
+                                        >
+                                            {isPending ? (
                                                 <>
-                                                    <CustomLoader/>&nbsp;Updating...
+                                                    <CustomLoader/>&nbsp;Saving...
                                                 </>
-                                            ) : "Update Attendance"}
+                                            ) : "Save Attendance"}
                                         </Button>
                                     </div>
                                 </FieldSet>
@@ -406,19 +266,12 @@ export default function EditAttendanceForm({
                     <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
                         <CheckCircle2 className="h-8 w-8 text-primary"/>
                     </div>
-                    <h2 className="text-2xl font-bold mb-2">Attendance Updated!</h2>
+                    <h2 className="text-2xl font-bold mb-2">Attendance Saved!</h2>
                     <p className="text-muted-foreground mb-6">
-                        {`Attendance for class ${selectedClass} has been updated successfully.`}
+                        {`Attendance for ${capitalizeFirstLetter(initialData?.studentName)} has been updated successfully.`}
                     </p>
-                    <Button
-                        className="cursor-pointer"
-                        onClick={resetAll}
-                    >
-                        Edit Again
-                    </Button>
                 </MotionDiv>
             )}
         </div>
     );
 }
-

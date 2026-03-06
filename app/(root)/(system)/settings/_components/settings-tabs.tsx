@@ -19,12 +19,7 @@ import {Organization} from "better-auth/client";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {Invitation, UserIdentity} from "@/types/utils";
 import {useQuery} from "@tanstack/react-query";
-import {
-    getUserAccounts,
-    getUserFromSession,
-    getUserInvitations,
-    getUserOrganizations
-} from "@/lib/actions/user-actions";
+import {getUserAccounts, getUserFromSession, getUserInvitations, getUserOrganizations} from "@/lib/actions/db-queries";
 import {Account} from "better-auth";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useAuthStore} from "@/lib/store/auth-store";

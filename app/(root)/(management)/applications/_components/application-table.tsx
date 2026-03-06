@@ -52,7 +52,7 @@ import {acceptApplication, rejectApplication} from "@/lib/actions/user-actions";
 import {ExpandableScreen, ExpandableScreenContent, ExpandableScreenTrigger} from "@/components/ui/expandable-screen";
 import {Avatar, AvatarFallback} from "@/components/ui/avatar";
 
-const AddApplicationForm = dynamic(() => import("./add-application-form"), {ssr: false})
+const ApplicationForm = dynamic(() => import("./application-form"), {ssr: false})
 
 type ApplicationTable = Omit<Application, "photoKey">
 
@@ -72,6 +72,7 @@ export default function AdmissionTable() {
     const [pendingAction, setPendingAction] = useState<{ id: string, type: ApplicationActionType } | null>(null);
     const [selectedApplication, setSelectedApplication] = useState<ApplicationTable | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [editDialogOpen, setEditDialogOpen] = useState(false);
 
     const queryClient = useQueryClient();
     const {data: applications, isLoading} = useQuery<ApplicationTable[]>({
@@ -125,7 +126,6 @@ export default function AdmissionTable() {
         if (actionType === "view") {
             const app = applications.find((a) => a.id === applicationId) || null;
             setSelectedApplication(app);
-            console.log({selectedApplication})
             return;
         }
 
@@ -255,7 +255,7 @@ export default function AdmissionTable() {
                                             <Button
                                                 variant="outline"
                                                 size="icon"
-                                                className="cursor-pointer h-8 w-8"
+                                                className="cursor-pointer h-8 w-8 text-emerald-700 hover:bg-emerald-500 hover:text-white"
                                                 onClick={() => handleAction(row.original.id, "accept")}
                                                 disabled={busy}
                                             >
@@ -360,7 +360,10 @@ export default function AdmissionTable() {
                             Manage student applications
                         </p>
                     </div>
-                    <Dialog>
+                    <Dialog open={editDialogOpen} onOpenChange={(open) => {
+                        setEditDialogOpen(open)
+                        if (!open) setSelectedApplication(null)
+                    }}>
                         <DialogTrigger asChild>
                             <Button className="cursor-pointer">
                                 <Plus className="h-4 w-4"/>
@@ -372,16 +375,29 @@ export default function AdmissionTable() {
                                 <DialogTitle></DialogTitle>
                                 <DialogDescription></DialogDescription>
                             </DialogHeader>
-                            <AddApplicationForm/>
+                            <ApplicationForm/>
                         </DialogContent>
                     </Dialog>
                 </div>
+
+                {/*<Dialog open={editDialogOpen} onOpenChange={(open) => {*/}
+                {/*    setEditDialogOpen(open)*/}
+                {/*    if (!open) setSelectedApplication(null)*/}
+                {/*}}>*/}
+                {/*    <DialogContent className="rounded-lg max-w-3xl p-4">*/}
+                {/*        <DialogHeader>*/}
+                {/*            <DialogTitle></DialogTitle>*/}
+                {/*            <DialogDescription></DialogDescription>*/}
+                {/*        </DialogHeader>*/}
+                {/*        <ApplicationForm type="edit" application={selectedApplication}/>*/}
+                {/*    </DialogContent>*/}
+                {/*</Dialog>*/}
 
                 <ExpandableScreenContent className="bg-[#e5e5e5] p-10"
                                          closeButtonClassName="text-black hover:bg-black/10 cursor-pointer">
                     {selectedApplication && (
                         <div className="flex flex-col gap-8">
-                            <h1 className="text-4xl font-semibold">Application Details</h1>
+                            <h1 className="text-4xl font-semibold">{`${capitalizeFirstLetter(selectedApplication.name)}'s Application Details`}</h1>
                             <div className="space-y-4">
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
@@ -411,7 +427,7 @@ export default function AdmissionTable() {
 
                                     <div>
                                         <p className="text-sm text-muted-foreground">City</p>
-                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.city)}</p>
+                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.region)}</p>
                                     </div>
 
                                     <div>

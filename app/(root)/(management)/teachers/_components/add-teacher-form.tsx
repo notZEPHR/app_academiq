@@ -3,7 +3,7 @@
 import React, {useRef, useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
-import {Controller, useForm, useWatch} from "react-hook-form";
+import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
@@ -19,7 +19,6 @@ import {getDepartmentSubjects} from "@/lib/actions/db-queries";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import FileUploader from "@/app/(root)/_components/file-uploader";
-import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 
 type FormSchema = z.infer<typeof addTeacherSchema>;
 // Define the steps
@@ -51,6 +50,19 @@ const variants = {
     exit: {opacity: 0, x: -50},
 };
 
+const formatNida = (nida: string) => {
+    const digits = nida.replace(/\D/g, "");
+    const parts = [
+        digits.slice(0, 4),
+        digits.slice(4, 6),
+        digits.slice(6, 8),
+        digits.slice(8, 13),
+        digits.slice(13, 18),
+        digits.slice(18, 20),
+    ].filter(Boolean);
+    return parts.join("-");
+};
+
 export default function AddTeacherForm() {
     const [step, setStep] = useState(0);
     const [isComplete, setIsComplete] = useState(false);
@@ -73,7 +85,6 @@ export default function AddTeacherForm() {
             zipCode: "",
             hireDate: "",
             departmentId: "",
-            subjectId: [],
             resume: null,
         },
     });
@@ -87,13 +98,6 @@ export default function AddTeacherForm() {
     })
 
     const departments = departmentSubjects ?? []
-    const selectedDepartment = useWatch({control, name: "departmentId"})
-
-    const originalSubjects = departmentSubjects?.find((d) => d.id === selectedDepartment)?.subjects ?? [];
-    const subjects = originalSubjects.map(og => ({
-        label: capitalizeFirstLetter(og.name),
-        value: og.id,
-    }))
 
     const {mutate, isPending} = useMutation({
         mutationFn: addTeacher,
@@ -103,7 +107,7 @@ export default function AddTeacherForm() {
             setStep(0);
             reset();
             setIsComplete(true);
-            toast.success("Application created!")
+            toast.success("Teacher added!")
         },
         onError: (error: any) => {
             toast.error(error.message || "Failed to add teacher");
@@ -270,7 +274,7 @@ export default function AddTeacherForm() {
                                                                 htmlFor="email"
                                                                 className="form-label max-w-[55px] font-normal"
                                                             >
-                                                                Gender
+                                                                Email
                                                             </FieldLabel>
                                                             <Input
                                                                 id="email"
@@ -361,6 +365,11 @@ export default function AddTeacherForm() {
                                                             <Input
                                                                 id="nida"
                                                                 {...field}
+                                                                value={formatNida(field.value || "")}
+                                                                onChange={(e) => {
+                                                                    const raw = e.target.value.replace(/\D/g, "");
+                                                                    field.onChange(raw)
+                                                                }}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -392,7 +401,7 @@ export default function AddTeacherForm() {
                                                         >
                                                             <FieldLabel
                                                                 htmlFor="phone"
-                                                                className="form-label max-w-[210px] font-normal"
+                                                                className="form-label max-w-[100px] font-normal"
                                                             >
                                                                 Phone Number
                                                             </FieldLabel>
@@ -699,10 +708,7 @@ export default function AddTeacherForm() {
                                                             <Select
                                                                 name={field.name}
                                                                 value={field.value ?? ""}
-                                                                onValueChange={(value) => {
-                                                                    field.onChange(value)
-                                                                    setValue("subjectId", "")
-                                                                }}
+                                                                onValueChange={field.onChange}
                                                             >
                                                                 <SelectTrigger
                                                                     id="department-id-trigger"
@@ -727,35 +733,6 @@ export default function AddTeacherForm() {
                                                             {fieldState.invalid && (
                                                                 <FieldError
                                                                     id="department-id-error"
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
-                                                                />
-                                                            )}
-                                                        </Field>
-                                                    </div>
-                                                )}
-                                            />
-
-                                            {/*SUBJECT*/}
-                                            <Controller
-                                                name="subjectId"
-                                                control={control}
-                                                render={({field, fieldState}) => (
-                                                    <div className="flex flex-col gap-2">
-                                                        <Field
-                                                            data-invalid={fieldState.invalid}
-                                                            className="input-group w-full"
-                                                        >
-                                                            <MultiSelector
-                                                                value={Array.isArray(field.value) ? field.value : []}
-                                                                options={subjects}
-                                                                onChange={(val) => field.onChange(val)}
-                                                                type="subjects"
-                                                                disabled={!selectedDepartment}
-                                                            />
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id="subject-id-error"
                                                                     errors={[fieldState.error]}
                                                                     className="form-error"
                                                                 />

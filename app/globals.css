@@ -199,6 +199,15 @@
     border-color: #fff;
 }
 
+@utility badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    corner-shape: squircle;
+}
+
+
 /* Constrain inner form width for consistent alignment */
 .the-form {
     max-width: 420px;

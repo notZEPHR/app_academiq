@@ -6,8 +6,12 @@ import {DeleteObjectCommand} from "@aws-sdk/client-s3";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {user} from "@/drizzle/schema/auth-schema";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
-export const DELETE = async (req: NextRequest) => {
+export const DELETE = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
 
     if (!session?.user) {
@@ -20,7 +24,7 @@ export const DELETE = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const {id} = await req.json();
+    const {id} = await params;
 
     if (!id) {
         return NextResponse.json({error: "No teacher ID"}, {status: 400})
@@ -47,12 +51,20 @@ export const DELETE = async (req: NextRequest) => {
     }
 
     const userData = await db
-        .select({image: user.image})
+        .select({
+            name: user.name,
+            image: user.image
+        })
         .from(user)
         .where(eq(user.id, userId))
 
     if (!userData.length) {
         return NextResponse.json({error: "User not found"}, {status: 400})
+    }
+
+    const name = userData[0].name;
+    if (!name) {
+        return NextResponse.json({error: "User name not found"})
     }
 
     const imgUrl = userData[0].image;
@@ -66,10 +78,21 @@ export const DELETE = async (req: NextRequest) => {
 
 
     try {
-        await db
-            .update(user)
-            .set({image: null})
-            .where(eq(user.id, userId))
+        await db.transaction(async (tx) => {
+            await tx
+                .update(user)
+                .set({image: null})
+                .where(eq(user.id, userId))
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId: session.user.id,
+                    title: `Removed ${name} image`,
+                    type: "teacher.image.removed"
+                })
+        })
 
         try {
             await s3.send(

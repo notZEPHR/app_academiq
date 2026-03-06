@@ -15,8 +15,7 @@ export const SignUpSchema = z.object({
         .enum(["male", "female"]),
     user_role: z
         .enum(["admin", "teacher", "parent", "accountant", "secretary"])
-        .default("admin")
-        .transform(v => v.toLowerCase()),
+        .default("admin"),
 });
 
 export const SignInSchema = z.object({
@@ -116,7 +115,7 @@ export const guardianSchema = z.object({
         .min(5, "Zip code must be at least 5 characters"),
 });
 
-export const addApplicationSchema = z.object({
+export const applicationSchema = z.object({
     name: z
         .string()
         .min(2, "Name must be at least 2 characters")
@@ -160,7 +159,8 @@ export const addApplicationSchema = z.object({
         .array(guardianSchema)
         .length(2, "Exactly two guardians are required")
 });
-
+export const addApplicationSchema = applicationSchema
+export const editApplicationSchema = applicationSchema
 
 // Form schema for teacher registration and editing
 export const addTeacherSchema = z.object({
@@ -176,7 +176,7 @@ export const addTeacherSchema = z.object({
         .optional(),
     nida: z
         .string()
-        .min(1, "Please provide a National Identification Number"),
+        .regex(/^\d{20}$/, "NIDA must be 20 digits"),
     phone: z
         .string()
         .regex(/^\d{10}$/, "Phone number must be 10 digits"),
@@ -211,18 +211,6 @@ export const addTeacherSchema = z.object({
         .string()
         .min(1, "Please choose a department")
         .transform(v => v.toLowerCase()),
-    subjectId: z
-        .union([
-            z.string().min(1, "Please choose a subject"),
-            z.array(
-                z.string().min(1, "Please choose a subject"),
-            ).min(1, "Please choose at least one subject"),
-        ])
-        .transform((value) =>
-            Array.isArray(value)
-                ? value.map(v => v.toLowerCase())
-                : value.toLowerCase()
-        ),
     resume: z
         .instanceof(File)
         .nullable()
@@ -261,14 +249,18 @@ export const editTeacherSchema = z.object({
         .string()
         .optional(),
     image: z
-        .instanceof(File)
-        .nullable()
-        .refine(
-            (file) =>
-                file
-                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
-                    : false,
-            "Only JPEG, JPG, PNG, SVG and GIF files are allowed")
+        .union([
+            z
+                .instanceof(File)
+                .nullable()
+                .refine(
+                    (file) =>
+                        file
+                            ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                            : false,
+                    "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
+            z.string(),
+        ])
         .optional(),
     hireDate: z
         .string()
@@ -290,7 +282,7 @@ export const editTeacherSchema = z.object({
                 : value.toLowerCase()
         ),
     status: z
-        .enum(["active", "suspended", "inActive"])
+        .enum(["active", "suspended", "inactive"])
 });
 
 export const editStudentSchema = z.object({
@@ -305,14 +297,18 @@ export const editStudentSchema = z.object({
         .string()
         .min(1, "Please choose a date of birth"),
     image: z
-        .instanceof(File)
-        .nullable()
-        .refine(
-            (file) =>
-                file
-                    ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
-                    : false,
-            "Only JPEG, JPG, PNG, SVG and GIF files are allowed")
+        .union([
+            z
+                .instanceof(File)
+                .nullable()
+                .refine(
+                    (file) =>
+                        file
+                            ? ["image/jpeg", "image/jpg", "image/png", "image/svg+xml", "image/gif"].includes(file.type)
+                            : false,
+                    "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
+            z.string(),
+        ])
         .optional(),
     admissionNumber: z
         .string()
@@ -326,7 +322,7 @@ export const editStudentSchema = z.object({
         .string()
         .min(1, "Please choose an enrollment date"),
     status: z
-        .enum(["active", "suspended", "expelled", "inActive"])
+        .enum(["active", "suspended", "expelled", "inactive"])
 });
 
 // Form schema for each step in creating an organization
@@ -415,7 +411,6 @@ export const classBaseSchema = z.object({
         .string()
         .min(1, "Please choose a department"),
 });
-
 export const addClassSchema = classBaseSchema;
 export const editClassSchema = classBaseSchema;
 
@@ -428,33 +423,32 @@ export const addDepartmentSchema = z.object({
         .transform(v => v.toLowerCase()),
     head: z
         .string()
-        .min(2, "Head of department must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
+        .optional()
 });
 
 export const editDepartmentSchema = z.object({
-    id: z
-        .string()
-        .min(1, "Department ID is required"),
     name: z
         .string()
         .min(2, "Department name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
     head: z
         .string()
-        .min(2, "Head of department must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
+        .min(2, "Head of department must be at least 2 characters"),
 });
 
 
 // Form Schema for adding and editing a schedule
 const attendanceStatusEnum = z.enum(["present", "absent"])
 
+const noteSchema = z.object({
+    note: z.string().min(1),
+    type: z.enum(["positive", "neutral", "warning"]),
+})
+
 export const addAttendanceSchema = z.object({
-    class: z
+    classId: z
         .string()
-        .min(1, "Class name must be at least 1 characters")
-        .transform(v => v.toLowerCase()),
+        .min(1, "Class name must be at least 1 characters"),
     attendance: z.record(
         z.string(),
         attendanceStatusEnum,
@@ -462,31 +456,13 @@ export const addAttendanceSchema = z.object({
         (value) => Object.keys(value).length > 0,
         "Attendance map cannot be empty"
     ),
-    notes: z.record(
-        z.string(),
-        z.string().optional().nullable()
-    )
+    notes: z.record(z.string(), noteSchema).optional()
 });
 
 export const editAttendanceSchema = z.object({
-    id: z
-        .string()
-        .min(1, "Attendance ID is required"),
-    class: z
-        .string()
-        .min(1, "Class name must be at least 1 character")
-        .transform(v => v.toLowerCase()),
-    attendance: z.record(
-        z.string(),
-        attendanceStatusEnum,
-    ).refine(
-        (value) => Object.keys(value).length > 0,
-        "Attendance map cannot be empty"
-    ),
-    notes: z.record(
-        z.string(),
-        z.string().optional().nullable()
-    )
+    attendance: z.string(),
+    notes: z.string().optional(),
+    type: z.string().optional()
 });
 
 

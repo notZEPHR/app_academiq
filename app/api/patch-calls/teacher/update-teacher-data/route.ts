@@ -8,8 +8,10 @@ import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import {user} from "@/drizzle/schema/auth-schema";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
+import {TeacherStatus} from "@/constants/utils";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
-export const POST = async (req: NextRequest) => {
+export const PATCH = async (req: NextRequest) => {
     const session = await auth.api.getSession({
         headers: await headers()
     });
@@ -22,6 +24,8 @@ export const POST = async (req: NextRequest) => {
     if (!organizationId) {
         return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
     }
+
+    const userId = session.user.id;
 
     const formData = await req.formData()
 
@@ -42,7 +46,7 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "No department found"})
     }
     const subjectId = formData.getAll("subjectId") as string[];
-    if (!subjectId) {
+    if (!subjectId.length) {
         return NextResponse.json({error: "No subjectId found"})
     }
     const status = formData.get("status")?.toString();
@@ -52,7 +56,7 @@ export const POST = async (req: NextRequest) => {
     }
 
     const teacherRes = await db
-        .select({id: teacher.userId})
+        .select({userId: teacher.userId})
         .from(teacher)
         .where(
             and(
@@ -65,7 +69,7 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "Teacher not found"}, {status: 400})
     }
 
-    const teacherId = teacherRes[0]?.id
+    const teacherId = teacherRes[0]?.userId
 
     let imgUrl: string | null = null;
     let filePath: string | null = null;
@@ -86,7 +90,7 @@ export const POST = async (req: NextRequest) => {
         }
         const newFileName = crypto.randomUUID()
 
-        filePath = `${organizationId}/users/teachers/images/${teacherId}/${name}/${newFileName}.${extension}`;
+        filePath = `${organizationId}/users/teachers/images/${teacherId}/${newFileName}.${extension}`;
         const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
         bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
@@ -126,7 +130,7 @@ export const POST = async (req: NextRequest) => {
                     address,
                     hiredOn: sql`${hireDate}
                     ::date`,
-                    status
+                    status: status as TeacherStatus
                 })
                 .where(
                     and(
@@ -158,6 +162,15 @@ export const POST = async (req: NextRequest) => {
                     ...(imgUrl !== null && {image: imgUrl}),
                 })
                 .where(eq(user.id, teacherId))
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Updated teacher data for ${name}`,
+                    type: "updated.teacher.data"
+                })
         })
 
         if (imgUrl && existingTeacher?.image) {
@@ -176,6 +189,6 @@ export const POST = async (req: NextRequest) => {
         if (imgUrl && bucketName && filePath) {
             await s3.send(new DeleteObjectCommand({Bucket: bucketName, Key: filePath}))
         }
-        return NextResponse.json({error: "File upload failed"}, {status: 500})
+        return NextResponse.json({error: "Failed to update teacher"}, {status: 500})
     }
 }

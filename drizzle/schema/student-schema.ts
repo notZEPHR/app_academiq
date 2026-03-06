@@ -11,7 +11,7 @@ export const student = pgTable("student", {
         organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        classId: uuid()
+        classId: uuid("class_id")
             .notNull()
             .references(() => classes.id, {onDelete: "restrict"}),
         name: text("name").notNull(),

@@ -158,7 +158,7 @@ export const formatDate = (date: Date, options?: FormatDateOptions) => {
     }).format(new Date(date));
 }
 
-export const formatUserNida = async (value: string | number) => {
+export const formatUserNida = (value: string | number) => {
     const digits = value.toString().replace(/\D/g, "");
 
     if (digits.length !== 20) {

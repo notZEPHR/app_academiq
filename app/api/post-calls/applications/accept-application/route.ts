@@ -12,6 +12,7 @@ import {headers} from "next/headers";
 import {User} from "better-auth";
 import crypto from "crypto";
 import {checkUser} from "@/lib/auth/actions";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 type CreatedGuardianUser = {
     user: User;
@@ -142,6 +143,15 @@ export const POST = async (req: Request) => {
                     })
                 )
             )
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId: session.user.id,
+                    title: `Accepted ${name}'s application`,
+                    type: "application.accepted"
+                })
         });
 
         try {

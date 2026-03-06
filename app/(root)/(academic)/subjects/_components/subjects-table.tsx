@@ -12,7 +12,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, Pencil, Plus, Trash,} from "lucide-react";
+import {ChevronLeft, ChevronRight, Pencil, Plus, Trash2,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
@@ -23,8 +23,8 @@ import {capitalizeFirstLetter} from "@/lib/utils";
 import {Subject, SubjectActionType} from "@/types/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {TableSkeleton} from "@/components/global-skeletons";
-import {useQueries} from "@tanstack/react-query";
-import {getAllClasses, getAllDepartments, getAllSubjects, getAllTeachers} from "@/lib/actions/db-queries";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getAllDepartments, getAllSubjects} from "@/lib/actions/db-queries";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -45,53 +45,63 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import dynamic from "next/dynamic";
+import CustomLoader from "@/components/custom-loader";
+import {removeSubject} from "@/lib/actions/user-actions";
 
 const AddSubjectForm = dynamic(() => import("./add-subject-form"), {ssr: false})
 const EditSubjectForm = dynamic(() => import("./edit-subject-form"), {ssr: false})
-
-type SubjectsTable = Omit<
-    Subject,
-    | "organizationId"
->;
 
 type SubjectRow = Omit<Subject, "organizationId">
 
 export default function SubjectsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
+    const [isFormComplete, setIsFormComplete] = useState(false);
     const [globalFilter, setGlobalFilter] = useState("");
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedSubject, setSelectedSubject] = useState<SubjectRow | null>(null);
+    const [pendingAction, setPendingAction] = useState<{ id: string, type: "delete" } | null>(null);
 
+    const queryClient = useQueryClient()
 
-    const results = useQueries({
-        queries: [
-            {queryKey: ['subjects'], queryFn: getAllSubjects, staleTime: 7 * 24 * 60 * 60 * 1000},
-            {queryKey: ['departments'], queryFn: getAllDepartments, staleTime: 7 * 24 * 60 * 60 * 1000},
-            {queryKey: ['all-classes'], queryFn: getAllClasses, staleTime: 7 * 24 * 60 * 60 * 1000},
-            {queryKey: ['all-teachers'], queryFn: getAllTeachers, staleTime: 7 * 24 * 60 * 60 * 1000},
-        ]
+    const {data: allDepartments, isLoading: loadingDepartments} = useQuery({
+        queryKey: ['departments'],
+        queryFn: getAllDepartments,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const [
-        subjectQuery,
-        departmentQuery,
-        classesQuery,
-        teachersQuery,
-    ] = results;
+    const {data: allSubjects, isLoading} = useQuery({
+        queryKey: ['subjects'],
+        queryFn: getAllSubjects,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
 
-    const allSubjects = subjectQuery.data
-    const departments = departmentQuery.data
-    const allClasses = classesQuery.data
-    const teachers = teachersQuery.data
+    const subjects = allSubjects ?? []
 
-    const isLoading = subjectQuery.isLoading
+    const {mutate: deleteSubject, isPending: deletingSubject} = useMutation({
+        mutationFn: removeSubject,
+        mutationKey: ['delete-subject'],
+        onSuccess: () => {
+            setDeleteDialogOpen(false);
+            toast.success("The subject has been deleted.");
+            queryClient.invalidateQueries({queryKey: ['subjects']})
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to delete subject.");
+        },
+        onSettled: () => {
+            setPendingAction(null);
+        }
+    })
+
+    const isDepartmentBusy = (subjectId: string, action: "delete") => pendingAction?.id === subjectId && pendingAction?.type === action;
 
     const handleAction = (subjectId: string, actionType: SubjectActionType) => {
+        const subject = subjects?.find((s) => s.id === subjectId) || null;
+        setSelectedSubject(subject);
+
         if (actionType === "edit") {
-            const subject = allSubjects?.find((s) => s.id === subjectId) || null;
-            setSelectedSubject(subject);
             setIsEditOpen(true);
             return;
         }
@@ -102,8 +112,10 @@ export default function SubjectsTable() {
     };
 
     const handleDelete = () => {
-        toast.success("The subject has been deleted.");
-        setDeleteDialogOpen(false);
+        const id = selectedSubject?.id
+        if (!id) return
+        setPendingAction({id, type: "delete"})
+        deleteSubject(id)
     }
 
     const columns: ColumnDef<SubjectRow>[] = [
@@ -169,36 +181,46 @@ export default function SubjectsTable() {
         },
         {
             id: "actions",
-            cell: ({row}) => (
-                <TooltipProvider>
-                    <div className="flex gap-1 text-right">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    className="cursor-pointer"
-                                    onClick={() => handleAction(row.original.id, "edit")}
-                                >
-                                    <Pencil className="size-4"/>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Edit</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    variant="destructive"
-                                    className="cursor-pointer"
-                                    onClick={() => handleAction(row.original.id, "delete")}
-                                >
-                                    <Trash className="size-4"/>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Delete</TooltipContent>
-                        </Tooltip>
-                    </div>
-                </TooltipProvider>
-            ),
+            cell: ({row}) => {
+                const busy = isDepartmentBusy(row.original.id, "delete")
+                return (
+                    <TooltipProvider>
+                        <div className="flex gap-1 text-right">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        className="cursor-pointer h-8 w-8"
+                                        onClick={() => handleAction(row.original.id, "edit")}
+                                        disabled={deletingSubject || busy}
+                                    >
+                                        <Pencil className="size-4"/>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Edit</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                        onClick={() => handleAction(row.original.id, "delete")}
+                                        disabled={deletingSubject || busy}
+                                    >
+                                        {busy ? (
+                                            <CustomLoader className="size-3 border-foreground"/>
+                                        ) : (
+                                            <Trash2 className="size-4"/>
+                                        )}
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Delete</TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                )
+            },
         },
     ];
 
@@ -254,7 +276,11 @@ export default function SubjectsTable() {
                         Manage all subjects in your school
                     </p>
                 </div>
-                <Dialog>
+                <Dialog onOpenChange={(open) => {
+                    if (!open) {
+                        setIsFormComplete(false);
+                    }
+                }}>
                     <DialogTrigger asChild>
                         <Button className="cursor-pointer">
                             <Plus className="h-4 w-4"/>
@@ -262,24 +288,18 @@ export default function SubjectsTable() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="rounded-lg max-w-3xl">
-                        <DialogHeader className="px-6">
-                            <DialogTitle className="text-3xl">Add Subject</DialogTitle>
-                            <DialogDescription>
-                                Add subjects to your organization. Assign classes and teachers associated with it.
-                            </DialogDescription>
-                        </DialogHeader>
+                        {!isFormComplete && (
+                            <DialogHeader className="px-6">
+                                <DialogTitle className="text-3xl">Add Subject</DialogTitle>
+                                <DialogDescription>
+                                    Add subjects to your organization. Assign classes and teachers associated with it.
+                                </DialogDescription>
+                            </DialogHeader>
+                        )}
                         <AddSubjectForm
-                            departments={departments}
-                            teachers={teachers}
-                            allClasses={allClasses}
-                            onCompleteChange={(complete) => {
-                                if (complete) {
-                                    setTimeout(() => {
-                                        setIsEditOpen(false);
-                                        setSelectedSubject(null);
-                                    }, 2000);
-                                }
-                            }}
+                            allDepartments={allDepartments}
+                            loadingDepartments={loadingDepartments}
+                            onCompleteChange={setIsFormComplete}
                         />
                     </DialogContent>
                 </Dialog>
@@ -457,9 +477,8 @@ export default function SubjectsTable() {
                     {selectedSubject && (
                         <EditSubjectForm
                             initialData={selectedSubject}
-                            departments={departments}
-                            teachers={teachers}
-                            allClasses={allClasses}
+                            allDepartments={allDepartments}
+                            loadingDepartments={loadingDepartments}
                             onCompleteChange={(complete) => {
                                 if (complete) {
                                     setTimeout(() => {

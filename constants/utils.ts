@@ -6,6 +6,7 @@ import {
     FeeStatus,
     Grades,
     Message,
+    NoteType,
     Priority,
     Status,
 } from "@/types/utils";
@@ -95,6 +96,27 @@ export const attendanceStatusConfig: Record<
     },
     absent: {
         label: "Absent",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+};
+
+export const noteTypeConfig: Record<
+    NoteType,
+    { label: string; className: string }
+> = {
+    positive: {
+        label: "Positive",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    neutral: {
+        label: "Neutral",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    warning: {
+        label: "Warning",
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },

@@ -125,7 +125,7 @@ export function EditStudentDialog(student: EditStudentProps) {
 
     const {mutate: removeImage, isPending: removingImage} = useMutation({
         mutationFn: removeStudentImage,
-        mutationKey: ["remove-student-image", id],
+        mutationKey: ["[id]", id],
         onError: (error: Error) => {
             toast.error(error.message)
         },

@@ -20,7 +20,6 @@ import FileUploader from "@/app/(root)/_components/file-uploader";
 import {addApplication} from "@/lib/actions/user-actions";
 import {getDepartmentClasses} from "@/lib/actions/db-queries";
 
-
 // Combine all schemas in each step for the final form data
 type FormSchema = z.infer<typeof addApplicationSchema>;
 
@@ -85,7 +84,20 @@ const variants = {
     exit: {opacity: 0, x: -50},
 };
 
-export default function AddApplicationForm() {
+const formatNida = (nida: string) => {
+    const digits = nida.replace(/\D/g, "");
+    const parts = [
+        digits.slice(0, 4),
+        digits.slice(4, 6),
+        digits.slice(6, 8),
+        digits.slice(8, 13),
+        digits.slice(13, 18),
+        digits.slice(18, 20),
+    ].filter(Boolean);
+    return parts.join("-");
+};
+
+export default function ApplicationForm() {
     const [step, setStep] = useState(0);
     const [isComplete, setIsComplete] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string>("");
@@ -719,6 +731,11 @@ export default function AddApplicationForm() {
                                                             <Input
                                                                 id="guardians.0.nida"
                                                                 {...field}
+                                                                value={formatNida(field.value || "")}
+                                                                onChange={(e) => {
+                                                                    const raw = e.target.value.replace(/\D/g, "");
+                                                                    field.onChange(raw)
+                                                                }}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1089,6 +1106,11 @@ export default function AddApplicationForm() {
                                                             <Input
                                                                 id="guardians.1.nida"
                                                                 {...field}
+                                                                value={formatNida(field.value || "")}
+                                                                onChange={(e) => {
+                                                                    const raw = e.target.value.replace(/\D/g, "");
+                                                                    field.onChange(raw)
+                                                                }}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1472,7 +1494,7 @@ export default function AddApplicationForm() {
                                         type="button"
                                         variant="outline"
                                         onClick={handlePrevStep}
-                                        disabled={step === 0}
+                                        disabled={step === 0 || isPending}
                                         className={cn(step === 0 && "invisible")}
                                     >
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back

@@ -5,11 +5,11 @@ import {headers} from "next/headers";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import {teacher} from "@/drizzle/schema/teacher-schema";
-import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
 import crypto from "crypto";
 import {checkUser} from "@/lib/auth/actions";
 import {addTeacherSchema} from "@/lib/formSchemas";
 import {z} from "zod";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const POST = async (req: NextRequest) => {
     const session = await auth.api.getSession({
@@ -27,7 +27,7 @@ export const POST = async (req: NextRequest) => {
 
     const formData = await req.formData()
 
-    const teacherName = formData.get("name")?.toString();
+    const name = formData.get("name")?.toString();
     const email = formData.get("email")?.toString();
     const gender = formData.get("gender")?.toString();
     const address = formData.get("address")?.toString();
@@ -37,8 +37,7 @@ export const POST = async (req: NextRequest) => {
     const phone = formData.get("phone")?.toString();
     const dateOfBirth = formData.get("dateOfBirth")?.toString();
     const departmentId = formData.get("departmentId")?.toString();
-    const subjectId = formData.getAll("subjectId") as string[];
-    const hiredOn = formData.get("hireDate")?.toString();
+    const hireDate = formData.get("hireDate")?.toString();
     const image = formData.get("image") as File | null;
     if (image && image.size > 2 * 1024 * 1024) {
         return NextResponse.json({error: "Image too large. Max size allowed is 2MB"}, {status: 400})
@@ -53,7 +52,7 @@ export const POST = async (req: NextRequest) => {
     }
 
     const rawData = {
-        teacherName,
+        name,
         email,
         gender,
         address,
@@ -63,8 +62,7 @@ export const POST = async (req: NextRequest) => {
         phone,
         dateOfBirth,
         departmentId,
-        subjectId,
-        hiredOn,
+        hireDate,
         image,
         resume
     }
@@ -76,6 +74,7 @@ export const POST = async (req: NextRequest) => {
     }
 
     const validatedData = results.data;
+    const teacherId = crypto.randomUUID()
 
     let userId: string | null = null;
     let imgUrl: string | null = null;
@@ -103,7 +102,7 @@ export const POST = async (req: NextRequest) => {
             }
             const newFileName = crypto.randomUUID()
 
-            const filePath = `${organizationId}/users/teachers/images/${teacherName}/${newFileName}.${extension}`;
+            const filePath = `${organizationId}/users/teachers/images/${teacherId}/${newFileName}.${extension}`;
             const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
             const arrayBuffer = await validatedData.image.arrayBuffer()
@@ -138,7 +137,7 @@ export const POST = async (req: NextRequest) => {
             }
             const newFileName = crypto.randomUUID()
 
-            const filePath = `${organizationId}/users/teachers/resumes/${teacherName}/${newFileName}.${extension}`;
+            const filePath = `${organizationId}/users/teachers/resumes/${teacherId}/${newFileName}.${extension}`;
 
             const arrayBuffer = await validatedData.resume.arrayBuffer()
             const buffer = Buffer.from(arrayBuffer)
@@ -170,6 +169,7 @@ export const POST = async (req: NextRequest) => {
                     role: "user",
                     data: {
                         userRole: "teacher",
+                        gender: validatedData.gender,
                         phone: validatedData.phone,
                         image: imgUrl ?? undefined
                     }
@@ -189,6 +189,7 @@ export const POST = async (req: NextRequest) => {
             }
 
             const newTeacher: NewTeacher = {
+                id: teacherId,
                 userId,
                 organizationId,
                 departmentId: validatedData.departmentId,
@@ -203,28 +204,26 @@ export const POST = async (req: NextRequest) => {
                 status: "active"
             }
 
-            const teacherRes = await tx
+            await tx
                 .insert(teacher)
                 .values(newTeacher)
                 .returning({id: teacher.id})
 
-            const teacherId = teacherRes[0]?.id;
-
-            if (!teacherId) {
-                throw new Error("Failed to insert teacher")
-            }
-
-            await tx.insert(teacherSubject).values(
-                subjectId.map((id) => ({teacherId, subjectId: id}))
-            )
-
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId: session.user.id,
+                    title: `Added ${validatedData.name} as a teacher`,
+                    type: "teacher.added"
+                })
         })
 
-        try {
-            // Send email to the teacher
-        } catch (error) {
-
-        }
+        // try {
+        //     // Send email to the teacher
+        // } catch (error) {
+        //
+        // }
 
         return NextResponse.json({success: true})
     } catch (error) {

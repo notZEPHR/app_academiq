@@ -5,7 +5,7 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Button} from "@/components/ui/button";
-import {BookOpen, Info, Layers3, Trash2, Users2} from "lucide-react";
+import {BookOpen, Info, Layers3, Users2} from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -14,48 +14,16 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import {Input} from "@/components/ui/input";
-import {Label} from "@/components/ui/label";
-import type {DepartmentBundle} from "./mock-data";
 import AddClassForm from "@/app/(root)/(management)/classes/_components/add-class-form";
-import AddTeacherForm from "@/app/(root)/(management)/teachers/_components/add-teacher-form";
+import {Department} from "@/types/utils";
+import {capitalizeFirstLetter} from "@/lib/utils";
 
-type Props = DepartmentBundle;
-
-function AddSubjectForm({departmentName}: { departmentName: string }) {
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        const subjectName = formData.get("subject") as string;
-        // In a real implementation this would update backend/state
-        // You could reset the form if desired
-        event.currentTarget.reset();
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-                <Label htmlFor="subject-name">Subject name</Label>
-                <Input
-                    id="subject-name"
-                    name="subject"
-                    placeholder="e.g. Physics"
-                    required
-                />
-            </div>
-            <Button type="submit" className="w-full">
-                Save Subject
-            </Button>
-        </form>
-    );
+type DepartmentTabsProps = {
+    department: Department;
 }
 
-export function DepartmentTabs({
-                                   department,
-                                   subjects,
-                                   classes,
-                                   teachers,
-                               }: Props) {
+export function DepartmentTabs({department}: DepartmentTabsProps) {
+
     return (
         <Tabs defaultValue="overview" className="w-full">
             <div className="flex items-center justify-between">
@@ -87,17 +55,22 @@ export function DepartmentTabs({
                     <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                         <div className="space-y-1">
                             <div className="text-muted-foreground">Department Name</div>
-                            <div className="font-medium">{department.name}</div>
+                            <div className="font-medium">{capitalizeFirstLetter(department.name)}</div>
                         </div>
                         <div className="space-y-1">
                             <div className="text-muted-foreground">Head of Department</div>
-                            <div className="font-medium">{department.head}</div>
+                            <div className="font-medium">
+                                {capitalizeFirstLetter(department.head?.name) || "Not assigned"}
+                            </div>
                         </div>
                         <div className="space-y-1">
                             <div className="text-muted-foreground">Summary</div>
                             <div className="font-medium">
-                                {subjects.length} subjects • {classes.length} classes •{" "}
-                                {teachers.length} teachers
+                                {department.subjects.length} {department.subjects.length === 1 ? "Subject" : "Subjects"}
+                                {" "}•{" "}
+                                {department.classes.length} {department.classes.length === 1 ? "Class" : "Classes"}
+                                {" "}•{" "}
+                                {department.teachers.length} {department.teachers.length === 1 ? "Teacher" : "Teachers"}
                             </div>
                         </div>
                     </CardContent>
@@ -107,10 +80,10 @@ export function DepartmentTabs({
             <TabsContent value="subjects" className="mt-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2">
-                        <CardTitle>Subjects in {department.name}</CardTitle>
+                        <CardTitle>Subjects in {capitalizeFirstLetter(department.name)}</CardTitle>
                         <Dialog>
                             <DialogTrigger asChild>
-                                <Button size="sm" variant="default" className="cursor-pointer">
+                                <Button size="sm" variant="default" className="cursor-not-allowed" disabled>
                                     Add Subject
                                 </Button>
                             </DialogTrigger>
@@ -121,7 +94,7 @@ export function DepartmentTabs({
                                         Add a new subject to the {department.name} department.
                                     </DialogDescription>
                                 </DialogHeader>
-                                <AddSubjectForm departmentName={department.name}/>
+                                {/*<AddSubjectForm departmentName={department.name}/>*/}
                             </DialogContent>
                         </Dialog>
                     </CardHeader>
@@ -134,21 +107,21 @@ export function DepartmentTabs({
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {subjects.map((subject) => (
-                                        <TableRow key={subject}>
-                                            <TableCell>{subject}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="cursor-pointer text-destructive hover:bg-destructive hover:text-white"
-                                                >
-                                                    <Trash2 className="h-4 w-4"/>
-                                                </Button>
-                                            </TableCell>
+                                    {department.subjects.map((s) => (
+                                        <TableRow key={s.id}>
+                                            <TableCell>{capitalizeFirstLetter(s.name)}</TableCell>
+                                            {/*<TableCell className="text-right">*/}
+                                            {/*    <Button*/}
+                                            {/*        size="sm"*/}
+                                            {/*        variant="ghost"*/}
+                                            {/*        className="cursor-pointer text-destructive hover:bg-destructive hover:text-white"*/}
+                                            {/*    >*/}
+                                            {/*        <Trash2 className="h-4 w-4"/>*/}
+                                            {/*    </Button>*/}
+                                            {/*</TableCell>*/}
                                         </TableRow>
                                     ))}
-                                    {!subjects.length && (
+                                    {!department.subjects.length && (
                                         <TableRow>
                                             <TableCell
                                                 colSpan={2}
@@ -168,10 +141,10 @@ export function DepartmentTabs({
             <TabsContent value="classes" className="mt-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2">
-                        <CardTitle>Classes in {department.name}</CardTitle>
+                        <CardTitle>Classes in {capitalizeFirstLetter(department.name)}</CardTitle>
                         <Dialog>
                             <DialogTrigger asChild>
-                                <Button size="sm" variant="default" className="cursor-pointer">
+                                <Button size="sm" variant="default" className="cursor-not-allowed" disabled>
                                     Add Class
                                 </Button>
                             </DialogTrigger>
@@ -195,21 +168,21 @@ export function DepartmentTabs({
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {classes.map((cls) => (
-                                        <TableRow key={cls}>
-                                            <TableCell>{cls}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="cursor-pointer text-destructive hover:bg-destructive hover:text-white"
-                                                >
-                                                    <Trash2 className="h-4 w-4"/>
-                                                </Button>
-                                            </TableCell>
+                                    {department.classes.map((cls) => (
+                                        <TableRow key={cls.id}>
+                                            <TableCell>{capitalizeFirstLetter(cls.name)}</TableCell>
+                                            {/*<TableCell className="text-right">*/}
+                                            {/*    <Button*/}
+                                            {/*        size="sm"*/}
+                                            {/*        variant="ghost"*/}
+                                            {/*        className="cursor-pointer text-destructive hover:bg-destructive hover:text-white"*/}
+                                            {/*    >*/}
+                                            {/*        <Trash2 className="h-4 w-4"/>*/}
+                                            {/*    </Button>*/}
+                                            {/*</TableCell>*/}
                                         </TableRow>
                                     ))}
-                                    {!classes.length && (
+                                    {!department.classes.length && (
                                         <TableRow>
                                             <TableCell
                                                 colSpan={2}
@@ -229,10 +202,10 @@ export function DepartmentTabs({
             <TabsContent value="teachers" className="mt-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2">
-                        <CardTitle>Teachers in {department.name}</CardTitle>
+                        <CardTitle>Teachers in {capitalizeFirstLetter(department.name)}</CardTitle>
                         <Dialog>
                             <DialogTrigger asChild>
-                                <Button size="sm" variant="default" className="cursor-pointer">
+                                <Button size="sm" variant="default" className="cursor-not-allowed" disabled>
                                     Add Teacher
                                 </Button>
                             </DialogTrigger>
@@ -243,7 +216,7 @@ export function DepartmentTabs({
                                         Register a new teacher and assign them to this department.
                                     </DialogDescription>
                                 </DialogHeader>
-                                <AddTeacherForm className="shadow-none bg-transparent"/>
+                                {/*<AddTeacherForm className="shadow-none bg-transparent"/>*/}
                             </DialogContent>
                         </Dialog>
                     </CardHeader>
@@ -256,21 +229,21 @@ export function DepartmentTabs({
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {teachers.map((teacher) => (
-                                        <TableRow key={teacher}>
-                                            <TableCell>{teacher}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="cursor-pointer text-destructive hover:bg-destructive hover:text-white"
-                                                >
-                                                    <Trash2 className="h-4 w-4"/>
-                                                </Button>
-                                            </TableCell>
+                                    {department.teachers.map((t) => (
+                                        <TableRow key={t.id}>
+                                            <TableCell>{capitalizeFirstLetter(t.name)}</TableCell>
+                                            {/*<TableCell className="text-right">*/}
+                                            {/*    <Button*/}
+                                            {/*        size="sm"*/}
+                                            {/*        variant="ghost"*/}
+                                            {/*        className="cursor-pointer text-destructive hover:bg-destructive hover:text-white"*/}
+                                            {/*    >*/}
+                                            {/*        <Trash2 className="h-4 w-4"/>*/}
+                                            {/*    </Button>*/}
+                                            {/*</TableCell>*/}
                                         </TableRow>
                                     ))}
-                                    {!teachers.length && (
+                                    {!department.teachers.length && (
                                         <TableRow>
                                             <TableCell
                                                 colSpan={2}

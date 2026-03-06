@@ -62,7 +62,7 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
                 image: teacher.image ?? null,
                 hireDate: toInputDate(teacher.hireDate),
                 departmentId: teacher.department,
-                subjectId: teacher.department,
+                subjectId: teacher.subjects.map(s => s.id),
                 status: teacher.status,
             } : {
                 name: "",

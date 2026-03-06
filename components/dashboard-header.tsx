@@ -79,7 +79,8 @@ export function DashboardHeader() {
                                 <AvatarFallback className="text-xl font-semibold">
                                     {user?.name
                                         ?.split(" ")
-                                        .map((n) => n[0])
+                                        .slice(0, 2)
+                                        .map(n => n[0])
                                         .join("")
                                         .toUpperCase() || "U"}
                                 </AvatarFallback>

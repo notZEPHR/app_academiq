@@ -5,6 +5,7 @@ import {eq} from "drizzle-orm";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand} from "@aws-sdk/client-s3";
 import {apiAuthentication} from "@/lib/server/api-authentication";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const DELETE = async () => {
     const session = await apiAuthentication();
@@ -30,12 +31,23 @@ export const DELETE = async () => {
     const Key = fileUrl.replace(`${bucketUrl}/`, "")
 
     try {
-        await db
-            .update(user)
-            .set({
-                image: null,
-            })
-            .where(eq(user.id, session.user.id))
+        await db.transaction(async (tx) => {
+            await tx
+                .update(user)
+                .set({
+                    image: null,
+                })
+                .where(eq(user.id, session.user.id))
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId: session.user.id,
+                    title: `Changed profile image`,
+                    type: "user.image.changed"
+                })
+        })
 
         try {
             await s3.send(

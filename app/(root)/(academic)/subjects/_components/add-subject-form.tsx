@@ -3,9 +3,9 @@
 import React, {useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
@@ -13,33 +13,32 @@ import {addSubjectSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {Class, Department, Teacher} from "@/types/utils";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {toast} from "sonner";
 import {addSubject} from "@/lib/actions/user-actions";
+import {Department} from "@/types/utils";
 
 type FormSchema = z.infer<typeof addSubjectSchema>;
 
 interface AddSubjectFormProps {
     className?: string;
-    departments?: Department[];
-    allClasses?: Class[];
-    teachers?: Teacher[];
     onCompleteChange?: (isComplete: boolean) => void;
+    allDepartments?: Department[]
+    loadingDepartments?: boolean
 }
 
 export default function AddSubjectForm({
                                            className,
                                            onCompleteChange,
-                                           allClasses,
-                                           teachers,
-                                           departments
+                                           allDepartments,
+                                           loadingDepartments
                                        }: AddSubjectFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const queryClient = useQueryClient();
 
-    const form = useForm<FormSchema>({
+
+    const {control, handleSubmit, reset, setValue} = useForm<FormSchema>({
         resolver: zodResolver(addSubjectSchema),
         defaultValues: {
             name: "",
@@ -48,6 +47,21 @@ export default function AddSubjectForm({
             teachers: [],
         },
     });
+
+    const departments = allDepartments ?? []
+    const selectedDepartment = useWatch({control, name: "departmentId"})
+
+    const allTeachers = allDepartments?.find((d) => d.id === selectedDepartment)?.teachers ?? [];
+    const teachers = allTeachers.map(og => ({
+        label: capitalizeFirstLetter(og.name),
+        value: og.id,
+    }))
+
+    const allClasses = allDepartments?.find((d) => d.id === selectedDepartment)?.classes ?? [];
+    const classes = allClasses.map(og => ({
+        label: capitalizeFirstLetter(og.name),
+        value: og.id,
+    }))
 
     const {mutate, isPending} = useMutation({
         mutationFn: addSubject,
@@ -66,8 +80,11 @@ export default function AddSubjectForm({
         mutate(values)
     };
 
-    const classOptions = allClasses?.map((c: Class) => ({label: c.name, value: c.id})) || [];
-    const teacherOptions = teachers?.map((t: Teacher) => ({label: t.name, value: t.id})) || [];
+    const resetAll = () => {
+        setIsComplete(false);
+        onCompleteChange?.(false);
+        reset();
+    };
 
     return (
         <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
@@ -79,14 +96,14 @@ export default function AddSubjectForm({
                         exit="exit"
                         transition={{duration: 0.3}}
                     >
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                             <FieldGroup>
                                 <FieldSet>
                                     <div className="space-y-4">
                                         {/* Subject Name */}
                                         <Controller
                                             name="name"
-                                            control={form.control}
+                                            control={control}
                                             render={({field, fieldState}) => (
                                                 <Field data-invalid={fieldState.invalid}>
                                                     <FieldLabel>Subject Name</FieldLabel>
@@ -105,23 +122,32 @@ export default function AddSubjectForm({
                                         {/* Department */}
                                         <Controller
                                             name="departmentId"
-                                            control={form.control}
+                                            control={control}
                                             render={({field, fieldState}) => (
                                                 <Field data-invalid={fieldState.invalid}>
                                                     <FieldLabel>Department</FieldLabel>
                                                     <Select
-                                                        onValueChange={field.onChange}
-                                                        defaultValue={field.value}
+                                                        value={field.value}
+                                                        onValueChange={(value) => {
+                                                            field.onChange(value)
+                                                            setValue("classes", [])
+                                                            setValue("teachers", [])
+                                                        }}
                                                     >
                                                         <SelectTrigger>
                                                             <SelectValue placeholder="Select department"/>
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            {departments?.map((dept: Pick<Department, "id" | "name">) => (
-                                                                <SelectItem key={dept.id} value={dept.id}>
-                                                                    {dept.name}
+                                                            {loadingDepartments ? (
+                                                                <SelectItem disabled value="loading">
+                                                                    Loading...
                                                                 </SelectItem>
-                                                            ))}
+                                                            ) : (
+                                                                departments?.map((d) => (
+                                                                    <SelectItem key={`${d.id}-${d.name}`}
+                                                                                value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
+                                                                ))
+                                                            )}
                                                         </SelectContent>
                                                     </Select>
                                                     {fieldState.invalid && (
@@ -134,15 +160,18 @@ export default function AddSubjectForm({
                                         {/* Classes */}
                                         <Controller
                                             name="classes"
-                                            control={form.control}
+                                            control={control}
                                             render={({field, fieldState}) => (
                                                 <Field data-invalid={fieldState.invalid}>
                                                     <FieldLabel>Classes</FieldLabel>
                                                     <MultiSelector
-                                                        value={field.value ?? []}
-                                                        options={classOptions}
-                                                        onChange={field.onChange}
+                                                        value={Array.isArray(field.value) ? field.value : []}
+                                                        options={classes}
+                                                        onChange={(val) => field.onChange(val)}
+                                                        type="classes"
+                                                        disabled={!selectedDepartment}
                                                     />
+
                                                     {fieldState.invalid && (
                                                         <FieldError errors={[fieldState.error]}/>
                                                     )}
@@ -153,14 +182,16 @@ export default function AddSubjectForm({
                                         {/* Teachers */}
                                         <Controller
                                             name="teachers"
-                                            control={form.control}
+                                            control={control}
                                             render={({field, fieldState}) => (
                                                 <Field data-invalid={fieldState.invalid}>
                                                     <FieldLabel>Teachers</FieldLabel>
                                                     <MultiSelector
-                                                        value={field.value ?? []}
-                                                        options={teacherOptions}
-                                                        onChange={field.onChange}
+                                                        value={Array.isArray(field.value) ? field.value : []}
+                                                        options={teachers}
+                                                        onChange={(val) => field.onChange(val)}
+                                                        type="teachers"
+                                                        disabled={!selectedDepartment}
                                                     />
                                                     {fieldState.invalid && (
                                                         <FieldError errors={[fieldState.error]}/>
@@ -179,7 +210,7 @@ export default function AddSubjectForm({
                                             <CustomLoader/>&nbsp;Updating...
                                         </>
                                     ) : (
-                                        "Update Subject"
+                                        "Add Subject"
                                     )}
                                 </Button>
                             </div>
@@ -196,10 +227,16 @@ export default function AddSubjectForm({
                     <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
                         <CheckCircle2 className="h-8 w-8 text-primary"/>
                     </div>
-                    <h2 className="text-2xl font-bold mb-2">Subject Updated!</h2>
+                    <h2 className="text-2xl font-bold mb-2">Subject Added!</h2>
                     <p className="text-muted-foreground">
-                        The subject has been successfully updated.
+                        The subject has been successfully added.
                     </p>
+                    <Button
+                        className="cursor-pointer mt-5"
+                        onClick={resetAll}
+                    >
+                        Add Another
+                    </Button>
                 </MotionDiv>
             )}
         </div>

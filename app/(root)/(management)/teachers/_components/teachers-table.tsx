@@ -107,8 +107,12 @@ const columns: ColumnDef<TeacherRow>[] = [
             const value: string | string[] = row.getValue("subjects");
             return (
                 <span className="font-medium truncate">
-                        {Array.isArray(value) ? value.map(capitalizeFirstLetter).join(", ") : capitalizeFirstLetter(value)}
-                    </span>
+                    {value.length === 0 ? (
+                        "Not Assigned"
+                    ) : (
+                        Array.isArray(value) ? value.map(capitalizeFirstLetter).join(", ") : capitalizeFirstLetter(value)
+                    )}
+                </span>
             )
         },
     },

@@ -7,8 +7,9 @@ import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {user} from "@/drizzle/schema/auth-schema";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
-export const POST = async (req: NextRequest) => {
+export const PATCH = async (req: NextRequest) => {
     const session = await auth.api.getSession({
         headers: await headers()
     });
@@ -17,7 +18,7 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "Unauthorized"}, {status: 401});
     }
 
-    const userName = session.user.name.toLowerCase().split(" ").join("_");
+    const userId = session.user.id;
 
     const organizationId = session.session.activeOrganizationId;
     if (!organizationId) {
@@ -70,7 +71,7 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "Teacher not found"}, {status: 400})
     }
 
-    const userId = userRes[0]?.name
+    const name = userRes[0]?.name
 
     let resumeKey: string | null = null;
     const privateBucketName = process.env.CLOUDFLARE_BUCKET_NAME!;
@@ -91,7 +92,7 @@ export const POST = async (req: NextRequest) => {
         }
         const newFileName = crypto.randomUUID()
 
-        const filePath = `${organizationId}/users/teachers/resumes/${teacherId}/${name}/${newFileName}.${extension}`;
+        const filePath = `${organizationId}/users/teachers/resumes/${teacherId}/${newFileName}.${extension}`;
 
         const arrayBuffer = await resume.arrayBuffer()
         const buffer = Buffer.from(arrayBuffer)
@@ -113,17 +114,28 @@ export const POST = async (req: NextRequest) => {
         )
         resumeKey = filePath
 
-        await db
-            .update(teacher)
-            .set({
-                resumeKey: resumeKey,
-            })
-            .where(
-                and(
-                    eq(teacher.id, id),
-                    eq(teacher.organizationId, organizationId)
+        await db.transaction(async (tx) => {
+            await tx
+                .update(teacher)
+                .set({
+                    resumeKey: resumeKey,
+                })
+                .where(
+                    and(
+                        eq(teacher.id, id),
+                        eq(teacher.organizationId, organizationId)
+                    )
                 )
-            )
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Updated resume for ${name}`,
+                    type: "updated.teacher.resume"
+                })
+        })
 
         if (existingTeacher?.resumeKey) {
             await s3.send(

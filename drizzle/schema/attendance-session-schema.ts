@@ -1,4 +1,4 @@
-import {date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {date, index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {organization} from "@/drizzle/schema/auth-schema";
 import {classes} from "@/drizzle/schema/class-schema";
@@ -7,13 +7,13 @@ import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
 
 export const attendanceSession = pgTable("attendance_session", {
         id: uuid().defaultRandom().primaryKey(),
-        organizationId: text()
+        organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        classId: uuid()
+        classId: uuid("class_id")
             .notNull()
             .references(() => classes.id, {onDelete: "restrict"}),
-        teacherId: uuid()
+        teacherId: uuid("teacher_id")
             .notNull()
             .references(() => teacher.id, {onDelete: "restrict"}),
         sessionDate: date("session_date").defaultNow().notNull(),
@@ -32,7 +32,7 @@ export const attendanceSession = pgTable("attendance_session", {
             t.teacherId,
             t.sessionDate
         ),
-        attendanceClassDate: index("attendance_class_date_idx").on(
+        uniqueAttendanceSessionDate: unique("unique_attendance_session_idx").on(
             t.classId,
             t.sessionDate
         )

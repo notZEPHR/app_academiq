@@ -42,13 +42,14 @@ export const GET = async () => {
             .innerJoin(user, eq(user.id, teacher.userId))
             .innerJoin(department, eq(department.id, teacher.departmentId))
             .leftJoin(teacherSubject, eq(teacherSubject.teacherId, teacher.id))
-            .leftJoin(subject, eq(subject.id, teacherSubject.subjectId))
-            .where(
+            .leftJoin(
+                subject,
                 and(
-                    eq(teacher.organizationId, organizationId),
+                    eq(subject.id, teacherSubject.subjectId),
                     eq(subject.organizationId, organizationId)
                 )
             )
+            .where(eq(teacher.organizationId, organizationId))
             .groupBy(teacher.id, user.name, user.email, department.name, teacher.status)
 
         return NextResponse.json({success: true, res});

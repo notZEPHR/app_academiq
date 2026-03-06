@@ -154,7 +154,10 @@ export default function AddOrganizationForm({
                         onSuccess: () => {
                             setIsComplete(true);
                             if (pathname.startsWith("/onboarding")) {
-                                router.push("/");
+                                setTimeout(() => {
+                                    router.push("/");
+                                    ;
+                                }, 1500)
                             } else {
                                 router.push("/")
                             }

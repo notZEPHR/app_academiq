@@ -5,7 +5,7 @@ import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {Input} from "@/components/ui/input";
@@ -13,23 +13,14 @@ import CustomLoader from "@/components/custom-loader";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {CheckCircle2} from "lucide-react";
 import {addDepartmentSchema} from "@/lib/formSchemas";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getAllTeachers} from "@/lib/actions/db-queries";
+import {toast} from "sonner";
+import {addDepartment} from "@/lib/actions/user-actions";
 
 
-type DepartmentFormValues = z.infer<typeof addDepartmentSchema>;
-
-type AddDepartmentFields = keyof DepartmentFormValues;
-
-type InputType = "text";
-
-const inputFields: {
-    name: AddDepartmentFields,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {name: "name", label: "Department Name", type: "text", placeholder: "e.g. Science"},
-    {name: "head", label: "Head of Department", type: "text", placeholder: "e.g. Mr.Alex Johnson"},
-];
+type FormSchema = z.infer<typeof addDepartmentSchema>;
 
 interface AddDepartmentFormProps {
     className?: string;
@@ -37,7 +28,7 @@ interface AddDepartmentFormProps {
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
-const defaultValues: DepartmentFormValues = {
+const defaultValues: FormSchema = {
     name: "",
     head: "",
 };
@@ -49,19 +40,39 @@ export default function AddDepartmentForm({
                                           }: AddDepartmentFormProps) {
     const [isComplete, setIsComplete] = useState(false);
 
-    const form = useForm<DepartmentFormValues>({
+    const form = useForm<FormSchema>({
         resolver: zodResolver(addDepartmentSchema),
         defaultValues,
     });
 
-    const {isSubmitting} = form.formState;
+    const queryClient = useQueryClient()
+    const {data: allTeachers, isLoading: loadingTeachers} = useQuery({
+        queryKey: ['teachers'],
+        queryFn: getAllTeachers,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
 
-    const onSubmit = () => {
-        // In a real app this is where you'd call your API/mutation
-        setTimeout(() => {
+    const teachers = allTeachers ?? []
+
+    const {mutate, isPending} = useMutation({
+        mutationFn: addDepartment,
+        mutationKey: ['add-department'],
+        onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true);
-        }, 1000);
+            toast.success("Department added successfully");
+            queryClient.invalidateQueries({
+                queryKey: ['departments'],
+            })
+        },
+        onError: (error) => {
+            console.error("Error adding department:", error);
+            toast.error(error.message || "Failed to add department");
+        }
+    })
+
+    const onSubmit = (data: FormSchema) => {
+        mutate(data);
     };
 
     const resetAll = () => {
@@ -84,42 +95,83 @@ export default function AddDepartmentForm({
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                                 <FieldGroup>
                                     <FieldSet>
-                                        {inputFields.map((f, index) => (
-                                            <div key={index} className="space-y-2">
-                                                <Controller
-                                                    name={f.name as any}
-                                                    control={form.control}
-                                                    render={({field, fieldState}) => (
-                                                        <Field data-invalid={fieldState.invalid}>
-                                                            <FieldLabel>{f.label}</FieldLabel>
-                                                            <Input
-                                                                {...field}
-                                                                id={f.label}
-                                                                type={f.type}
-                                                                placeholder={f.placeholder}
-                                                                aria-invalid={fieldState.invalid}
-                                                                aria-describedby={
-                                                                    fieldState.invalid ? `${f.name}-error` : undefined
-                                                                }
+                                        <div className="space-y-5">
+                                            <Controller
+                                                name="name"
+                                                control={form.control}
+                                                render={({field, fieldState}) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Department Name</FieldLabel>
+                                                        <Input
+                                                            {...field}
+                                                            id="name"
+                                                            placeholder="e.g. Science"
+                                                            aria-invalid={fieldState.invalid}
+                                                            aria-describedby={
+                                                                fieldState.invalid ? "name-error" : undefined
+                                                            }
+                                                        />
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="name-error"
+                                                                errors={[fieldState.error]}
+                                                                className="form-error"
                                                             />
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id={`${f.name}-error`}
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+
+                                            <Controller
+                                                name="head"
+                                                control={form.control}
+                                                render={({field, fieldState}) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Department Head</FieldLabel>
+                                                        <Select
+                                                            value={field.value ?? ""}
+                                                            onValueChange={field.onChange}
+                                                            disabled={isPending || teachers.length === 0}
+                                                        >
+                                                            <SelectTrigger aria-invalid={fieldState.invalid}>
+                                                                <SelectValue
+                                                                    placeholder={teachers.length === 0 ? "No teachers found" : "Select department head"}
                                                                 />
-                                                            )}
-                                                        </Field>
-                                                    )}
-                                                />
-                                            </div>
-                                        ))}
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {loadingTeachers ? (
+                                                                    <SelectItem disabled value="loading">
+                                                                        Loading...
+                                                                    </SelectItem>
+                                                                ) : (
+                                                                    teachers?.map((t) => (
+                                                                        <SelectItem
+                                                                            key={`${t.id}-${t.name}`}
+                                                                            value={t.id}
+                                                                        >
+                                                                            {capitalizeFirstLetter(t.name)}
+                                                                        </SelectItem>
+                                                                    ))
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="head-error"
+                                                                errors={[fieldState.error]}
+                                                                className="form-error"
+                                                            />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        </div>
                                     </FieldSet>
                                 </FieldGroup>
 
                                 <div className="flex justify-end pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
-                                        {isSubmitting ? (
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                                        {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Saving...
                                             </>
@@ -147,7 +199,7 @@ export default function AddDepartmentForm({
                         Your department details have been recorded. You can close this dialog or add another one.
                     </p>
                     <Button
-                        className="cursor-pointer"
+                        className="cursor-pointer mt-5"
                         onClick={resetAll}
                     >
                         Add Another

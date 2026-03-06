@@ -177,10 +177,16 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                                                             }/>
                                                                         </SelectTrigger>
                                                                         <SelectContent>
-                                                                            {teachers.map((t) => (
-                                                                                <SelectItem key={t.id}
-                                                                                            value={t.id}>{capitalizeFirstLetter(t.name)}</SelectItem>
-                                                                            ))}
+                                                                            {teachers.length === 0 ? (
+                                                                                <SelectItem value="not-found" disabled>
+                                                                                    No teachers found
+                                                                                </SelectItem>
+                                                                            ) : (
+                                                                                teachers.map((t) => (
+                                                                                    <SelectItem key={t.id}
+                                                                                                value={t.id}>{capitalizeFirstLetter(t.name)}</SelectItem>
+                                                                                ))
+                                                                            )}
                                                                         </SelectContent>
                                                                     </Select>
                                                                 ) : (

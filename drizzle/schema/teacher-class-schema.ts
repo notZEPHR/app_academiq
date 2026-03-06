@@ -5,13 +5,13 @@ import {sql} from "drizzle-orm";
 
 export const teacherClass = pgTable("teacher_class", {
         id: uuid().defaultRandom().primaryKey(),
-        teacherId: uuid()
+        teacherId: uuid("teacher_id")
             .notNull()
             .references(() => teacher.id, {onDelete: "cascade"}),
-        classId: uuid()
+        classId: uuid("class_id")
             .notNull()
             .references(() => classes.id, {onDelete: "cascade"}),
-        isClassHead: boolean().notNull(),
+        isClassHead: boolean("is_class_head").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()

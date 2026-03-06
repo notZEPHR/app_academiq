@@ -25,8 +25,6 @@ export const ScheduleCards = ({day, subject, startTime, endTime, location}: Sche
             expandDirection="both"
             expandBehavior="replace"
             initialDelay={0.2}
-            onExpandStart={() => console.log("Expanding meeting card...")}
-            onExpandEnd={() => console.log("Meeting card expanded!")}
             className="w-fit"
         >
             {({isExpanded}) => (

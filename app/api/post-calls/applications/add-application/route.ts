@@ -10,6 +10,7 @@ import {applicationGuardian} from "@/drizzle/schema/application_guardian";
 import {addApplicationSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {ApplicationGuardian} from "@/types/utils";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const POST = async (req: NextRequest) => {
     const session = await auth.api.getSession({
@@ -107,7 +108,7 @@ export const POST = async (req: NextRequest) => {
             }
             const newFileName = crypto.randomUUID()
 
-            const filePath = `${organizationId}/users/students/images/${applicationNumber}/${validatedData.name.replace(/\s+/g, "-")}/${newFileName}.${extension}`;
+            const filePath = `${organizationId}/users/students/images/${applicationNumber}/${newFileName}.${extension}`;
             const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
             const arrayBuffer = await validatedData.image.arrayBuffer()
@@ -173,6 +174,15 @@ export const POST = async (req: NextRequest) => {
                 await tx
                     .insert(applicationGuardian)
                     .values(newApplicationGuardian)
+
+                await tx
+                    .insert(recentActivity)
+                    .values({
+                        organizationId,
+                        userId: session.user.id,
+                        title: `Added ${name}'s application`,
+                        type: "application.added"
+                    })
             }
         })
 

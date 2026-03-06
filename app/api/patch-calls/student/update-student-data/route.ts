@@ -8,8 +8,9 @@ import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import {student} from "@/drizzle/schema/student-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 import {Gender, Status} from "@/types/utils";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
-export const POST = async (req: NextRequest) => {
+export const PATCH = async (req: NextRequest) => {
     const session = await auth.api.getSession({
         headers: await headers()
     });
@@ -22,6 +23,8 @@ export const POST = async (req: NextRequest) => {
     if (!organizationId) {
         return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
     }
+
+    const userId = session.user.id;
 
     const formData = await req.formData()
 
@@ -80,7 +83,7 @@ export const POST = async (req: NextRequest) => {
         }
         const newFileName = crypto.randomUUID()
 
-        filePath = `${organizationId}/users/students/images/${admissionNumber}/${name?.replace(/\s+/g, "-")}/${newFileName}.${extension}`;
+        filePath = `${organizationId}/users/students/images/${admissionNumber}/${newFileName}.${extension}`;
         const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
         bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
@@ -110,22 +113,33 @@ export const POST = async (req: NextRequest) => {
     }
 
     try {
-        await db
-            .update(student)
-            .set({
-                name,
-                gender: gender as Gender,
-                dateOfBirth: sql`${dateOfBirth}
-                ::date`,
-                admissionNumber,
-                enrollmentDate: sql`${enrollmentDate}
-                ::timestamp`,
-                status: status as Status,
-                classId,
-                photo: imgUrl ?? undefined,
-                photoKey: imgPath ?? undefined
-            })
-            .where(eq(student.id, id))
+        await db.transaction(async (tx) => {
+            await db
+                .update(student)
+                .set({
+                    name,
+                    gender: gender as Gender,
+                    dateOfBirth: sql`${dateOfBirth}
+                    ::date`,
+                    admissionNumber,
+                    enrollmentDate: sql`${enrollmentDate}
+                    ::timestamp`,
+                    status: status as Status,
+                    classId,
+                    photo: imgUrl ?? undefined,
+                    photoKey: imgPath ?? undefined
+                })
+                .where(eq(student.id, id))
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Updated student data for ${name}`,
+                    type: "updated.student.data"
+                })
+        })
 
         if (imgUrl && existingStudent?.photoKey) {
             await s3.send(

@@ -1,6 +1,9 @@
 import React from 'react'
 import {Skeleton} from "@/components/ui/skeleton";
 import {TableCell, TableRow} from "@/components/ui/table";
+import {NotebookPen} from "lucide-react";
+import {RadioGroup, RadioGroupItem} from "@/components/ui/radio-group";
+import {Label} from "@/components/ui/label";
 
 export const ChartsSkeleton = () => {
     return (
@@ -72,6 +75,20 @@ export const TeacherTabsSkeleton = () => {
             <Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>
             <Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>
             <Skeleton className="h-[150px] w-full rounded-md bg-muted-foreground/15"/>
+        </div>
+    )
+}
+
+export const DepartmentTabsSkeleton = () => {
+    return (
+        <div className="space-y-6">
+            <Skeleton className="h-[300px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[50px] w-full rounded-md bg-muted-foreground/15"/>
+            <Skeleton className="h-[300px] w-full rounded-md bg-muted-foreground/15"/>
+            {/*<Skeleton className="h-[250px] w-full rounded-md bg-muted-foreground/15"/>*/}
+            {/*<Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>*/}
+            {/*<Skeleton className="h-[100px] w-full rounded-md bg-muted-foreground/15"/>*/}
+            {/*<Skeleton className="h-[150px] w-full rounded-md bg-muted-foreground/15"/>*/}
         </div>
     )
 }
@@ -163,6 +180,42 @@ export const GuardiansSkeleton = () => {
         <>
             <Skeleton className="h-[220px] w-full rounded-md bg-muted-foreground/15"/>
             <Skeleton className="h-[220px] w-full rounded-md bg-muted-foreground/15"/>
+        </>
+    )
+}
+
+export const AttendanceNamesSkeleton = () => {
+    return (
+        <>
+            {Array.from({length: 8}).map((_, index) => (
+                <div
+                    key={index}
+                    className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                    <div className="flex items-center gap-5">
+                        <NotebookPen className="h-4 w-4"/>
+                        <Skeleton className="h-8 w-[400px] rounded-md bg-muted-foreground/15"/>
+                    </div>
+
+                    <RadioGroup className="flex flex-wrap items-center gap-4 sm:justify-end" disabled>
+                        <div
+                            className="flex items-center gap-2">
+                            <RadioGroupItem value="" disabled/>
+                            <Label>
+                                Present
+                            </Label>
+                        </div>
+
+                        <div
+                            className="flex items-center gap-2">
+                            <RadioGroupItem value="" disabled/>
+                            <Label>
+                                Absent
+                            </Label>
+                        </div>
+                    </RadioGroup>
+                </div>
+            ))}
         </>
     )
 }

@@ -6,8 +6,9 @@ import {headers} from "next/headers";
 import {eq} from "drizzle-orm";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
-export const POST = async (req: NextRequest) => {
+export const PATCH = async (req: NextRequest) => {
     const session = await auth.api.getSession({
         headers: await headers()
     });
@@ -15,6 +16,8 @@ export const POST = async (req: NextRequest) => {
     if (!session?.user) {
         return NextResponse.json({error: "Unauthorized"}, {status: 401});
     }
+
+    const userId = session.user.id;
 
     const organizationId = session.session.activeOrganizationId;
     if (!organizationId) {
@@ -31,8 +34,6 @@ export const POST = async (req: NextRequest) => {
 
     const contentType = file.type
 
-    const name = session.user.name.toLowerCase().split(" ").join("_");
-
     const extensionMap: Record<string, string> = {
         "image/jpeg": "jpg",
         "image/png": "png"
@@ -46,7 +47,7 @@ export const POST = async (req: NextRequest) => {
     const newFileName = crypto.randomUUID()
 
 
-    const filePath = `${organizationId}/users/${session.user.id}/${name}/avatar/${newFileName}.${extension}`;
+    const filePath = `${organizationId}/users/${session.user.id}/avatar/${newFileName}.${extension}`;
     const fileUrl = `${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/${filePath}`;
 
     const bucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
@@ -66,12 +67,23 @@ export const POST = async (req: NextRequest) => {
                 Body: buffer
             })
         )
-        await db
-            .update(user)
-            .set({
-                image: fileUrl,
-            })
-            .where(eq(user.id, session.user.id))
+        await db.transaction(async (tx) => {
+            await tx
+                .update(user)
+                .set({
+                    image: fileUrl,
+                })
+                .where(eq(user.id, session.user.id))
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Updated user image`,
+                    type: "updated.user.image"
+                })
+        })
 
         if (oldImageUrl) {
             const oldKey = oldImageUrl.replace(`${process.env.CLOUDFLARE_IMAGES_BUCKET_URL}/`, "");

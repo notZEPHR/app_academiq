@@ -1,0 +1,192 @@
+"use client";
+
+import React, {useMemo} from "react";
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "@/components/ui/dialog";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
+import {Separator} from "@/components/ui/separator";
+import {useDepartmentStore} from "@/lib/store/department-store";
+import {Controller, useForm} from "react-hook-form";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {z} from "zod";
+import {editDepartmentSchema} from "@/lib/formSchemas";
+import {Field, FieldError, FieldLabel} from "@/components/ui/field";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getAllTeachers} from "@/lib/actions/db-queries";
+import CustomLoader from "@/components/custom-loader";
+import {Department} from "@/types/utils";
+import {toast} from "sonner";
+import {capitalizeFirstLetter} from "@/lib/utils";
+import {updateDepartmentData} from "@/lib/actions/user-actions";
+
+type FormSchema = z.infer<typeof editDepartmentSchema>;
+
+export type EditDepartmentProps = {
+    department: Department;
+};
+
+export function EditDepartmentDialog({department}: EditDepartmentProps) {
+    const open = useDepartmentStore((s) => s.open)
+    const closeDialog = useDepartmentStore((s) => s.closeDialog)
+
+    const defaultValues = useMemo<FormSchema>(() => {
+        return (
+            department ? {
+                name: capitalizeFirstLetter(department.name),
+                head: department.head?.id,
+            } : {
+                name: "",
+                head: "",
+            }
+        )
+    }, [department])
+
+    const {reset, handleSubmit, control} = useForm<FormSchema>({
+        resolver: zodResolver(editDepartmentSchema),
+        defaultValues,
+    });
+
+    const {data: allTeachers, isLoading: loadingTeachers} = useQuery({
+        queryKey: ['teachers'],
+        queryFn: getAllTeachers,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
+    const teachers = allTeachers ?? []
+
+    React.useEffect(() => {
+        if (open && department) {
+            const values: FormSchema = {
+                name: capitalizeFirstLetter(department.name),
+                head: department.head?.id,
+            };
+            reset(values);
+        }
+    }, [open, department, reset]);
+
+    const queryClient = useQueryClient();
+    const {mutate: updateDepartmentInfo, isPending: updatingDepartmentInfo} = useMutation({
+        mutationFn: updateDepartmentData,
+        mutationKey: ["department", department.id],
+        onSuccess: () => {
+            closeDialog();
+            toast.success("Department updated!")
+            queryClient.invalidateQueries({
+                queryKey: ["department", id]
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to update department.")
+        }
+    })
+
+    const id = department.id
+    const onSubmit = (data: FormSchema) => {
+        updateDepartmentInfo({data, id})
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={(isOpen) => {
+            if (!isOpen) closeDialog();
+        }}>
+            <DialogContent className="w-[95vw] sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle className="text-3xl">Edit Department</DialogTitle>
+                    <DialogDescription>
+                        Update department information. Changes reflect immediately on
+                        the page.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="max-h-[65vh] overflow-y-auto pr-1">
+                    <form onSubmit={handleSubmit(onSubmit)}>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Controller
+                                name="name"
+                                control={control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Department Name</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            placeholder="Science"
+                                            disabled={updatingDepartmentInfo}
+                                            aria-invalid={fieldState.invalid}
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError errors={[fieldState.error]} className="text-xs"/>
+                                        )}
+                                    </Field>
+                                )}
+                            />
+
+                            <Controller
+                                name="head"
+                                control={control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Department Head</FieldLabel>
+                                        <Select
+                                            value={field.value ?? ""}
+                                            onValueChange={field.onChange}
+                                            disabled={updatingDepartmentInfo}
+                                        >
+                                            <SelectTrigger aria-invalid={fieldState.invalid}>
+                                                <SelectValue placeholder="Select department head"/>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {loadingTeachers ? (
+                                                    <SelectItem disabled value="loading">
+                                                        Loading...
+                                                    </SelectItem>
+                                                ) : (
+                                                    teachers?.map((t) => (
+                                                        <SelectItem
+                                                            key={`${t.id}-${t.name}`}
+                                                            value={t.id}
+                                                        >
+                                                            {capitalizeFirstLetter(t.name)}
+                                                        </SelectItem>
+                                                    ))
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                        {fieldState.invalid && (
+                                            <FieldError errors={[fieldState.error]} className="text-xs"/>
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+
+                        <Separator className="my-4"/>
+                        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={closeDialog}
+                                disabled={updatingDepartmentInfo}
+                                className="cursor-pointer"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={updatingDepartmentInfo}
+                                className="cursor-pointer"
+                            >
+                                {updatingDepartmentInfo ? (
+                                    <>
+                                        <CustomLoader className="h-4 w-4"/>
+                                        <span className="ml-2">Saving</span>
+                                    </>
+                                ) : "Save changes"}
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

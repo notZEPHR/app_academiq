@@ -6,17 +6,17 @@ import {subject} from "@/drizzle/schema/subject-schema";
 
 export const studentGrade = pgTable("student_grade", {
         id: uuid().defaultRandom().primaryKey(),
-        organizationId: text()
+        organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        studentId: uuid()
+        studentId: uuid("student_id")
             .notNull()
             .references(() => student.id, {onDelete: "cascade"}),
-        subjectId: uuid()
+        subjectId: uuid("subject_id")
             .notNull()
             .references(() => subject.id, {onDelete: "restrict"}),
         assessment: text("assessment").notNull(),
-        gradeId: uuid()
+        gradeId: uuid("grade_id")
             .notNull()
             .references(() => grades.id, {onDelete: "restrict"}),
         score: integer("score").notNull(),

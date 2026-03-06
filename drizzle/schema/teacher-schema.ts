@@ -8,13 +8,13 @@ import {teacherStatus} from "@/drizzle/enums";
 
 export const teacher = pgTable("teacher", {
         id: uuid().defaultRandom().primaryKey(),
-        userId: text()
+        userId: text("user_id")
             .notNull()
             .references(() => user.id, {onDelete: "cascade"}),
         organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        departmentId: uuid()
+        departmentId: uuid("department_id")
             .notNull()
             .references(() => department.id, {onDelete: "restrict"}),
         isDeptHead: boolean("is_dept_head").notNull(),
@@ -23,7 +23,7 @@ export const teacher = pgTable("teacher", {
         zipCode: text("zip_code"),
         region: text("region"),
         dateOfBirth: date("date_of_birth").notNull(),
-        resumeKey: text("resumeKey"),
+        resumeKey: text("resume_key"),
         hiredOn: date("hired_on").notNull(),
         status: teacherStatus("status").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),

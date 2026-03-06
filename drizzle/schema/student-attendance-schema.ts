@@ -5,10 +5,10 @@ import {attendanceStatus} from "@/drizzle/enums";
 
 export const studentAttendance = pgTable("student_attendance", {
         id: uuid().defaultRandom().primaryKey(),
-        studentId: uuid()
+        studentId: uuid("student_id")
             .notNull()
             .references(() => student.id, {onDelete: "restrict"}),
-        attendanceSessionId: uuid()
+        attendanceSessionId: uuid("attendance_session_id")
             .notNull()
             .references(() => attendanceSession.id, {onDelete: "restrict"}),
         status: attendanceStatus().notNull(),

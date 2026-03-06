@@ -22,7 +22,8 @@ import {
 import CustomLoader from "@/components/custom-loader";
 import {toast} from "sonner";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {addUserPasskey, getUserPasskeys, removeUserPasskey} from "@/lib/actions/user-actions";
+import {addUserPasskey, removeUserPasskey} from "@/lib/actions/user-actions";
+import {getUserPasskeys} from "@/lib/actions/db-queries";
 import {Skeleton} from "@/components/ui/skeleton";
 
 

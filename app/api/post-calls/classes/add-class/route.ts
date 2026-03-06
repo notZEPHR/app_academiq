@@ -3,9 +3,16 @@ import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
 import {classes} from "@/drizzle/schema/class-schema";
 import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const POST = async (req: Request) => {
     const session = await apiAuthentication();
+    if (!session?.user) {
+        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
+    }
+
+    const userId = session.session.userId;
+
     const organizationId = session.session.activeOrganizationId
 
     if (!organizationId) {
@@ -43,6 +50,15 @@ export const POST = async (req: Request) => {
                     teacherId,
                     classId,
                     isClassHead: true
+                })
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Added class ${name}`,
+                    type: "class.added"
                 })
         });
 

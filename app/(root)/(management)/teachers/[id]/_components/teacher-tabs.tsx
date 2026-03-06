@@ -14,12 +14,12 @@ import {ClassSubjectsSkeleton} from "@/components/global-skeletons";
 
 const ResumePreview = dynamic(() => import("./resume-preview"), {ssr: false})
 
-export type TeacherTabsProps = {
-    teacher: TeacherInfo
-};
+type TeacherTabsProps = {
+    teacher: TeacherInfo;
+}
 
-export function TeacherTabs(teacher: TeacherTabsProps) {
-    const teacherId = teacher.teacher.id;
+export function TeacherTabs({teacher}: TeacherTabsProps) {
+    const teacherId = teacher.id;
 
     return (
         <Tabs defaultValue="overview" className="w-full">
@@ -45,7 +45,7 @@ export function TeacherTabs(teacher: TeacherTabsProps) {
             </div>
 
             <TabsContent value="overview" className="mt-6">
-                <OverviewTab teacher={teacher.teacher}/>
+                <OverviewTab teacher={teacher}/>
             </TabsContent>
 
             <TabsContent value="subjects" className="mt-6">
@@ -53,7 +53,7 @@ export function TeacherTabs(teacher: TeacherTabsProps) {
             </TabsContent>
 
             <TabsContent value="resume" className="mt-6">
-                <ResumeTab id={teacher.teacher.id} teacherName={teacher.teacher.name}/>
+                <ResumeTab id={teacher.id} teacherName={teacher.name}/>
             </TabsContent>
 
             {/*<TabsContent value="schedule" className="mt-6">*/}

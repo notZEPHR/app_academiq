@@ -8,7 +8,8 @@ import {Button} from "@/components/ui/button";
 import CustomLoader from "@/components/custom-loader";
 import {toast} from "sonner";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {getAllUserSessions, revokeOtherSessions} from "@/lib/actions/user-actions";
+import {revokeOtherSessions} from "@/lib/actions/user-actions";
+import {getAllUserSessions,} from "@/lib/actions/db-queries";
 import {Skeleton} from "@/components/ui/skeleton";
 
 

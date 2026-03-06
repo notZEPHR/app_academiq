@@ -8,8 +8,8 @@ interface AttendanceTableWrapperProps {
     user_role?: Role
 }
 
-const AttendanceTable = dynamic(() => import("./attendance-table"))
-const ChildAttendanceTable = dynamic(() => import("./child-attendance-table"))
+const AttendanceTable = dynamic(() => import("./attendance-table"), {ssr: false})
+const ChildAttendanceTable = dynamic(() => import("./child-attendance-table"), {ssr: false})
 
 const AttendanceTableWrapper = ({user_role}: AttendanceTableWrapperProps) => {
     return (

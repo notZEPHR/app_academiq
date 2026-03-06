@@ -6,7 +6,7 @@ import {Check, ChevronsUpDown} from "lucide-react";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import {SidebarMenu, SidebarMenuButton, SidebarMenuItem,} from "@/components/ui/sidebar";
 import Image from "next/image";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {authClient} from "@/lib/auth/auth-client";
 import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
 import {toast} from "sonner";
@@ -28,8 +28,6 @@ export function OrganizationSwitcher() {
     const {data: activeOrganization, isPending} = authClient.useActiveOrganization();
 
     const setOrgLoading = useOrgStore((state) => state.setLoading);
-    // const setActiveOrg = useOrgStore((state) => state.setActiveOrganization);
-    // const activeOrg = useOrgStore((state) => state.activeOrganization)
 
     const role = useAuthStore((state) => state.user?.userRole)
 
@@ -53,7 +51,6 @@ export function OrganizationSwitcher() {
             },
             onSuccess: () => {
                 setOrgLoading(false);
-                // setActiveOrg(organization.name)
             }
         })
     }
@@ -95,7 +92,7 @@ export function OrganizationSwitcher() {
                                 <span className={cn(
                                     "text-xs leading-tight truncate transition-colors",
                                     "text-sidebar-foreground/70 dark:text-sidebar-foreground/85"
-                                )}>{derivedActiveOrg}</span>
+                                )}>{capitalizeFirstLetter(derivedActiveOrg)}</span>
                             </div>
                             <ChevronsUpDown className="ml-auto"/>
                         </SidebarMenuButton>

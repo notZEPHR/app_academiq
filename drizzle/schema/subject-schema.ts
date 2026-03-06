@@ -4,10 +4,10 @@ import {organization} from "@/drizzle/schema/auth-schema";
 
 export const subject = pgTable("subject", {
         id: uuid().defaultRandom().primaryKey(),
-        organizationId: text()
+        organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        departmentId: uuid()
+        departmentId: uuid("department_id")
             .notNull()
             .references(() => department.id, {onDelete: "restrict"}),
         name: text().notNull(),

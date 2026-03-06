@@ -18,6 +18,8 @@ export type SubjectActionType = "edit" | "delete";
 
 export type AttendanceStatus = "present" | "absent";
 
+export type NoteType = "positive" | "warning" | "neutral";
+
 export type ExamStatus = "upcoming" | "inProgress" | "completed";
 
 export type Grades = "A" | "B" | "C" | "D" | "F";
@@ -132,6 +134,12 @@ export interface Class {
     subjects?: number,
 }
 
+export interface ClassStudents {
+    id: string;
+    name: string;
+    students: Pick<Student, "id" | "name">[];
+}
+
 export interface Application {
     id: string;
     name: string;
@@ -139,10 +147,12 @@ export interface Application {
     gender: string;
     photo: string;
     address: string;
-    city: string;
+    region: string;
     zipCode: string;
     applicationDate: string;
     applicationNumber: string;
+    departmentId: string;
+    department: string;
     assignedClassId: string;
     assignedClass: string;
     status: ApplicationStatus;
@@ -155,7 +165,10 @@ export interface Application {
 export interface Department {
     id: string,
     name: string,
-    head: string,
+    head: { id: string, name: string },
+    classes: Pick<Class, "id" | "name">[]
+    subjects: Pick<Subject, "id" | "name">[]
+    teachers: Pick<Teacher, "id" | "name">[]
 }
 
 export interface DepartmentTeachers {
@@ -178,10 +191,20 @@ export interface DepartmentSubjects {
 
 export interface Attendance {
     id: string;
-    studentName: string;
     date: string;
-    class: string;
-    status: AttendanceStatus;
+    classname: string
+    students: {
+        id: string;
+        name: string;
+        notes: {
+            id: string;
+            text: string;
+            type: string;
+            teacher: string;
+        }
+        status: AttendanceStatus;
+
+    }[];
 }
 
 export interface Exam {

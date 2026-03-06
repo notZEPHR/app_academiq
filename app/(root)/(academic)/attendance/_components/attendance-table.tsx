@@ -9,7 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import React, {useState} from "react";
+import React, {useMemo, useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -20,19 +20,16 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {Calendar, ChevronLeft, ChevronRight, Pencil, Trash2,} from "lucide-react";
+import {Calendar, ChevronLeft, ChevronRight, NotebookPen, Pencil, Trash2,} from "lucide-react";
 
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
-import {Attendance, AttendanceStatus} from "@/types/utils";
-import {attendanceStatusConfig} from "@/constants/utils";
-import {useAttendanceStore} from "@/lib/store/attendance-store";
-import AddAttendanceForm from "./add-attendance-form";
-import EditAttendanceForm from "./edit-attendance-form";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
+import {AttendanceStatus, NoteType} from "@/types/utils";
+import {attendanceStatusConfig, noteTypeConfig} from "@/constants/utils";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -45,9 +42,29 @@ import {
 } from "@/components/ui/alert-dialog";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {toast} from "sonner";
-import {useAuthStore} from "@/lib/store/auth-store";
+import {Textarea} from "@/components/ui/textarea";
+import {useQuery} from "@tanstack/react-query";
+import {getAllClasses, getClassAttendance} from "@/lib/actions/db-queries";
+import {TableSkeleton} from "@/components/global-skeletons";
+import AddAttendanceForm from "@/app/(root)/(academic)/attendance/_components/add-attendance-form";
+import {DatePicker} from "@/components/date-picker";
+import EditAttendanceForm from "@/app/(root)/(academic)/attendance/_components/edit-attendance-form";
 
-type AttendanceTable = Omit<Attendance, "class">;
+
+type AttendanceRow = {
+    id: string,
+    date: string,
+    classname: string,
+    studentId: string,
+    studentName: string,
+    status: AttendanceStatus,
+    note: {
+        id: string,
+        text: string,
+        type: string,
+        teacher: string,
+    }
+}
 
 function StatusBadge({status}: { status: AttendanceStatus }) {
     const config = attendanceStatusConfig[status];
@@ -58,167 +75,155 @@ function StatusBadge({status}: { status: AttendanceStatus }) {
     );
 }
 
-// Define columns outside, actions will be added inside component
-const baseColumns: ColumnDef<AttendanceTable>[] = [
-    {
-        id: "select",
-        header: ({table}) => (
-            <Checkbox
-                checked={
-                    table.getIsAllPageRowsSelected() ||
-                    (table.getIsSomePageRowsSelected() && "indeterminate")
-                }
-                onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-                aria-label="Select all"
-            />
-        ),
-        cell: ({row}) => (
-            <Checkbox
-                checked={row.getIsSelected()}
-                onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label="Select row"
-            />
-        ),
-        enableSorting: false,
-        enableHiding: false,
-    },
-    {
-        accessorKey: "studentName",
-        header: "Student Name",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("studentName")}</span>
-        ),
-    },
-    {
-        accessorKey: "date",
-        header: "Date",
-        cell: ({row}) => (
-            <span className="font-medium">{row.getValue("date")}</span>
-        ),
-    },
-    {
-        accessorKey: "status",
-        header: "Status",
-        cell: ({row}) => <StatusBadge status={row.getValue("status")}/>,
-    },
-];
-
-const data: AttendanceTable[] = [
-    {
-        id: "1",
-        studentName: "Somoye Ligombela",
-        date: "12/20/2025",
-        status: "present",
-    },
-
-    {
-        id: "2",
-        studentName: "Nishai Kitwango",
-        date: "12/20/2025",
-        status: "present",
-    },
-
-    {
-        id: "3",
-        studentName: "Asha Bundala",
-        date: "12/20/2025",
-        status: "present",
-    },
-
-    {
-        id: "4",
-        studentName: "George Kazungu",
-        date: "12/20/2025",
-        status: "absent",
-    },
-
-    {
-        id: "5",
-        studentName: "Folimbopele Shaiza",
-        date: "12/20/2025",
-        status: "present",
-    },
-
-    {
-        id: "6",
-        studentName: "Kabuku Mitungi",
-        date: "12/20/2025",
-        status: "absent",
-    },
-
-    {
-        id: "7",
-        studentName: "Chanika Chanua",
-        date: "12/20/2025",
-        status: "present",
-    },
-
-    {
-        id: "8",
-        studentName: "Zombi Hajui",
-        date: "12/20/2025",
-        status: "absent",
-    },
-];
+function NoteTypeBadge({type}: { type: string }) {
+    const config = noteTypeConfig[type as NoteType];
+    return (
+        <Badge variant="outline" className={cn("badge", config.className)}>
+            {config.label}
+        </Badge>
+    )
+}
 
 export default function AttendanceTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
-    const [editingRow, setEditingRow] = useState<AttendanceTable | null>(null);
+    const [editingRow, setEditingRow] = useState<AttendanceRow | null>(null);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [noteRow, setNoteRow] = useState<AttendanceRow | null>(null);
+    const [noteDialogOpen, setNoteDialogOpen] = useState(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
+    const [selectedDate, setSelectedDate] = useState<string | undefined>();
 
+    const {data: allClasses, isLoading: loadingClasses} = useQuery({
+        queryKey: ["all-classes"],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 1000,
+    })
 
-    const selectedClass = useAttendanceStore((state) => state.attendance);
-    const setAttendance = useAttendanceStore((state) => state.setAttendance);
-    const role = useAuthStore((state) => state.user?.userRole)
+    const classes = (allClasses ?? []).map((cls) => ({
+        id: cls.id,
+        name: cls.name,
+    }))
+    //
+    React.useEffect(() => {
+        if (allClasses?.length) {
+            setSelectedClassId(allClasses[0].id);
+        }
+        setSelectedDate(new Date().toISOString().split("T")[0]);
+    }, [allClasses]);
 
-    const classes = ["7A", "7B", "7C"];
+    const {
+        data: rawTableData,
+        isLoading: loadingClassAttendance,
+    } = useQuery({
+        queryKey: ["class-attendance", selectedClassId, selectedDate],
+        queryFn: ({queryKey}) => {
+            const id = queryKey[1];
+            const date = queryKey[2];
+            if (!id || typeof id !== "string") return Promise.resolve([]);
+            return getClassAttendance({id, date});
+        },
+        enabled: !!selectedClassId,
+        staleTime: 24 * 60 * 60 * 1000,
+        select: (data) =>
+            data.flatMap((attendance) =>
+                attendance.students.map((student) => ({
+                    id: attendance.id,
+                    date: attendance.date,
+                    classname: attendance.classname,
+                    studentId: student.id,
+                    studentName: student.name,
+                    status: student.status,
+                    note: student.notes
+                }))
+            )
+    })
 
-    // Helper to convert table row to edit form format
-    const getAttendanceDataForEdit = (rowData: AttendanceTable) => {
-        // Find all students with the same date to populate the attendance record
-        const sameDateRecords = data.filter(d => d.date === rowData.date);
-        const attendanceRecord: Record<string, AttendanceStatus> = {};
-        const notesRecord: Record<string, string | null> = {};
+    const tableData = useMemo(
+        () => rawTableData ?? [],
+        [rawTableData]
+    )
 
-        sameDateRecords.forEach(record => {
-            attendanceRecord[record.studentName] = record.status;
-            notesRecord[record.studentName] = null; // Notes not stored in table data
-        });
+    const tableState = useMemo(
+        () => ({
+            sorting,
+            rowSelection,
+            globalFilter,
+        }),
+        [sorting, rowSelection, globalFilter]
+    )
 
-        // Determine class from selected class or infer from data
-        const rowClass = selectedClass || classes[0];
-
-        return {
-            id: rowData.id,
-            class: rowClass,
-            date: rowData.date,
-            attendance: attendanceRecord,
-            notes: notesRecord,
-        };
-    };
-
-    const handleAction = () => {
-        setDeleteDialogOpen(true)
-    };
+    const handleAction = React.useCallback(() => {
+        setDeleteDialogOpen(true);
+    }, []);
 
     const handleDelete = () => {
         toast.success("The attendance has been deleted.");
         setDeleteDialogOpen(false);
     }
 
-    const handleEdit = React.useCallback((row: AttendanceTable) => {
+    const handleEdit = React.useCallback((row: AttendanceRow) => {
         setEditingRow(row);
         setEditDialogOpen(true);
     }, []);
 
-    // Create columns with actions
-    const columns: ColumnDef<AttendanceTable>[] = React.useMemo(() => [
-        ...baseColumns,
+    const handleNote = React.useCallback((row: AttendanceRow) => {
+        setNoteRow(row);
+        setNoteDialogOpen(true);
+    }, []);
+
+    const columns: ColumnDef<AttendanceRow>[] = useMemo(() => [
+        {
+            id: "select",
+            header: ({table}) => (
+                <Checkbox
+                    checked={
+                        table.getIsAllPageRowsSelected() ||
+                        (table.getIsSomePageRowsSelected() && "indeterminate")
+                    }
+                    onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+                    aria-label="Select all"
+                />
+            ),
+            cell: ({row}) => (
+                <Checkbox
+                    checked={row.getIsSelected()}
+                    onCheckedChange={(value) => row.toggleSelected(!!value)}
+                    aria-label="Select row"
+                />
+            ),
+            enableSorting: false,
+            enableHiding: false,
+        },
+        {
+            accessorKey: "studentName",
+            header: "Student Name",
+            cell: ({row}) => {
+                const name = row.getValue("studentName") as string;
+                return (
+                    <span className="font-medium">{capitalizeFirstLetter(name)}</span>
+                );
+            },
+        },
+        {
+            accessorKey: "date",
+            header: "Attendance Date",
+            cell: ({row}) => (
+                <span className="font-medium">{row.getValue("date")}</span>
+            ),
+        },
+        {
+            accessorKey: "status",
+            header: "Status",
+            cell: ({row}) => {
+                const status = row.getValue("status") as AttendanceStatus;
+                return <StatusBadge status={status}/>;
+            },
+        },
         {
             id: "actions",
             cell: ({row}) => {
@@ -251,16 +256,33 @@ export default function AttendanceTable() {
                                 </TooltipTrigger>
                                 <TooltipContent>Delete</TooltipContent>
                             </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="cursor-pointer h-8 w-8"
+                                        onClick={() => handleNote(row.original)}
+                                        disabled={!row.original.note}
+                                    >
+                                        <NotebookPen
+                                            className={`h-4 w-4 ${row.original.note && "stroke-emerald-500"}`}/>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    Notes
+                                </TooltipContent>
+                            </Tooltip>
                         </div>
                     </TooltipProvider>
                 );
             },
         },
-    ], [handleEdit]);
+    ], [handleEdit, handleNote, handleAction]);
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data,
+        data: tableData,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -270,11 +292,7 @@ export default function AttendanceTable() {
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: "includesString",
-        state: {
-            sorting,
-            rowSelection,
-            globalFilter,
-        },
+        state: tableState,
         initialState: {
             pagination: {pageSize: 5},
         },
@@ -300,7 +318,8 @@ export default function AttendanceTable() {
                     }}
                 >
                     <DialogTrigger asChild>
-                        <Button className="cursor-pointer">
+                        <Button className="cursor-pointer"
+                                disabled={loadingClasses || loadingClassAttendance || tableData.length > 0}>
                             <Calendar className="h-4 w-4"/>
                             <span className="action-btn">Mark Attendance</span>
                         </Button>
@@ -316,7 +335,6 @@ export default function AttendanceTable() {
                             </DialogHeader>
                         )}
                         <AddAttendanceForm
-                            classes={classes}
                             className="shadow-none bg-transparent"
                             onCompleteChange={setIsFormComplete}
                         />
@@ -343,26 +361,48 @@ export default function AttendanceTable() {
                                 </DialogDescription>
                             </DialogHeader>
                         )}
-                        {editingRow && (
+                        {selectedClassId && editingRow ? (
                             <EditAttendanceForm
-                                classes={classes}
+                                classId={selectedClassId}
                                 className="shadow-none bg-transparent"
-                                initialData={getAttendanceDataForEdit(editingRow)}
-                                onCompleteChange={(complete) => {
-                                    if (complete) {
-                                        setIsEditFormComplete(true);
-                                        setTimeout(() => {
-                                            setEditDialogOpen(false);
-                                            setEditingRow(null);
-                                            setIsEditFormComplete(false);
-                                        }, 2000);
-                                    }
-                                }}
+                                initialData={editingRow}
+                                onCompleteChange={setIsEditFormComplete}
                             />
-                        )}
+                        ) : null}
+                    </DialogContent>
+                </Dialog>
+
+                {/* Student Note Dialog */}
+                <Dialog
+                    open={noteDialogOpen}
+                    onOpenChange={(open) => {
+                        setNoteDialogOpen(open);
+                    }}
+                >
+                    <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
+                        <DialogHeader>
+                            <DialogTitle>{`Note for ${capitalizeFirstLetter(noteRow?.studentName)}`}</DialogTitle>
+                        </DialogHeader>
+
+                        <Textarea
+                            value={noteRow?.note.text}
+                            className="min-h-[120px]"
+                            readOnly
+                        />
+
+                        <div className="flex items-center justify-start gap-5">
+                            <NoteTypeBadge type={noteRow?.note.type ?? "neutral"}/>
+                            <Badge
+                                variant="outline"
+                                className="badge"
+                            >
+                                Recorded by {capitalizeFirstLetter(noteRow?.note.teacher)}
+                            </Badge>
+                        </div>
                     </DialogContent>
                 </Dialog>
             </div>
+
 
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
@@ -407,18 +447,51 @@ export default function AttendanceTable() {
                             </Select>
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                        <Select value={selectedClass} onValueChange={setAttendance}>
-                            <SelectTrigger className="h-8 w-fit px-4 space-x-2">
-                                <SelectValue placeholder="Select Class"/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {classes.map((cls) => (
-                                    <SelectItem key={cls} value={cls}>
-                                        {cls}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="flex gap-4">
+                            {classes.length > 0 && (
+                                <Select
+                                    value={selectedClassId ?? ""}
+                                    onValueChange={setSelectedClassId}
+                                    disabled={loadingClasses || allClasses?.length === 0}
+                                >
+                                    <SelectTrigger className="h-8 w-fit px-4 space-x-2">
+                                        <SelectValue placeholder="Select Class"/>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {loadingClasses ? (
+                                            <SelectItem value="loading" disabled>
+                                                Loading...
+                                            </SelectItem>
+                                        ) : (
+                                            classes.map((cls) => (
+                                                <SelectItem key={cls.id} value={cls.id}>
+                                                    {cls.name}
+                                                </SelectItem>
+                                            ))
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                            <DatePicker
+                                value={
+                                    selectedDate
+                                        ? new Date(`${selectedDate}T00:00:00`)
+                                        : undefined
+                                }
+                                onChange={(date) => {
+                                    if (!date) {
+                                        setSelectedDate(undefined)
+                                        return
+                                    }
+
+                                    const year = date.getFullYear()
+                                    const month = String(date.getMonth() + 1).padStart(2, "0")
+                                    const day = String(date.getDate()).padStart(2, "0")
+
+                                    setSelectedDate(`${year}-${month}-${day}`)
+                                }}
+                            />
+                        </div>
                     </div>
 
                     <div className="rounded-lg border">
@@ -440,7 +513,15 @@ export default function AttendanceTable() {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {(loadingClasses || !selectedClassId || loadingClassAttendance) ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}

@@ -115,7 +115,7 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                                 </div>
                             </div>
 
-                            <span>{capitalizeFirstLetter(classItem.name)}</span>
+                            <span>{(classItem.name).toUpperCase()}</span>
                         </CardTitle>
                         <CardDescription>{expanded ? "Click to hide details" : "Click to show details"}</CardDescription>
                     </CardHeader>

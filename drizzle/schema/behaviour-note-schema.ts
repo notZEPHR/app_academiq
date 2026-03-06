@@ -1,16 +1,17 @@
 import {date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
 import {student} from "@/drizzle/schema/student-schema";
-import {noteTypes} from "@/drizzle/enums";
+import {noteCategories, noteTypes} from "@/drizzle/enums";
 
 export const behaviourNote = pgTable("behaviour_note", {
         id: uuid().defaultRandom().primaryKey(),
-        organizationId: text()
+        organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
-        studentId: uuid()
+        studentId: uuid("student_id")
             .notNull()
             .references(() => student.id, {onDelete: "cascade"}),
+        category: noteCategories().notNull(),
         date: date().notNull(),
         note: text().notNull(),
         type: noteTypes().notNull(),

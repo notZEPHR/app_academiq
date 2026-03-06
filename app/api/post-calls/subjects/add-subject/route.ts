@@ -4,9 +4,16 @@ import {db} from "@/drizzle";
 import {subject} from "@/drizzle/schema/subject-schema";
 import {classSubject} from "@/drizzle/schema/class-subject-schema";
 import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const POST = async (req: Request) => {
     const session = await apiAuthentication();
+    if (!session?.user) {
+        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
+    }
+
+    const userId = session.session.userId;
+
     const organizationId = session.session.activeOrganizationId
 
     if (!organizationId) {
@@ -55,6 +62,15 @@ export const POST = async (req: Request) => {
                     }))
                 );
             }
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Added ${name} subject`,
+                    type: "subject.added"
+                })
         });
 
         return NextResponse.json({success: true, message: "Subject created successfully"});

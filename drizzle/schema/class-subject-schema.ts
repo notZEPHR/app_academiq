@@ -4,10 +4,10 @@ import {subject} from "@/drizzle/schema/subject-schema";
 
 export const classSubject = pgTable("class_subject", {
         id: uuid().defaultRandom().primaryKey(),
-        classId: uuid()
+        classId: uuid("class_id")
             .notNull()
             .references(() => classes.id, {onDelete: "cascade"}),
-        subjectId: uuid()
+        subjectId: uuid("subject_id")
             .notNull()
             .references(() => subject.id, {onDelete: "cascade"}),
         createdAt: timestamp("created_at").defaultNow().notNull(),

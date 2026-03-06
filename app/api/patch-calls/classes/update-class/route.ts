@@ -4,6 +4,7 @@ import {db} from "@/drizzle";
 import {classes} from "@/drizzle/schema/class-schema";
 import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
 import {and, eq} from "drizzle-orm";
+import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const PATCH = async (req: Request) => {
     const session = await apiAuthentication();
@@ -12,6 +13,8 @@ export const PATCH = async (req: Request) => {
     if (!organizationId) {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
+
+    const userId = session.session.userId;
 
     const formData = await req.formData()
 
@@ -65,6 +68,15 @@ export const PATCH = async (req: Request) => {
                         isClassHead: true
                     })
             }
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Updated details for class ${name}`,
+                    type: "class.updated"
+                })
         });
 
         return NextResponse.json({success: true, message: "Class details updated."});
