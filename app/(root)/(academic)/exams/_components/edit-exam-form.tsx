@@ -1,246 +1,319 @@
 "use client";
 
-import React, {useEffect, useState} from "react";
-import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
+import React from "react";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
-import {CheckCircle2} from "lucide-react";
+import {Info} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {editExamSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getAllClasses} from "@/lib/actions/db-queries";
+import {toast} from "sonner";
+import {Textarea} from "@/components/ui/textarea";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {Exam} from "@/types/utils";
+import {editExam} from "@/lib/actions/user-actions";
+import {useExamStore} from "@/lib/store/exam-store";
 
-type FormSchema = z.infer<typeof editExamSchema>;
 
-type EditExamFields = keyof FormSchema
+type formSchema = z.infer<typeof editExamSchema>
 
-type InputType = "text" | "date" | "select";
-
-const classes = [
-    {label: "6A", value: "6A"},
-    {label: "6B", value: "6B"},
-    {label: "6C", value: "6C"},
-    {label: "6D", value: "6D"},
-    {label: "7A", value: "7A"},
-    {label: "7B", value: "7B"},
-    {label: "7C", value: "7C"},
-    {label: "7D", value: "7D"},
-];
-
-const inputFields: {
-    name: EditExamFields,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {name: "type", label: "Exam Type", type: "text", placeholder: "Enter exam type"},
-    {name: "class", label: "Class", type: "select", placeholder: "Add Class"},
-    {name: "date", label: "Exam Date", type: "date", placeholder: "Add Exam Date"},
-    {name: "status", label: "Exam Status", type: "text", placeholder: "Enter the exam status"},
-];
-
-interface EditExamFormProps {
-    className?: string;
-    initialData?: Exam;
-    onCompleteChange?: (isComplete: boolean) => void;
+interface ClassFormProps {
+    initialData: Exam;
 }
 
-function toInputDate(dateString: string) {
-    const d = new Date(dateString);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    return `${yyyy}-${mm}-${dd}`;
-}
+export default function EditClassForm({initialData}: ClassFormProps) {
+    const open = useExamStore((s) => s.open)
+    const closeDialog = useExamStore((s) => s.closeDialog)
 
-export default function EditExamForm({className, initialData, onCompleteChange}: EditExamFormProps) {
-    const [isComplete, setIsComplete] = useState(false);
 
-    // Parse class from Exam if it's a string, otherwise assume it's already an array
-    const parseClassValue = (classValue: string | string[]): string[] => {
-        if (Array.isArray(classValue)) return classValue;
-        if (classValue.trim()) {
-            // If it's a comma-separated string, split it
-            return classValue.split(',').map(c => c.trim()).filter(c => c);
-        }
-        return [];
-    };
-
-    const defaultValues: FormSchema = initialData ? {
-        id: initialData.id,
-        type: initialData.name,
-        class: parseClassValue(initialData.class as string),
-        date: toInputDate(initialData.date),
-        status: initialData.status,
-    } : {
-        id: "",
-        type: "",
-        class: [],
-        date: "",
-        status: "upcoming",
-    };
-
-    const form = useForm<FormSchema>({
+    // Setup form with the current step schema
+    const {handleSubmit, reset, control} = useForm<formSchema>({
         resolver: zodResolver(editExamSchema),
-        defaultValues,
+        defaultValues: {
+            id: initialData.id,
+            name: initialData.name,
+            classes: initialData.classes?.map((cls) => cls.id) || [],
+            date: initialData.date,
+            startTime: initialData.startTime,
+            endTime: initialData.endTime,
+            description: initialData.description || "",
+        },
     });
 
-    useEffect(() => {
-        if (initialData) {
-            form.reset({
+    React.useEffect(() => {
+        if (open && initialData) {
+            reset({
                 id: initialData.id,
-                type: initialData.name,
-                class: parseClassValue(initialData.class as string),
-                date: toInputDate(initialData.date),
-                status: initialData.status,
+                name: initialData.name,
+                classes: initialData.classes?.map((cls) => cls.id) || [],
+                date: initialData.date,
+                startTime: initialData.startTime,
+                endTime: initialData.endTime,
+                description: initialData.description || "",
             });
         }
-    }, [initialData, form]);
+    }, [open, initialData, reset]);
 
-    const {isSubmitting} = form.formState;
+    const watchStartTime = useWatch({control, name: "startTime"})
+    const queryClient = useQueryClient();
+    const {data: allClasses, isLoading: loadingClasses} = useQuery({
+        queryKey: ['all-classes'],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
 
-    const onSubmit = async (data: FormSchema) => {
-        setTimeout(() => {
-            setIsComplete(true);
-            onCompleteChange?.(true);
-        }, 1000);
-    };
-
-    const resetAll = () => {
-        setIsComplete(false);
-        onCompleteChange?.(false);
-        if (initialData) {
-            form.reset({
-                id: initialData.id,
-                type: initialData.name,
-                class: parseClassValue(initialData.class as string),
-                date: toInputDate(initialData.date),
-                status: initialData.status,
-            });
+    const classes = allClasses?.map((cls) => {
+        return {
+            label: cls.name,
+            value: cls.id,
         }
+    }) || []
+
+    const {mutate, isPending} = useMutation({
+        mutationFn: editExam,
+        mutationKey: ['edit-exam'],
+        onSuccess: () => {
+            toast.success("Exam edited successfully!");
+            closeDialog()
+            queryClient.invalidateQueries({queryKey: ['all-exams']})
+        },
+        onError: (error) => {
+            console.error("Error editing exam:", error);
+            toast.error(error.message || "Failed to edit exam. Please try again.");
+        },
+    })
+
+    // Form Submission
+    const onSubmit = (data: formSchema) => {
+        mutate(data)
     };
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
-            {!isComplete ? (
-                <>
-                    <AnimatePresence mode="wait">
-                        <MotionDiv
-                            initial="hidden"
-                            animate="visible"
-                            exit="exit"
-                            transition={{duration: 0.3}}
-                        >
-                            <form
-                                onSubmit={form.handleSubmit(onSubmit)}
-                                className="space-y-4"
-                            >
-                                <FieldGroup>
-                                    <FieldSet>
-                                        {inputFields.map((i) => (
-                                            <div key={i.name} className="space-y-2">
-                                                <Controller
-                                                    name={i.name}
-                                                    control={form.control}
-                                                    render={({field, fieldState}) => (
-                                                        <Field data-invalid={fieldState.invalid}>
-                                                            <FieldLabel>{i.label}</FieldLabel>
-                                                            {i.name === "class" ? (
-                                                                <MultiSelector
-                                                                    options={classes}
-                                                                    value={Array.isArray(field.value) ? field.value : []}
-                                                                    onChange={(val) => field.onChange(val)}
-                                                                />
-                                                            ) : (
-                                                                i.name === "status" ? (
-                                                                    <Input
-                                                                        {...field}
-                                                                        id={i.name}
-                                                                        type={i.type}
-                                                                        readOnly
-                                                                        aria-disabled
-                                                                        placeholder={i.placeholder}
-                                                                    />
-                                                                ) : (
-                                                                    <Input
-                                                                        {...field}
-                                                                        id={i.name}
-                                                                        type={i.type}
-                                                                        placeholder={i.placeholder}
-                                                                        aria-invalid={fieldState.invalid}
-                                                                        aria-describedby={
-                                                                            fieldState.invalid ? `${i.name}-error` : undefined
-                                                                        }
-                                                                    />
-                                                                )
-                                                            )}
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id={`${i.name}-error`}
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
-                                                                />
-                                                            )}
-                                                        </Field>
-                                                    )}
-                                                />
-                                            </div>
-                                        ))}
-                                    </FieldSet>
-                                </FieldGroup>
-
-                                <div className="flex justify-end gap-3 pt-4">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="cursor-pointer"
-                                        onClick={resetAll}
-                                        disabled={isSubmitting}
-                                    >
-                                        Reset
-                                    </Button>
-                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
-                                        {isSubmitting ? (
-                                            <>
-                                                <CustomLoader/>&nbsp;Updating...
-                                            </>
-                                        ) : (
-                                            "Update Exam"
+        <div className="w-full mx-auto p-6 rounded-lg bg-card/40">
+            <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="space-y-4"
+            >
+                <FieldGroup>
+                    <FieldSet className="grid gap-4 sm:grid-cols-2">
+                        <Controller
+                            name="name"
+                            control={control}
+                            render={({field, fieldState}) => (
+                                <div className="flex flex-col gap-2">
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Exam Name</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="name"
+                                            placeholder="Enter exam name"
+                                            disabled={isPending}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "name-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="name-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
                                         )}
-                                    </Button>
+                                    </Field>
                                 </div>
-                            </form>
-                        </MotionDiv>
-                    </AnimatePresence>
-                </>
-            ) : (
-                <MotionDiv
-                    initial={{opacity: 0, scale: 0.9}}
-                    animate={{opacity: 1, scale: 1}}
-                    transition={{duration: 0.5}}
-                    className="text-center py-10"
-                >
-                    <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
-                        <CheckCircle2 className="h-8 w-8 text-primary"/>
-                    </div>
-                    <h2 className="text-2xl font-bold mb-2">Exam Updated!</h2>
-                    <p className="text-muted-foreground mb-6">
-                        The exam has been successfully updated.
-                    </p>
+                            )}
+                        />
+
+                        <Controller
+                            name="date"
+                            control={control}
+                            render={({field, fieldState}) => (
+                                <div className="flex flex-col gap-2">
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Exam Date</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="date"
+                                            placeholder="Enter exam date"
+                                            type="date"
+                                            disabled={isPending}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "date-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="date-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                </div>
+                            )}
+                        />
+
+                        <Controller
+                            name="classes"
+                            control={control}
+                            render={({field, fieldState}) => (
+                                <div className="flex flex-col gap-2 sm:col-span-2">
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Classes</FieldLabel>
+                                        <MultiSelector
+                                            value={Array.isArray(field.value) ? field.value : []}
+                                            options={classes}
+                                            onChange={(val) => field.onChange(val)}
+                                            type="classes"
+                                            disabled={isPending}
+                                            loading={loadingClasses}
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="classes-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                </div>
+                            )}
+                        />
+
+                        <Controller
+                            name="startTime"
+                            control={control}
+                            render={({field, fieldState}) => (
+                                <div className="flex flex-col gap-2">
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Start Time</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="startTime"
+                                            placeholder="Enter the start time"
+                                            type="time"
+                                            disabled={isPending}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "start-time-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="start-time-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                </div>
+                            )}
+                        />
+
+                        <Controller
+                            name="endTime"
+                            control={control}
+                            render={({field, fieldState}) => (
+                                <div className="flex flex-col gap-2">
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>End Time</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="endTime"
+                                            placeholder="Enter the end time"
+                                            type="time"
+                                            min={watchStartTime}
+                                            disabled={isPending}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "end-time-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="end-time-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                </div>
+                            )}
+                        />
+
+                        <Controller
+                            name="description"
+                            control={control}
+                            render={({field, fieldState}) => (
+                                <div className="flex flex-col gap-2 sm:col-span-2">
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>
+                                            Description
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Info
+                                                            className="h-4 w-4 my-1 stroke-primary cursor-help"/>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>Enter additional
+                                                        information</TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </FieldLabel>
+                                        <Textarea
+                                            value={field.value ?? ""}
+                                            onChange={field.onChange}
+                                            placeholder="Optional"
+                                            disabled={isPending}
+                                            className="min-h-[120px]"
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "description-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="description-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                </div>
+                            )}
+                        />
+                    </FieldSet>
+                </FieldGroup>
+
+                <div className="flex justify-between pt-4">
                     <Button
+                        type="button"
+                        variant="outline"
                         className="cursor-pointer"
-                        onClick={resetAll}
+                        onClick={closeDialog}
+                        disabled={isPending}
                     >
-                        Edit Again
+                        Cancel
                     </Button>
-                </MotionDiv>
-            )}
+                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                        {isPending ? (
+                            <>
+                                <CustomLoader/>&nbsp;Submitting...
+                            </>
+                        ) : (
+                            "Submit"
+                        )}
+                    </Button>
+                </div>
+            </form>
         </div>
     );
 }
-

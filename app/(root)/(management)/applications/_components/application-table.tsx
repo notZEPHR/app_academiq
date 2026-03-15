@@ -35,7 +35,6 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/compon
 import CustomLoader from "@/components/custom-loader";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -86,9 +85,8 @@ export default function AdmissionTable() {
         mutationKey: ["accept-application"],
         onSuccess: () => {
             toast.success("application accepted")
-            queryClient.invalidateQueries({
-                queryKey: ["applications"]
-            })
+            queryClient.invalidateQueries({queryKey: ["applications"]})
+            queryClient.invalidateQueries({queryKey: ["all-classes"]})
         },
         onError: (error) => {
             console.error(error.message)
@@ -515,13 +513,21 @@ export default function AdmissionTable() {
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                            <AlertDialogAction
+                            <AlertDialogCancel className="cursor-pointer"
+                                               disabled={rejecting}>Cancel</AlertDialogCancel>
+                            <Button
                                 onClick={handleReject}
                                 className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                             >
-                                Reject
-                            </AlertDialogAction>
+                                {rejecting
+                                    ? (
+                                        <>
+                                            <CustomLoader className="h-4 w-4"/>
+                                            &nbsp;Rejecting...
+                                        </>
+                                    ) : "Reject"
+                                }
+                            </Button>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>

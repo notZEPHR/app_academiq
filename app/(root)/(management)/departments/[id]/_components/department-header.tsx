@@ -25,7 +25,7 @@ export function DepartmentHeader() {
                         </div>
                         <p className="text-sm text-muted-foreground">
                             Head of Department:{" "}
-                            <span className="font-medium">{capitalizeFirstLetter(department?.head.name)}</span>
+                            <span className="font-medium">{department?.head?.name}</span>
                         </p>
                     </div>
                     <div className="flex items-center gap-2">

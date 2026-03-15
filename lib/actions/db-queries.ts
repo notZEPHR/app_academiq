@@ -7,15 +7,18 @@ import {
     ChildAttendanceData,
     ChildPerformanceData,
     Class,
+    ClassResults,
     ClassStudents,
     Department,
     DepartmentClasses,
     DepartmentSubjects,
     DepartmentTeachers,
     EnrollmentData,
-    GradeEntry,
+    Exam,
+    Grade,
     PerformanceData,
     RecentActivityData,
+    ResultsEntry,
     RevenueData,
     StudentGuardian,
     StudentInfo,
@@ -126,18 +129,20 @@ export const getStudentBehaviourNotes = async (id: string): Promise<BehaviorNote
 
     return await response.json();
 }
-export const getStudentGrades = async (id: string): Promise<GradeEntry[]> => {
-    const response = await fetch("/api/get-calls/students/student-grades", {
+export const getStudentResults = async (id: string): Promise<ResultsEntry[]> => {
+    const response = await fetch(`/api/get-calls/students/student-results/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
+
+    const {res} = await response.json();
 
     if (!response.ok) {
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
 
-    return await response.json();
+    return res;
 }
 export const getStudentAttendance = async (id: string): Promise<AttendanceSummary[]> => {
     const response = await fetch("/api/get-calls/students/student-attendance", {
@@ -388,6 +393,36 @@ export const getChildClasses = async (): Promise<Class[]> => {
     return Array.isArray(res) ? res : [];
 }
 
+// Exam Content
+export const getAllExams = async (): Promise<Exam[]> => {
+    const response = await fetch('/api/get-calls/exams/all-exams', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return Array.isArray(res) ? res : [];
+}
+export const getChildExams = async (): Promise<Exam[]> => {
+    const response = await fetch('/api/get-calls/exams/child-exams', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return Array.isArray(res) ? res : [];
+}
+
 // Subject Content
 export const getAllSubjects = async (): Promise<Subject[]> => {
     const response = await fetch('/api/get-calls/subjects/all-subjects', {
@@ -496,6 +531,37 @@ export const getDepartmentSubjects = async (): Promise<DepartmentSubjects[]> => 
     const {res} = await response.json();
 
     return Array.isArray(res) ? res : [];
+}
+
+// Results Content
+export const getClassResults = async (id: string): Promise<ClassResults[]> => {
+    const response = await fetch('/api/get-calls/results/class-results', {
+        method: 'GET',
+        headers: {"x-class-id": id},
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res ? res : []
+}
+
+// Grades Content
+export const getAllGrades = async (): Promise<Grade[]> => {
+    const response = await fetch('/api/get-calls/grades/all-grades', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res ? [res] : [];
 }
 
 // Role Based Content

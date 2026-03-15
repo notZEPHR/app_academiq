@@ -132,7 +132,7 @@ export const examStatusConfig: Record<
             "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
     },
     inProgress: {
-        label: "InProgress",
+        label: "In Progress",
         className:
             "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
@@ -141,33 +141,38 @@ export const examStatusConfig: Record<
         className:
             "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
     },
+    postponed: {
+        label: "Postponed",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
 };
 
 export const gradeStatusConfig: Record<
     Grades,
     { label: string; className: string }
 > = {
-    A: {
+    a: {
         label: "A",
         className:
             "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
     },
-    B: {
+    b: {
         label: "B",
         className:
             "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
     },
-    C: {
+    c: {
         label: "C",
         className:
             "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
-    D: {
+    d: {
         label: "D",
         className:
             "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
     },
-    F: {
+    f: {
         label: "F",
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",

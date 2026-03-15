@@ -30,9 +30,28 @@ const ResultsPreview = dynamic(() => import("@/app/(root)/_components/preview"))
 
 type ResultsTable = Result;
 
-interface ResultsTableProps {
-    data: Result[];
-}
+const data: Result[] = [
+    {
+        id: "1",
+        studentName: "John Doe",
+        class: "7A",
+        students: "20",
+        position: "3",
+        exam: "Midterm",
+        score: "88%",
+        grade: "A",
+    },
+    {
+        id: "2",
+        studentName: "Jane Doe",
+        class: "7B",
+        students: "32",
+        position: "15",
+        exam: "Annual",
+        score: "68%",
+        grade: "C",
+    },
+];
 
 function StatusBadge({grade}: { grade: Grades }) {
     const config = gradeStatusConfig[grade];
@@ -43,7 +62,7 @@ function StatusBadge({grade}: { grade: Grades }) {
     );
 }
 
-export default function ChildrenResultsTable({data}: ResultsTableProps) {
+export default function ChildrenResultsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");

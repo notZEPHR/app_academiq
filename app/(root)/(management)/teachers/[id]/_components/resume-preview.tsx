@@ -92,23 +92,12 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
     })
 
     const handleOpenPreview = async () => {
-        // setOpenPreview(true)
-        await refetch()
-        window.open(resume, "_blank")
-    }
-
-    const onDownload = async () => {
-        if (!resume) return
-        // window.open(resume, "_blank")
-        const response = await fetch(resume)
-        const blob = await response.blob()
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `${name || "resume"}.pdf`
-        a.click()
-        a.remove()
-        window.URL.revokeObjectURL(url)
+        const results = await refetch()
+        if (results.data) {
+            setOpenPreview(true)
+        } else {
+            toast.error("Failed to load resume")
+        }
     }
 
     const queryClient = useQueryClient()
@@ -145,11 +134,6 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
                                 className="resume-btn gap-2 cursor-pointer">
                             <Maximize2 className="h-4 w-4"/> <span className="resume-text">View</span>
                         </Button>
-                        {/*<Button onClick={onDownload} disabled={updatingResume || downloadingResume}*/}
-                        {/*        variant="secondary"*/}
-                        {/*        className="resume-btn gap-2 cursor-pointer">*/}
-                        {/*    <Download className="w-4"/> <span className="resume-text">Download</span>*/}
-                        {/*</Button>*/}
                         <Button onClick={() => setOpenUpload(true)} disabled={updatingResume || downloadingResume}
                                 variant="outline"
                                 className="resume-btn gap-2 cursor-pointer">
@@ -157,76 +141,26 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
                         </Button>
                     </div>
 
-                    {/*<Dialog open={openPreview} onOpenChange={setOpenPreview}>*/}
-                    {/*    <DialogContent className="max-w-5xl w-[90vw] max-sm:rounded-lg">*/}
-                    {/*        <DialogHeader>*/}
-                    {/*            <DialogTitle>Resume Preview</DialogTitle>*/}
-                    {/*            <DialogDescription></DialogDescription>*/}
-                    {/*        </DialogHeader>*/}
-                    {/*        <div className="flex flex-col gap-3">*/}
-                    {/*            <div className="flex items-center justify-between gap-1">*/}
-                    {/*                <div className="pdf-total-pages text-sm text-muted-foreground">*/}
-                    {/*                    {numPages ? `Page ${pageNumber} of ${numPages}` : ""}*/}
-                    {/*                </div>*/}
-                    {/*                <div className="flex items-center gap-2">*/}
-                    {/*                    <Button size="sm" variant="outline" className="cursor-pointer"*/}
-                    {/*                            onClick={() => setScale((s) => Math.max(0.6, s - 0.1))}>-*/}
-                    {/*                    </Button>*/}
-                    {/*                    <div className="text-sm w-10 text-center">{Math.round(scale * 100)}%</div>*/}
-                    {/*                    <Button size="sm" variant="outline" className="cursor-pointer"*/}
-                    {/*                            onClick={() => setScale((s) => Math.min(2, s + 0.1))}>+*/}
-                    {/*                    </Button>*/}
-                    {/*                    <div className="w-px h-5 bg-border"/>*/}
-                    {/*                    <Button size="sm" variant="outline" className="cursor-pointer"*/}
-                    {/*                            disabled={!hasPrev}*/}
-                    {/*                            onClick={() => setPageNumber((p) => Math.max(1, p - 1))}>*/}
-                    {/*                        <span className="max-sm:hidden">Prev</span>*/}
-                    {/*                        <ChevronLeft className="hidden max-sm:block"/>*/}
-                    {/*                    </Button>*/}
-                    {/*                    <Button size="sm" variant="outline" className="cursor-pointer"*/}
-                    {/*                            disabled={!hasNext}*/}
-                    {/*                            onClick={() => setPageNumber((p) => (numPages ? Math.min(numPages, p + 1) : p + 1))}>*/}
-                    {/*                        <span className="max-sm:hidden">Next</span>*/}
-                    {/*                        <ChevronRight className="hidden max-sm:block"/>*/}
-                    {/*                    </Button>*/}
-                    {/*                    <div className="w-px h-5 bg-border"/>*/}
-                    {/*                    <Button size="sm" onClick={onDownload}*/}
-                    {/*                            className="gap-2 cursor-pointer">*/}
-                    {/*                        <Download className="h-4 w-4"/> <span*/}
-                    {/*                        className="max-sm:hidden">Download</span>*/}
-                    {/*                    </Button>*/}
-                    {/*                </div>*/}
-                    {/*            </div>*/}
-
-                    {/*            <div className="border rounded-md p-2 overflow-auto max-h-[70vh] max-w-[80vw]">*/}
-                    {/*                {resume ? (*/}
-                    {/*                    <Document*/}
-                    {/*                        file={resume}*/}
-                    {/*                        onLoadSuccess={({numPages}) => setNumPages(numPages)}*/}
-                    {/*                        onLoadError={(error) => {*/}
-                    {/*                            console.error(error)*/}
-                    {/*                            setError(error.message || "Failed to load resume.")*/}
-                    {/*                        }}*/}
-                    {/*                    >*/}
-                    {/*                        {error ? (*/}
-                    {/*                            <div className="text-sm text-destructive">{error}</div>*/}
-                    {/*                        ) : (*/}
-                    {/*                            <Page*/}
-                    {/*                                pageNumber={pageNumber}*/}
-                    {/*                                scale={scale}*/}
-                    {/*                                renderAnnotationLayer={false}*/}
-                    {/*                                renderTextLayer={false}/>*/}
-                    {/*                        )}*/}
-                    {/*                    </Document>*/}
-                    {/*                ) : (*/}
-                    {/*                    <div className="flex justify-center items-center">*/}
-                    {/*                        <CustomLoader className="border-primary h-6 w-6"/>*/}
-                    {/*                    </div>*/}
-                    {/*                )}*/}
-                    {/*            </div>*/}
-                    {/*        </div>*/}
-                    {/*    </DialogContent>*/}
-                    {/*</Dialog>*/}
+                    <Dialog open={openPreview} onOpenChange={setOpenPreview}>
+                        <DialogContent className="max-w-5xl w-[90vw] max-sm:rounded-lg">
+                            <DialogHeader>
+                                <DialogTitle>Resume Preview</DialogTitle>
+                                <DialogDescription></DialogDescription>
+                            </DialogHeader>
+                            <div className="border rounded-md p-2 overflow-auto max-h-[70vh]">
+                                {resume ? (
+                                    <iframe
+                                        src={resume}
+                                        className="w-full h-[70vh]"
+                                    />
+                                ) : (
+                                    <div className="flex justify-center items-center">
+                                        <CustomLoader className="border-primary h-6 w-6"/>
+                                    </div>
+                                )}
+                            </div>
+                        </DialogContent>
+                    </Dialog>
                 </CardContent>
             </Card>
 

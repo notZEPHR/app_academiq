@@ -14,7 +14,6 @@ import {
 import AddExamForm from "./add-exam-form";
 
 const AddExam = () => {
-
     const [isFormComplete, setIsFormComplete] = useState(false);
 
     return (
@@ -35,7 +34,7 @@ const AddExam = () => {
                         <DialogHeader className="px-6 pt-6">
                             <DialogTitle className="text-3xl">Add Exam</DialogTitle>
                             <DialogDescription>
-                                Schedule the next school Exam
+                                Schedule the next school exam
                             </DialogDescription>
                         </DialogHeader>
                     )}

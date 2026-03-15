@@ -13,7 +13,6 @@ import {editScheduleSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {departmentSubjects} from "@/constants/utils";
 import {Timetable} from "@/types/utils";
 
 type FormSchema = z.infer<typeof editScheduleSchema>;
@@ -32,7 +31,6 @@ const classes = [
 // Get all unique subjects from all departments plus common ones
 const allSubjects = [
     ...new Set([
-        ...departmentSubjects.flatMap(d => d.subjects),
         "Mathematics",
         "Science",
         "English"

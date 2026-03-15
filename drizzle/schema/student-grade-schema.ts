@@ -29,7 +29,8 @@ export const studentGrade = pgTable("student_grade", {
     (t) => ({
         uniqueStudentSubject: index("unique_student_student_subject_idx").on(
             t.studentId,
-            t.subjectId
+            t.subjectId,
+            t.assessment
         ),
         studentGradeSubject: index("student_grade_org_subject_idx").on(
             t.organizationId,

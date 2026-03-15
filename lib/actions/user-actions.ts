@@ -188,13 +188,14 @@ export const addTeacher = async (data: TeacherData) => {
         body: formData
     })
 
+    const resData = await res.json()
+
     if (!res.ok) {
+        console.error(resData.error)
         throw new Error('Failed to add teacher')
     }
 
-    const {generatedPassword} = await res.json()
-
-    // SEND EMAIL
+    return resData
 }
 export const updateTeacherResume = async ({resume, id}: { resume: File, id: string }) => {
 
@@ -207,11 +208,13 @@ export const updateTeacherResume = async ({resume, id}: { resume: File, id: stri
         body: formData
     })
 
+    const resData = await res.json()
+
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to update teacher resume')
     }
-    return await res.json()
+    return resData
 }
 export const updateTeacherData = async ({data, id}: { data: UpdatedTeacherData, id: string }) => {
     const {
@@ -259,12 +262,14 @@ export const updateTeacherData = async ({data, id}: { data: UpdatedTeacherData, 
         body: formData
     })
 
+    const resData = await res.json()
+
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to update teacher data')
     }
 
-    return await res.json()
+    return resData
 }
 export const removeTeacherImage = async (id: string) => {
     await fetch(`/api/delete-calls/teacher/${id}`, {
@@ -396,12 +401,13 @@ export const updateStudentData = async ({data, id}: { data: StudentData, id: str
         body: formData
     })
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to update student data')
     }
 
-    return await res.json()
+    return resData
 }
 export const removeStudentImage = async (id: string) => {
     await fetch(`/api/delete-calls/student/${id}`, {
@@ -418,49 +424,33 @@ type SubjectData = {
     teachers: string[]
 }
 export const addSubject = async (data: Omit<SubjectData, "id">) => {
-    const {name, departmentId, classes, teachers} = data
-
-    const formData = new FormData();
-
-    formData.set("name", name);
-    formData.set("departmentId", departmentId);
-    formData.set("classes", classes.join(','));
-    formData.set("teachers", teachers.join(','));
-
     const res = await fetch('/api/post-calls/subjects/add-subject', {
         method: 'POST',
-        body: formData,
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to add subject')
     }
 
-    return await res.json()
+    return resData
 }
 export const updateSubject = async (data: SubjectData) => {
-    const {id, name, departmentId, classes, teachers} = data
-
-    const formData = new FormData();
-
-    formData.set("id", id);
-    formData.set("name", name);
-    formData.set("departmentId", departmentId);
-    formData.set("classes", classes.join(','));
-    formData.set("teachers", teachers.join(','));
-
     const res = await fetch('/api/patch-calls/subjects/update-subject', {
         method: 'PATCH',
-        body: formData,
+        body: JSON.stringify({data}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to update subject')
     }
 
-    return await res.json()
+    return resData
 }
 export const removeSubject = async (id: string) => {
     await fetch(`/api/delete-calls/subjects/${id}`, {
@@ -470,67 +460,44 @@ export const removeSubject = async (id: string) => {
 
 
 type ClassData = {
+    id: string;
     name: string
     departmentId: string
     teacherId: string
 }
-type UpdatedClassData = {
-    id: string
-    data: {
-        name: string
-        departmentId: string
-        teacherId: string
-    }
-}
-export const addClass = async (data: ClassData) => {
-    const {name, departmentId, teacherId} = data
-
-    const formData = new FormData();
-
-    formData.set("name", name);
-    formData.set("departmentId", departmentId);
-    formData.set("teacherId", teacherId);
-
+export const addClass = async (data: Omit<ClassData, "id">) => {
     const res = await fetch('/api/post-calls/classes/add-class', {
         method: 'POST',
-        body: formData,
+        body: JSON.stringify({data}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to add class')
     }
 
-    return await res.json()
+    return resData
 }
-export const updateClass = async ({data, id}: UpdatedClassData) => {
-    const {name, departmentId, teacherId} = data
-
-    const formData = new FormData();
-
-    formData.set("id", id);
-    formData.set("name", name);
-    formData.set("departmentId", departmentId);
-    formData.set("teacherId", teacherId);
-
+export const updateClass = async (data: ClassData) => {
     const res = await fetch('/api/patch-calls/classes/update-class', {
         method: 'PATCH',
-        body: formData,
+        body: JSON.stringify({data}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to update class')
     }
 
-    return await res.json()
+    return resData
 }
 export const removeClass = async (id: string) => {
     await fetch(`/api/delete-calls/classes/${id}`, {
         method: 'DELETE',
     });
 }
-
 
 type ApplicationData = {
     name: string
@@ -582,12 +549,13 @@ export const addApplication = async (application: ApplicationData) => {
         body: formData,
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to add application')
     }
 
-    return await res.json()
+    return resData
 }
 export const acceptApplication = async (application: Application) => {
 
@@ -597,12 +565,13 @@ export const acceptApplication = async (application: Application) => {
         body: JSON.stringify(application),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to accept application')
     }
 
-    return await res.json()
+    return resData
 }
 export const rejectApplication = async (id: string) => {
     const res = await fetch('/api/post-calls/applications/reject-application', {
@@ -611,53 +580,49 @@ export const rejectApplication = async (id: string) => {
         body: JSON.stringify({id}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to accept application')
     }
 
-    return await res.json()
+    return resData
 }
 
 type DepartmentData = {
+    id: string;
     name: string
     head?: string
 }
-type UpdatedDepartmentData = {
-    id: string;
-    data: {
-        name: string
-        head: string
-    }
-}
-export const addDepartment = async (info: DepartmentData) => {
+export const addDepartment = async (info: Omit<DepartmentData, "id">) => {
     const res = await fetch('/api/post-calls/departments/add-department', {
         method: 'POST',
         headers: {'content-type': 'application/json'},
         body: JSON.stringify({info}),
     });
 
-    const {data, text, error} = await res.json()
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(text)
-        throw new Error(error || 'Failed to add department')
+        console.error(resData.error)
+        throw new Error('Failed to add department')
     }
 
-    return data
+    return resData
 }
-export const updateDepartmentData = async ({data, id}: UpdatedDepartmentData) => {
+export const updateDepartmentData = async (data: DepartmentData) => {
     const res = await fetch('/api/patch-calls/departments/update-department', {
         method: 'PATCH',
         headers: {'content-type': 'application/json'},
-        body: JSON.stringify({data, id}),
+        body: JSON.stringify({data}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to update department')
     }
 
-    return await res.json()
+    return resData
 }
 export const removeDepartment = async (id: string) => {
     await fetch(`/api/delete-calls/departments/${id}`, {
@@ -676,7 +641,6 @@ type MarkAttendanceData = {
         } | null
     }[]
 }
-
 type UpdateAttendanceData = MarkAttendanceData & {
     attendanceSessionId: string
     sessionDate: string
@@ -688,12 +652,13 @@ export const markAttendance = async (data: MarkAttendanceData) => {
         body: JSON.stringify({data}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to mark attendance')
     }
 
-    return await res.json()
+    return resData
 }
 export const updateAttendance = async (data: UpdateAttendanceData) => {
     const res = await fetch('/api/patch-calls/attendance/update-attendance', {
@@ -702,10 +667,107 @@ export const updateAttendance = async (data: UpdateAttendanceData) => {
         body: JSON.stringify({data}),
     });
 
+    const resData = await res.json()
     if (!res.ok) {
-        console.error(await res.text())
+        console.error(resData.error)
         throw new Error('Failed to edit attendance')
     }
 
-    return await res.json()
+    return resData
+}
+
+type ExamData = {
+    id: string
+    name: string
+    classes: string[]
+    date: string
+    startTime: string
+    endTime: string
+    description?: string
+}
+export const addExam = async (data: Omit<ExamData, "id">) => {
+    const res = await fetch('/api/post-calls/exams/add-exam', {
+        method: 'POST',
+        body: JSON.stringify({data}),
+    });
+
+    const resData = await res.json()
+
+    if (!res.ok) {
+        const error = resData.error
+        console.error(error)
+        throw new Error(error || 'Failed to add exam')
+    }
+
+    return resData
+}
+export const editExam = async (data: ExamData) => {
+    const res = await fetch('/api/patch-calls/exams/update-exam', {
+        method: 'PATCH',
+        body: JSON.stringify({data}),
+    });
+
+    const resData = await res.json()
+
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to edit exam')
+    }
+
+    return resData
+}
+export const postponeExam = async ({id, name}: { id: string, name: string }) => {
+    const res = await fetch("/api/patch-calls/exams/postpone-exam/", {
+        method: 'PATCH',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({id, name})
+    });
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to postpone exam')
+    }
+
+    return resData
+}
+export const removeExam = async (id: string) => {
+    await fetch(`/api/delete-calls/exams/${id}`, {
+        method: 'DELETE',
+    });
+}
+
+type ResultData = {
+    name: string
+    classId: string
+    results: File | null
+}
+export const addResult = async (data: ResultData) => {
+    const {name, results} = data
+    const formData = new FormData();
+
+    formData.append("name", name);
+    formData.append("classId", data.classId);
+    if (results) {
+        formData.append("results", results);
+    }
+
+    const res = await fetch('/api/post-calls/results/add-results', {
+        method: 'POST',
+        body: formData,
+    });
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to add result')
+    }
+    return resData
+}
+export const archiveResults = async (id: string) => {
+    await fetch("/api/post-calls/results/archive-results", {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({id})
+    });
 }

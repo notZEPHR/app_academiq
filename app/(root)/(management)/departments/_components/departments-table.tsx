@@ -33,7 +33,6 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/compon
 import AddDepartmentForm from "./add-department-form";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -306,13 +305,21 @@ export default function DepartmentsTable() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogCancel className="cursor-pointer"
+                                           disabled={deletingDepartment}>Cancel</AlertDialogCancel>
+                        <Button
                             onClick={handleDelete}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
-                            Delete
-                        </AlertDialogAction>
+                            {deletingDepartment
+                                ? (
+                                    <>
+                                        <CustomLoader className="h-4 w-4"/>
+                                        &nbsp;Deleting...
+                                    </>
+                                ) : "Delete"
+                            }
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

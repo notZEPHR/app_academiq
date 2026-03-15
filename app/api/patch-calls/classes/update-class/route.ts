@@ -16,18 +16,15 @@ export const PATCH = async (req: Request) => {
 
     const userId = session.session.userId;
 
-    const formData = await req.formData()
+    const body = await req.json()
+    const {data} = body
+    const {id: classId, name, departmentId, teacherId} = data
+
+    if (!name || !departmentId || !teacherId) {
+        return NextResponse.json({success: false, error: "Missing required fields"}, {status: 400})
+    }
 
     try {
-        const classId = formData.get("id") as string;
-        const name = formData.get("name") as string;
-        const departmentId = formData.get("departmentId") as string;
-        const teacherId = formData.get("teacherId") as string;
-
-        if (!name || !departmentId || !teacherId) {
-            return NextResponse.json({success: false, error: "Missing required fields"}, {status: 400})
-        }
-
         await db.transaction(async (tx) => {
             // Update classes table
             await tx

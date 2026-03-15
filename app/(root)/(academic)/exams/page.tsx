@@ -1,34 +1,9 @@
-import ExamCards from "./_components/exam-cards";
-import {Exam} from "@/types/utils";
 import AddExamWrapper from "./_components/add-exam-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import React from "react";
 import {Role} from "@/lib/sidebar-data";
-
-const examsList: Exam[] = [
-    {
-        id: "1",
-        name: "Midterms",
-        date: "2024-02-15",
-        class: "10A",
-        status: "upcoming",
-    },
-    {
-        id: "2",
-        name: "NECTA",
-        date: "2024-02-20",
-        class: "10B",
-        status: "upcoming",
-    },
-    {
-        id: "3",
-        name: "Quiz",
-        date: "2024-01-10",
-        class: "9A",
-        status: "inProgress",
-    },
-];
+import ExamCardsWrapper from "@/app/(root)/(academic)/exams/_components/exam-cards-wrapper";
 
 export default async function ExamsPage() {
     const session = await requireAuth()
@@ -53,11 +28,7 @@ export default async function ExamsPage() {
                     <AddExamWrapper/>
                 )}
             </div>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {examsList.map((examItem) => (
-                    <ExamCards key={examItem.id} examItem={examItem} user_role={user_role}/>
-                ))}
-            </div>
+            <ExamCardsWrapper user_role={user_role}/>
         </div>
     );
 }

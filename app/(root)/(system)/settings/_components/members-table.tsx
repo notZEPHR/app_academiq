@@ -24,7 +24,6 @@ import {Badge} from "@/components/ui/badge";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -33,6 +32,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
+import CustomLoader from "@/components/custom-loader";
 
 interface Member {
     id: string
@@ -184,13 +184,21 @@ export default function MembersTable({data, total, selfId}: MemberData) {
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                                    <AlertDialogAction
+                                    <AlertDialogCancel className="cursor-pointer"
+                                                       disabled={loading}>Cancel</AlertDialogCancel>
+                                    <Button
                                         onClick={() => handleRemoveMember(user.id)}
                                         className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                     >
-                                        Remove
-                                    </AlertDialogAction>
+                                        {loading
+                                            ? (
+                                                <>
+                                                    <CustomLoader className="h-4 w-4"/>
+                                                    &nbsp;Removing...
+                                                </>
+                                            ) : "Remove"
+                                        }
+                                    </Button>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>

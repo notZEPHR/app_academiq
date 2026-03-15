@@ -43,9 +43,6 @@ export const POST = async (req: NextRequest) => {
         return NextResponse.json({error: "Image too large. Max size allowed is 2MB"}, {status: 400})
     }
     const resume = formData.get("resume") as File;
-    if (!resume.name.endsWith(".pdf") && !resume.name.endsWith(".doc") && !resume.name.endsWith(".docx")) {
-        return NextResponse.json({error: "Invalid file type"}, {status: 400})
-    }
 
     if (resume.size > 5 * 1024 * 1024) {
         return NextResponse.json({error: "Resume too large. Max size allowed is 5MB"}, {status: 400})
@@ -112,7 +109,9 @@ export const POST = async (req: NextRequest) => {
                 new PutObjectCommand({
                     Bucket: publicBucketName,
                     Key: filePath,
-                    Body: buffer
+                    Body: buffer,
+                    ContentType: contentType,
+                    CacheControl: "public, max-age=31536000"
                 })
             )
             imgUrl = fileUrl
@@ -156,27 +155,28 @@ export const POST = async (req: NextRequest) => {
         try {
             const userInDB = await checkUser(validatedData.email)
             if (userInDB.exists) {
-                return {userId: userInDB.user.id}
+                userId = userInDB.user.id;
+            } else {
+                const generatedPassword = crypto.randomBytes(12).toString("base64url");
+
+                const newUser = await auth.api.createUser({
+                    body: {
+                        name: validatedData.name,
+                        email: validatedData.email,
+                        password: generatedPassword,
+                        role: "user",
+                        data: {
+                            userRole: "teacher",
+                            gender: validatedData.gender,
+                            phone: validatedData.phone,
+                            image: imgUrl ?? undefined
+                        }
+                    }
+                })
+
+                userId = newUser.user.id;
             }
 
-            const generatedPassword = crypto.randomBytes(12).toString("base64url");
-
-            const newUser = await auth.api.createUser({
-                body: {
-                    name: validatedData.name,
-                    email: validatedData.email,
-                    password: generatedPassword,
-                    role: "user",
-                    data: {
-                        userRole: "teacher",
-                        gender: validatedData.gender,
-                        phone: validatedData.phone,
-                        image: imgUrl ?? undefined
-                    }
-                }
-            })
-
-            userId = newUser.user.id;
         } catch (error) {
             console.error(error)
         }

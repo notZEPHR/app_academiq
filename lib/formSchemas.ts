@@ -97,7 +97,7 @@ export const guardianSchema = z.object({
         .transform(v => v.toLowerCase()),
     nida: z
         .string()
-        .min(1, "Please provide a National ID (NIDA)"),
+        .regex(/^\d{20}$/, "NIDA must be 20 digits"),
     relationship: z
         .enum(["father", "mother", "guardian", "sibling"], "Please select a relationship"),
     address: z
@@ -232,8 +232,9 @@ export const editTeacherSchema = z.object({
     gender: z
         .enum(["male", "female"])
         .optional(),
-    nida: z.string()
-        .min(1, "Please provide a National Identification Number"),
+    nida: z
+        .string()
+        .regex(/^\d{20}$/, "NIDA must be 20 digits"),
     dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
@@ -399,7 +400,7 @@ export const gradeScaleSchema = z.array(
 
 
 // Form Schema for adding and editing a class
-export const classBaseSchema = z.object({
+export const addClassSchema = z.object({
     name: z
         .string()
         .min(2, "Name must be at least 2 characters")
@@ -411,8 +412,21 @@ export const classBaseSchema = z.object({
         .string()
         .min(1, "Please choose a department"),
 });
-export const addClassSchema = classBaseSchema;
-export const editClassSchema = classBaseSchema;
+
+export const editClassSchema = z.object({
+    id: z
+        .string().min(1, "Class ID is required"),
+    name: z
+        .string()
+        .min(2, "Name must be at least 2 characters")
+        .transform(v => v.toLowerCase()),
+    teacherId: z
+        .string()
+        .min(1, "Please choose a class teacher"),
+    departmentId: z
+        .string()
+        .min(1, "Please choose a department"),
+});
 
 
 // Form Schema for adding and editing a department
@@ -427,6 +441,8 @@ export const addDepartmentSchema = z.object({
 });
 
 export const editDepartmentSchema = z.object({
+    id: z
+        .string().min(1, "Department ID is required"),
     name: z
         .string()
         .min(2, "Department name must be at least 2 characters")
@@ -468,52 +484,133 @@ export const editAttendanceSchema = z.object({
 
 // Form Schema for adding and editing an exam
 export const addExamSchema = z.object({
-    type: z
+    name: z
         .string()
-        .min(2, "Type must be at least 2 characters")
+        .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    class: z
-        .array(z
-            .string()
-            .min(1)
-            .transform(v => v.toLowerCase()))
-        .min(1, "Please select atleast one class"),
+    classes: z
+        .array(z.string())
+        .min(1, "Please select at least one class"),
     date: z
         .string()
         .min(1, "Please select a date"),
-    status: z
-        .enum(["upcoming", "in progress"])
-});
+    startTime: z.string(),
+    endTime: z.string(),
+    description: z.string().optional(),
+}).superRefine(
+    (data, ctx) => {
+        const now = new Date();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const examDate = new Date(data.date);
+        examDate.setHours(0, 0, 0, 0);
+
+        if (examDate < today) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Exam date cannot be in the past",
+                path: ["date"],
+            });
+        }
+        const [sh, sm] = data.startTime.split(':').map(Number);
+        const [eh, em] = data.endTime.split(':').map(Number);
+
+        const start = sh * 60 + sm;
+        const end = eh * 60 + em;
+
+        if (end <= start) {
+            ctx.addIssue({
+                code: "custom",
+                message: "End time must be after start time",
+                path: ["endTime"],
+            });
+        }
+
+        if (examDate.getTime() === today.getTime()) {
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            if (start <= currentMinutes) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Start time cannot be in the past",
+                    path: ["startTime"],
+                });
+            }
+        }
+    }
+);
 
 export const editExamSchema = z.object({
     id: z
         .string()
         .min(1, "Exam ID is required"),
-    type: z
+    name: z
         .string()
-        .min(2, "Type must be at least 2 characters")
+        .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
-    class: z
-        .array(z
-            .string()
-            .min(1)
-            .transform(v => v.toLowerCase()))
+    classes: z
+        .array(z.string())
         .min(1, "Please select at least one class"),
     date: z
         .string()
         .min(1, "Please select a date"),
-    status: z
-        .enum(["upcoming", "in progress"])
-});
+    startTime: z.string(),
+    endTime: z.string(),
+    description: z.string().optional(),
+}).superRefine(
+    (data, ctx) => {
+        const now = new Date();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const examDate = new Date(data.date);
+        examDate.setHours(0, 0, 0, 0);
+
+        if (examDate < today) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Exam date cannot be in the past",
+                path: ["date"],
+            });
+        }
+        const [sh, sm] = data.startTime.split(':').map(Number);
+        const [eh, em] = data.endTime.split(':').map(Number);
+
+        const start = sh * 60 + sm;
+        const end = eh * 60 + em;
+
+        if (end <= start) {
+            ctx.addIssue({
+                code: "custom",
+                message: "End time must be after start time",
+                path: ["endTime"],
+            });
+        }
+
+        if (examDate.getTime() === today.getTime()) {
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            if (start <= currentMinutes) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Start time cannot be in the past",
+                    path: ["startTime"],
+                });
+            }
+        }
+    }
+);
 
 
 // Excel file will contain, class name, average grade, average score, all students with their subjects and
 // respective marks
 export const uploadResultSchema = z.object({
-    exam: z
+    name: z
         .string()
-        .min(1., "Exam must be atleast 1 characters")
+        .min(1., "Please enter the name of the exam")
         .transform(v => v.toLowerCase()),
+    classId: z
+        .string()
+        .min(1, "Please select a class"),
     results: z
         .instanceof(File)
         .nullable()

@@ -2,11 +2,11 @@
 
 import React, {useEffect, useRef, useState} from "react";
 import {z} from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {Button} from "@/components/ui/button";
-import {CheckCircle2} from "lucide-react";
-import {cn} from "@/lib/utils";
+import {CheckCircle2, Info} from "lucide-react";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {uploadResultSchema} from "@/lib/formSchemas";
@@ -15,6 +15,12 @@ import {zodResolver} from "@hookform/resolvers/zod";
 import {Input} from "@/components/ui/input";
 import DownloadTemplateButton from "./download-template-button";
 import {Progress} from "@/components/ui/progress";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {addResult} from "@/lib/actions/user-actions";
+import {toast} from "sonner";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {getAllClasses} from "@/lib/actions/db-queries";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 
 export type ResultsFormData = z.infer<typeof uploadResultSchema>;
 
@@ -24,7 +30,8 @@ interface ResultsFormDataProps {
 }
 
 const defaultValues: ResultsFormData = {
-    exam: "",
+    name: "",
+    classId: "",
     results: null,
 };
 
@@ -38,20 +45,39 @@ export default function UploadResultForm({
     const [uploaded, setUploaded] = useState(false);
     const uploadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-    const form = useForm<ResultsFormData>({
+    const {control, handleSubmit, reset, setValue} = useForm<ResultsFormData>({
         resolver: zodResolver(uploadResultSchema),
         defaultValues,
     });
 
-    async function onSubmit() {
-        try {
-            // simulate api call - replace with real fetch/mutation later
-            await new Promise((res) => setTimeout(res, 900));
+    const queryClient = useQueryClient()
+
+    const {data: allClasses, isLoading: loadingClasses} = useQuery({
+        queryKey: ['all-classes'],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const classes = allClasses ?? []
+    const selectedClass = useWatch({control, name: "classId"});
+    const examName = useWatch({control, name: "name"});
+
+    const {mutate, isPending} = useMutation({
+        mutationFn: addResult,
+        mutationKey: ["add-result"],
+        onSuccess: () => {
+            toast.success("Result uploaded successfully!");
             setIsComplete(true);
             onCompleteChange?.(true);
-        } catch (error) {
-            console.error(error);
-        }
+            queryClient.invalidateQueries({queryKey: ['class-results']});
+        },
+        onError: (error) => {
+            console.error("Error uploading result:", error);
+            toast.error("Failed to upload result. Please try again.");
+        },
+    })
+    const onSubmit = (data: ResultsFormData) => {
+        mutate(data)
     }
 
     useEffect(() => {
@@ -63,14 +89,13 @@ export default function UploadResultForm({
         };
     }, []);
 
-    const {isSubmitting} = form.formState;
-
     function resetAll() {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset(defaultValues);
+        reset(defaultValues);
         setUploadProgress(0);
         setIsUploading(false);
+        setUploaded(false)
         if (uploadIntervalRef.current) {
             clearInterval(uploadIntervalRef.current);
             uploadIntervalRef.current = null;
@@ -109,7 +134,7 @@ export default function UploadResultForm({
             }, 100);
 
             // Update form field value
-            form.setValue("results", file as File);
+            setValue("results", file as File);
         } else {
             setUploadProgress(0);
             setIsUploading(false);
@@ -126,30 +151,31 @@ export default function UploadResultForm({
                         exit="exit"
                         transition={{duration: 0.18}}
                     >
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             <FieldGroup>
                                 <FieldSet>
                                     <div className="grid gap-4 sm:grid-cols-1">
                                         <div className="space-y-2">
                                             <Controller
-                                                control={form.control}
-                                                name="exam"
+                                                control={control}
+                                                name="name"
                                                 render={({field, fieldState}) => (
                                                     <Field data-invalid={fieldState.invalid}>
                                                         <FieldLabel>Exam Type</FieldLabel>
                                                         <Input
                                                             {...field}
-                                                            id="exam"
+                                                            id="name"
                                                             type="text"
+                                                            disabled={isUploading || isPending}
                                                             placeholder="e.g. Midterm"
                                                             aria-invalid={fieldState.invalid}
                                                             aria-describedby={
-                                                                fieldState.invalid ? "exam-error" : undefined
+                                                                fieldState.invalid ? "name-error" : undefined
                                                             }
                                                         />
                                                         {fieldState.invalid && (
                                                             <FieldError
-                                                                id="class-error"
+                                                                id="name-error"
                                                                 errors={[fieldState.error]}
                                                             />
                                                         )}
@@ -159,20 +185,79 @@ export default function UploadResultForm({
                                         </div>
                                         <div className="space-y-2">
                                             <Controller
-                                                control={form.control}
+                                                control={control}
+                                                name="classId"
+                                                render={({field, fieldState}) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Class</FieldLabel>
+                                                        <Select
+                                                            name={field.name}
+                                                            value={field.value ?? ""}
+                                                            onValueChange={(val) => {
+                                                                field.onChange(val);
+                                                            }}
+                                                            disabled={isUploading || isPending}
+                                                        >
+                                                            <SelectTrigger id="class-trigger" className="w-full">
+                                                                <SelectValue placeholder="Select class"/>
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {loadingClasses ? (
+                                                                    <SelectItem value="loading">
+                                                                        Loading...
+                                                                    </SelectItem>
+                                                                ) : (
+                                                                    classes.map((cls) => (
+                                                                        <SelectItem key={cls.id} value={cls.id}>
+                                                                            {capitalizeFirstLetter(cls.name)}
+                                                                        </SelectItem>
+                                                                    ))
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="class-id-error"
+                                                                errors={[fieldState.error]}
+                                                            />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Controller
+                                                control={control}
                                                 name="results"
                                                 render={({field, fieldState}) => (
                                                     <Field data-invalid={fieldState.invalid}>
                                                         <div className="flex justify-between">
-                                                            <FieldLabel>Exam Type</FieldLabel>
-                                                            <DownloadTemplateButton/>
+                                                            <FieldLabel>
+                                                                Results
+                                                                <TooltipProvider>
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Info
+                                                                                className="h-4 w-4 my-1 stroke-primary cursor-help"/>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>Please download, fill and upload
+                                                                            the template</TooltipContent>
+                                                                    </Tooltip>
+                                                                </TooltipProvider>
+                                                            </FieldLabel>
+                                                            <DownloadTemplateButton
+                                                                selectedClass={selectedClass}
+                                                                examName={examName}
+                                                                disabled={isUploading || isPending}
+                                                            />
                                                         </div>
                                                         <Input
                                                             id="results"
                                                             type="file"
+                                                            accept=".xlsx, .xls, .csv"
                                                             placeholder="e.g. Midterm"
                                                             aria-invalid={fieldState.invalid}
-                                                            disabled={isUploading}
+                                                            disabled={isUploading || isPending}
                                                             aria-describedby={
                                                                 fieldState.invalid ? "results-error" : undefined
                                                             }
@@ -214,9 +299,9 @@ export default function UploadResultForm({
                                         <Button
                                             type="submit"
                                             className="cursor-pointer"
-                                            disabled={isSubmitting || isUploading}
+                                            disabled={isPending || isUploading}
                                         >
-                                            {isSubmitting ? (
+                                            {isPending ? (
                                                 <>
                                                     <CustomLoader/>
                                                     &nbsp;Uploading...

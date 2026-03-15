@@ -10,6 +10,7 @@ export const grades = pgTable("grades", {
         letterGrade: text("letter_grade").notNull(),
         minScore: integer("min_score").notNull(),
         maxScore: integer("max_score").notNull(),
+        points: integer("points").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()

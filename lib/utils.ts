@@ -130,6 +130,16 @@ export const formatTimeAgo = (timestamp?: string) => {
     return `${days} day${days > 1 ? "s" : ""} ago`;
 };
 
+export const formatTime = (time?: string) => {
+    if (!time) return;
+
+    const [hours, minutes] = time.split(":").map(Number);
+    const period = hours >= 12 ? "PM" : "AM";
+    const formattedHours = hours % 12 || 12;
+
+    return `${formattedHours}:${minutes.toString().padStart(2, "0")} ${period}`;
+}
+
 export const formatCurrency = (value: { amount: string }[] | string | number) => {
     const total =
         Array.isArray(value)

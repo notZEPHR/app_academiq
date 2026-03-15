@@ -20,9 +20,9 @@ export type AttendanceStatus = "present" | "absent";
 
 export type NoteType = "positive" | "warning" | "neutral";
 
-export type ExamStatus = "upcoming" | "inProgress" | "completed";
+export type ExamStatus = "upcoming" | "inProgress" | "completed" | "postponed";
 
-export type Grades = "A" | "B" | "C" | "D" | "F";
+export type Grades = "a" | "b" | "c" | "d" | "f";
 
 export type Priority = "high" | "medium" | "low";
 
@@ -211,8 +211,11 @@ export interface Exam {
     id: string;
     name: string;
     date: string;
-    class: string;
+    startTime: string;
+    endTime: string;
+    classes: Pick<Class, "id" | "name">[];
     status: ExamStatus;
+    description?: string;
 }
 
 export interface Result {
@@ -443,12 +446,15 @@ export type Subject = {
     teacherIds?: string[];
 };
 
-export type GradeEntry = {
+export type ResultsEntry = {
     id: string;
-    subject: string;
     assessment: string;
+    subject: string;
+    grade: string;
     score: number;
-    teacher: string;
+    averageGrade: string;
+    averageScore: number;
+    classPosition: number;
 };
 
 export type AttendanceSummary = {

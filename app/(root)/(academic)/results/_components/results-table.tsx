@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import React, {useState} from "react";
+import React, {useMemo, useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -12,10 +12,9 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, FileTextIcon, Trash2} from "lucide-react";
+import {Archive, ChevronLeft, ChevronRight, FileTextIcon} from "lucide-react";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -28,7 +27,7 @@ import {Checkbox} from "@/components/ui/checkbox";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {ClassResults, Grades} from "@/types/utils";
 import {gradeStatusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,} from "@/components/ui/tooltip";
@@ -37,14 +36,15 @@ import UploadResults from "./upload-results";
 import dynamic from "next/dynamic";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {toast} from "sonner";
+import {Input} from "@/components/ui/input";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getAllClasses, getClassResults} from "@/lib/actions/db-queries";
+import {TableSkeleton} from "@/components/global-skeletons";
+import {archiveResults} from "@/lib/actions/user-actions";
 
-const ResultsPreview = dynamic(() => import("@/app/(root)/_components/preview"));
+const ResultsPreview = dynamic(() => import("./results-preview"));
 
 type ResultsTable = ClassResults;
-
-interface ResultsTableProps {
-    data: ClassResults[];
-}
 
 function StatusBadge({grade}: { grade: Grades }) {
     const config = gradeStatusConfig[grade];
@@ -55,21 +55,76 @@ function StatusBadge({grade}: { grade: Grades }) {
     );
 }
 
-export default function ResultsTable({data}: ResultsTableProps) {
+export default function ResultsTable() {
+    const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [selectedResult, setSelectedResult] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
-    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<{
         id: string;
         type: string;
     } | null>(null);
 
-    const classes = ["7A", "7B", "7C", "7D", "6A", "6B", "6C", "6D"];
+    const queryClient = useQueryClient();
+    const {data: allClasses, isLoading: loadingClasses} = useQuery({
+        queryKey: ["all-classes"],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+    const classes = (allClasses ?? []).map((cls) => ({
+        id: cls.id,
+        name: cls.name,
+    }))
 
-    const handleAction = (results: string, resultId: string, actionType: string) => {
+    React.useEffect(() => {
+        if (allClasses?.length) {
+            setSelectedClassId(allClasses[0].id);
+        }
+    }, [allClasses]);
+
+    const {data: classResults, isLoading: loadingClassResults} = useQuery({
+        queryKey: ["class-results", selectedClassId],
+        queryFn: ({queryKey}) => {
+            const id = queryKey[1];
+            if (!id || typeof id !== "string") return Promise.resolve([]);
+            return getClassResults(id)
+        },
+        enabled: !!selectedClassId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const {mutate: archive, isPending: archiving} = useMutation({
+        mutationFn: archiveResults,
+        mutationKey: ["archive-results", selectedClassId],
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["class-results", selectedClassId]});
+            toast.success("The results has been archived.");
+            setArchiveDialogOpen(false);
+        },
+        onError: (error) => {
+            console.error("Error archiving results:", error);
+            toast.error(error.message);
+        },
+    })
+
+    const tableData = useMemo(
+        () => classResults ?? [],
+        [classResults]
+    )
+
+    const tableState = useMemo(
+        () => ({
+            sorting,
+            rowSelection,
+            globalFilter,
+        }),
+        [sorting, rowSelection, globalFilter]
+    )
+
+    const handleAction = React.useCallback((results: string, resultId: string, actionType: string) => {
         if (actionType === "view") {
             setPendingAction({id: resultId, type: actionType});
             setSelectedResult(results);
@@ -77,22 +132,24 @@ export default function ResultsTable({data}: ResultsTableProps) {
         }
 
         if (actionType === "delete") {
-            setDeleteDialogOpen(true);
+            setArchiveDialogOpen(true);
         }
 
         setTimeout(() => {
             setPendingAction(null);
         }, 1000);
-    };
+    }, []);
 
-    const handleDelete = () => {
-        toast.success("The results has been deleted.");
-        setDeleteDialogOpen(false);
+    const handleArchive = () => {
+        if (!selectedClassId) return;
+        const id = selectedClassId;
+        setPendingAction({id, type: "delete"})
+        archive(id)
     }
 
-    const isResultBusy = (resultId: string) => pendingAction?.id === resultId;
+    const isResultBusy = React.useCallback((resultId: string) => pendingAction?.id === resultId, [pendingAction]);
 
-    const columns: ColumnDef<ResultsTable>[] = [
+    const columns: ColumnDef<ResultsTable>[] = useMemo(() => [
         {
             id: "select",
             header: ({table}) => (
@@ -118,16 +175,22 @@ export default function ResultsTable({data}: ResultsTableProps) {
         {
             accessorKey: "class",
             header: "Class",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("class")}</span>
-            ),
+            cell: ({row}) => {
+                const classname = row.getValue("class") as string;
+                return (
+                    <span className="font-medium">{capitalizeFirstLetter(classname)}</span>
+                )
+            },
         },
         {
             accessorKey: "exam",
             header: "Exam Type",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("exam")}</span>
-            ),
+            cell: ({row}) => {
+                const exam = row.getValue("exam") as string;
+                return (
+                    <span className="font-medium">{capitalizeFirstLetter(exam)}</span>
+                )
+            },
         },
         {
             accessorKey: "students",
@@ -173,7 +236,7 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                         )}
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>View Details</TooltipContent>
+                                <TooltipContent>Generate Results</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -182,27 +245,28 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                         size="icon"
                                         className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
                                         onClick={() => handleAction(results, row.original.id, "delete")}
-                                        disabled={busy}
+                                        disabled
+                                        // disabled={busy}
                                     >
                                         {busy && pendingAction?.type === "delete" ? (
                                             <CustomLoader className="size-3 border-foreground"/>
                                         ) : (
-                                            <Trash2 className="size-4"/>
+                                            <Archive className="size-4"/>
                                         )}
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>Reject</TooltipContent>
+                                <TooltipContent>Archive</TooltipContent>
                             </Tooltip>
                         </div>
                     </TooltipProvider>
                 );
             },
         },
-    ];
+    ], [handleAction, isResultBusy, pendingAction]);
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data,
+        data: tableData,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -211,12 +275,15 @@ export default function ResultsTable({data}: ResultsTableProps) {
         onSortingChange: setSorting,
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
-        globalFilterFn: "includesString",
-        state: {
-            sorting,
-            rowSelection,
-            globalFilter,
+        globalFilterFn: (row, _columnId, filterValue) => {
+            const search = filterValue.toLowerCase();
+            return (
+                row.original.class.toLowerCase().includes(search) ||
+                row.original.exam.toLowerCase().includes(search) ||
+                row.original.grade.toLowerCase().includes(search)
+            );
         },
+        state: tableState,
         initialState: {
             pagination: {pageSize: 5},
         },
@@ -259,18 +326,38 @@ export default function ResultsTable({data}: ResultsTableProps) {
                             </Select>
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                        <Select>
-                            <SelectTrigger className="h-8 w-fit px-4 space-x-2">
-                                <SelectValue placeholder="Select Class"/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {classes.map((cls, index) => (
-                                    <SelectItem key={index} value={cls}>
-                                        {cls}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="flex items-center gap-2 sm:gap-4">
+                            <Input
+                                placeholder="Search..."
+                                value={globalFilter}
+                                onChange={(e) => setGlobalFilter(e.target.value)}
+                                className="h-8 w-full sm:w-64"
+                            />
+                            {classes.length > 0 && (
+                                <Select
+                                    value={selectedClassId ?? ""}
+                                    onValueChange={setSelectedClassId}
+                                    disabled={loadingClasses || allClasses?.length === 0}
+                                >
+                                    <SelectTrigger className="h-8 w-fit px-4 space-x-2">
+                                        <SelectValue placeholder="Select Class"/>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {loadingClasses ? (
+                                            <SelectItem value="loading" disabled>
+                                                Loading...
+                                            </SelectItem>
+                                        ) : (
+                                            classes.map((cls) => (
+                                                <SelectItem key={cls.id} value={cls.id}>
+                                                    {cls.name}
+                                                </SelectItem>
+                                            ))
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        </div>
                     </div>
 
                     <div className="rounded-lg border">
@@ -292,7 +379,15 @@ export default function ResultsTable({data}: ResultsTableProps) {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {(loadingClasses || !selectedClassId || loadingClassResults) ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}
@@ -375,23 +470,31 @@ export default function ResultsTable({data}: ResultsTableProps) {
                 </div>
             </Card>
 
-            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the
-                            results and remove all associated data.
+                            This action cannot be undone. This document will only be found in the Library under the
+                            Resources section.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleDelete}
+                        <Button
+                            onClick={handleArchive}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
+                            disabled={archiving}
                         >
-                            Delete
-                        </AlertDialogAction>
+                            {archiving ? (
+                                <>
+                                    <CustomLoader className="h-4 w-4"/>
+                                    &nbsp;Archiving...
+                                </>
+                            ) : (
+                                "Archive"
+                            )}
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

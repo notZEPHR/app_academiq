@@ -26,6 +26,7 @@ interface MultiSelectorProps {
     onChange: (value: string[]) => void;
     className?: string;
     disabled?: boolean;
+    loading?: boolean;
     type?: string
 }
 
@@ -35,6 +36,7 @@ export function MultiSelector({
                                   onChange,
                                   className,
                                   disabled,
+                                  loading,
                                   type
                               }: MultiSelectorProps) {
     return (
@@ -88,11 +90,17 @@ export function MultiSelector({
             </ComboboxAnchor>
             <ComboboxContent className="pointer-events-auto max-h-[300px] overflow-y-auto">
                 <ComboboxEmpty>{type === "subjects" ? "No subject entries found" : "No entries found."}</ComboboxEmpty>
-                {options?.map((opt) => (
-                    <ComboboxItem key={opt.value} value={opt.value}>
-                        {opt.label}
+                {loading ? (
+                    <ComboboxItem value="loading" disabled>
+                        Loading...
                     </ComboboxItem>
-                ))}
+                ) : (
+                    options?.map((opt) => (
+                        <ComboboxItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                        </ComboboxItem>
+                    ))
+                )}
             </ComboboxContent>
         </Combobox>
     );

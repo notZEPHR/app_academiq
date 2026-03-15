@@ -27,7 +27,6 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {getAllDepartments, getAllSubjects} from "@/lib/actions/db-queries";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -314,13 +313,21 @@ export default function SubjectsTable() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogCancel className="cursor-pointer"
+                                           disabled={deletingSubject}>Cancel</AlertDialogCancel>
+                        <Button
                             onClick={handleDelete}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
-                            Reject
-                        </AlertDialogAction>
+                            {deletingSubject
+                                ? (
+                                    <>
+                                        <CustomLoader className="h-4 w-4"/>
+                                        &nbsp;Deleting...
+                                    </>
+                                ) : "Delete"
+                            }
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

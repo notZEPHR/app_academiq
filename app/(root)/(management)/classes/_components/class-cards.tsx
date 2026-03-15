@@ -11,7 +11,6 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 import {Button} from "@/components/ui/button";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -23,6 +22,7 @@ import {useClassStore} from "@/lib/store/class-store";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {removeClass} from "@/lib/actions/user-actions";
+import CustomLoader from "@/components/custom-loader";
 
 interface ClassCardsProps {
     classItem: Class;
@@ -94,28 +94,34 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                                             <DropdownMenuContent align="end" className="pt-2">
                                                 <DropdownMenuItem
                                                     className="cursor-pointer"
-                                                    onClick={handleEditClick}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleEditClick();
+                                                    }}
                                                 >
                                                     <Pencil className="text-muted-foreground mr-2 h-4 w-4"/>
                                                     Edit
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="cursor-pointer text-destructive"
-                                                    onClick={() => {
-                                                        setDropdownOpen(false);
-                                                        setDeleteDialogOpen(true);
-                                                    }}
-                                                >
-                                                    <Trash2 className="mr-2 h-4 w-4"/>
-                                                    Delete
-                                                </DropdownMenuItem>
+                                                {user_role === "admin" && (
+                                                    <DropdownMenuItem
+                                                        className="cursor-pointer text-destructive"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setDropdownOpen(false);
+                                                            setDeleteDialogOpen(true);
+                                                        }}
+                                                    >
+                                                        <Trash2 className="mr-2 h-4 w-4"/>
+                                                        Delete
+                                                    </DropdownMenuItem>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     )}
                                 </div>
                             </div>
 
-                            <span>{(classItem.name).toUpperCase()}</span>
+                            <span>{classItem.name.toUpperCase()}</span>
                         </CardTitle>
                         <CardDescription>{expanded ? "Click to hide details" : "Click to show details"}</CardDescription>
                     </CardHeader>
@@ -167,14 +173,24 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
+                        <AlertDialogCancel className="cursor-pointer"
+                                           disabled={deletingClass}>Cancel</AlertDialogCancel>
+                        <Button
                             onClick={() => handleDelete(classItem.id)}
                             disabled={deletingClass || (user_role !== "admin" && user_role !== "secretary")}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
-                            Delete
-                        </AlertDialogAction>
+                            {deletingClass
+                                ? (
+                                    <>
+                                        <CustomLoader className="h-4 w-4"/>
+                                        &nbsp;Deleting...
+                                    </>
+                                ) : (
+                                    "Delete"
+                                )
+                            }
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

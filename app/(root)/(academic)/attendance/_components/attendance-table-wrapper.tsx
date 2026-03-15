@@ -15,7 +15,7 @@ const AttendanceTableWrapper = ({user_role}: AttendanceTableWrapperProps) => {
     return (
         <div>
             {user_role === "admin" || user_role === "teacher" ? (
-                <AttendanceTable/>
+                <AttendanceTable user_role={user_role}/>
             ) : (
                 <ChildAttendanceTable/>
             )}

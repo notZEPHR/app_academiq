@@ -23,21 +23,44 @@ import {
     GuardiansSkeleton
 } from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
-import {StudentInfo} from "@/types/utils";
+import {Grades, ResultsEntry, StudentInfo} from "@/types/utils";
 import {
     getClassSubjects,
     getStudentAttendance,
     getStudentBehaviourNotes,
-    getStudentGrades,
-    getStudentGuardians
+    getStudentGuardians,
+    getStudentResults
 } from "@/lib/actions/db-queries";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
+import RecentResultsTable from "@/app/(root)/(management)/students/[id]/_components/recent-results-table";
+import {gradeStatusConfig} from "@/constants/utils";
+import {Badge} from "@/components/ui/badge";
 
 export type StudentTabsProps = {
     student: StudentInfo;
 };
 
+function StatusBadge({grade}: { grade: Grades }) {
+    const config = gradeStatusConfig[grade];
+    return (
+        <Badge variant="outline" className={cn("border-0", config.className)}>
+            {config.label}
+        </Badge>
+    );
+}
+
 export function StudentTabs(student: StudentTabsProps) {
+
+    const {data: results, isPending: loadingResults} = useQuery({
+        queryKey: ['results', 'student-results', student.student.id],
+        queryFn: () => getStudentResults(student.student.id),
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
+    const studentResults = results ?? []
+    const averageScore = studentResults[0]?.averageScore ?? 0
+    const averageGrade = studentResults[0]?.averageGrade as Grades ?? ""
+    const classPosition = studentResults[0]?.classPosition ?? 0
 
     return (
         <Tabs defaultValue="overview" className="w-full">
@@ -65,6 +88,7 @@ export function StudentTabs(student: StudentTabsProps) {
             <TabsContent value="overview" className="mt-6">
                 <OverviewTab
                     student={student.student}
+                    averageScore={averageScore}
                 />
             </TabsContent>
 
@@ -72,7 +96,13 @@ export function StudentTabs(student: StudentTabsProps) {
                 <SubjectsTab classId={student.student.classId}/>
             </TabsContent>
             <TabsContent value="performance" className="mt-6">
-                <PerformanceTab studentId={student.student.id}/>
+                <PerformanceTab
+                    studentId={student.student.id}
+                    studentResults={studentResults}
+                    loadingResults={loadingResults}
+                    classPosition={classPosition}
+                    averageGrade={averageGrade}
+                />
             </TabsContent>
 
             <TabsContent value="guardians" className="mt-6">
@@ -107,7 +137,11 @@ function Stat({
     );
 }
 
-function OverviewTab({student}: { student: StudentInfo }) {
+
+function OverviewTab({student, averageScore}: {
+    student: StudentInfo,
+    averageScore: number
+}) {
 
     const role = useAuthStore((state) => state.user?.userRole)
 
@@ -215,8 +249,8 @@ function OverviewTab({student}: { student: StudentInfo }) {
 
             <div className="space-y-6">
                 <Stat
-                    label="Average Grade"
-                    value={student.averageGrade === null ? 0 : `${student.averageGrade}%`}
+                    label="Average Score"
+                    value={averageScore === null ? 0 : `${averageScore}%`}
                     icon={GraduationCap}/>
                 <Stat
                     label="Attendance Rate"
@@ -310,13 +344,13 @@ function SubjectsTab({classId}: { classId: string }) {
     );
 }
 
-function PerformanceTab({studentId}: { studentId: string }) {
-
-    const {data: grades, isPending: loadingGrades} = useQuery({
-        queryKey: ['grades', 'student-grades', studentId],
-        queryFn: () => getStudentGrades(studentId),
-        staleTime: 7 * 24 * 60 * 60 * 1000
-    })
+function PerformanceTab({studentId, studentResults, loadingResults, classPosition, averageGrade}: {
+    studentId: string,
+    studentResults: ResultsEntry[],
+    loadingResults: boolean
+    classPosition: number,
+    averageGrade: Grades
+}) {
 
     const {data: attendanceData, isPending: loadingAttendance} = useQuery({
         queryKey: ['attendance', 'student-attendance', studentId],
@@ -337,50 +371,22 @@ function PerformanceTab({studentId}: { studentId: string }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <ClipboardList className="h-5 w-5"/> Recent Grades
+                    <CardTitle className="flex items-center gap-2 justify-between">
+                        <div className="flex gap-2 items-center">
+                            <ClipboardList className="h-5 w-5"/> Recent Results
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                            <span>Position: {classPosition}</span>
+                            <span>Average Grade: <StatusBadge grade={averageGrade}/></span>
+                        </div>
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="rounded-md border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Subject</TableHead>
-                                    <TableHead>Assessment</TableHead>
-                                    <TableHead>Teacher</TableHead>
-                                    <TableHead className="text-right">Score</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {loadingGrades ? (
-                                    <ClassSubjectsSkeleton/>
-                                ) : (
-                                    grades?.length ? (
-                                        grades.map((g) => (
-                                            <TableRow key={g.id}>
-                                                <TableCell>{capitalizeFirstLetter(g.subject)}</TableCell>
-                                                <TableCell>{capitalizeFirstLetter(g.assessment)}</TableCell>
-                                                <TableCell>{capitalizeFirstLetter(g.teacher)}</TableCell>
-                                                <TableCell className="text-right font-medium">
-                                                    {g.score}%
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={4}
-                                                className="text-center"
-                                            >
-                                                No Grades Data
-                                            </TableCell>
-                                        </TableRow>
-                                    )
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
+                    <RecentResultsTable
+                        studentResults={studentResults}
+                        loadingResults={loadingResults}
+                    />
+
                 </CardContent>
             </Card>
 

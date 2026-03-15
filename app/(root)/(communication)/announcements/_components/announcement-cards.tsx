@@ -7,7 +7,6 @@ import {Announcement, Priority} from "@/types/utils";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -131,12 +130,12 @@ const AnnouncementCards = ({announcement, markAsSeen, user_role}: AnnouncementCa
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
+                        <Button
                             onClick={handleDelete}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
                             Delete
-                        </AlertDialogAction>
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

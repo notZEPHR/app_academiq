@@ -21,7 +21,6 @@ import {Badge} from "@/components/ui/badge";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -33,6 +32,7 @@ import {
 import {authClient} from "@/lib/auth/auth-client";
 import {useRouter} from "next/navigation";
 import {toast} from "sonner";
+import CustomLoader from "@/components/custom-loader";
 
 type UsersTable = {
     users?: object[],
@@ -284,13 +284,21 @@ export default function UsersTable({data, total, selfId}: UserData) {
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                                    <AlertDialogAction
+                                    <AlertDialogCancel className="cursor-pointer"
+                                                       disabled={loading}>Cancel</AlertDialogCancel>
+                                    <Button
                                         onClick={() => handleDeleteUser(id)}
                                         className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                     >
-                                        Delete
-                                    </AlertDialogAction>
+                                        {loading
+                                            ? (
+                                                <>
+                                                    <CustomLoader className="h-4 w-4"/>
+                                                    &nbsp;Deleting...
+                                                </>
+                                            ) : "Delete"
+                                        }
+                                    </Button>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>

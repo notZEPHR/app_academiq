@@ -65,6 +65,7 @@ export default function AddSubjectForm({
 
     const {mutate, isPending} = useMutation({
         mutationFn: addSubject,
+        mutationKey: ['add-subject'],
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true);
@@ -113,7 +114,10 @@ export default function AddSubjectForm({
                                                         aria-invalid={fieldState.invalid}
                                                     />
                                                     {fieldState.invalid && (
-                                                        <FieldError errors={[fieldState.error]}/>
+                                                        <FieldError
+                                                            errors={[fieldState.error]}
+                                                            className="form-error"
+                                                        />
                                                     )}
                                                 </Field>
                                             )}
@@ -151,7 +155,10 @@ export default function AddSubjectForm({
                                                         </SelectContent>
                                                     </Select>
                                                     {fieldState.invalid && (
-                                                        <FieldError errors={[fieldState.error]}/>
+                                                        <FieldError
+                                                            errors={[fieldState.error]}
+                                                            className="form-error"
+                                                        />
                                                     )}
                                                 </Field>
                                             )}
@@ -173,7 +180,10 @@ export default function AddSubjectForm({
                                                     />
 
                                                     {fieldState.invalid && (
-                                                        <FieldError errors={[fieldState.error]}/>
+                                                        <FieldError
+                                                            errors={[fieldState.error]}
+                                                            className="form-error"
+                                                        />
                                                     )}
                                                 </Field>
                                             )}
@@ -194,7 +204,10 @@ export default function AddSubjectForm({
                                                         disabled={!selectedDepartment}
                                                     />
                                                     {fieldState.invalid && (
-                                                        <FieldError errors={[fieldState.error]}/>
+                                                        <FieldError
+                                                            errors={[fieldState.error]}
+                                                            className="form-error"
+                                                        />
                                                     )}
                                                 </Field>
                                             )}
@@ -207,7 +220,7 @@ export default function AddSubjectForm({
                                 <Button className="cursor-pointer" type="submit" disabled={isPending}>
                                     {isPending ? (
                                         <>
-                                            <CustomLoader/>&nbsp;Updating...
+                                            <CustomLoader/>&nbsp;Adding...
                                         </>
                                     ) : (
                                         "Add Subject"

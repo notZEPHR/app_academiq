@@ -30,7 +30,6 @@ import {Organization} from "better-auth/client";
 import SendInvitationForm from "./send-invitation-form";
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -67,7 +66,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
 
     const queryClient = useQueryClient();
 
-    const {mutate: cancelInvitation} = useMutation({
+    const {mutate: cancelInvitation, isPending: cancelingInvitation} = useMutation({
         mutationFn: (invitationId: string) => cancelUserInvitation({invitationId}),
         mutationKey: ["cancel-invitations"],
         onMutate: () => setAction("cancel"),
@@ -86,7 +85,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
         cancelInvitation(invitationId)
     }
 
-    const {mutate: rejectInvitation} = useMutation({
+    const {mutate: rejectInvitation, isPending: rejectingInvitation} = useMutation({
         mutationFn: (invitationId: string) => rejectUserInvitation({invitationId}),
         mutationKey: ["reject-invitations"],
         onMutate: () => setAction("reject"),
@@ -232,8 +231,9 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel
-                                    className="cursor-pointer">{role === "admin" ? "Cancel" : "Reject"}</AlertDialogCancel>
-                                <AlertDialogAction
+                                    className="cursor-pointer"
+                                    disabled={cancelingInvitation || rejectingInvitation}>{role === "admin" ? "Cancel" : "Reject"}</AlertDialogCancel>
+                                <Button
                                     onClick={() =>
                                         role === "admin"
                                             ? handleCancelInvitation({invitationId})
@@ -242,8 +242,25 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                                     className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                     disabled={isAction}
                                 >
-                                    {role === "admin" ? "Cancel Invitation" : "Reject Invitation"}
-                                </AlertDialogAction>
+                                    {role === "admin"
+                                        ? cancelingInvitation
+                                            ? (
+                                                <>
+                                                    <CustomLoader className="h-4 w-4"/>
+                                                    &nbsp;Canceling...
+                                                </>
+                                            )
+                                            : "Cancel Invitation"
+                                        : rejectingInvitation
+                                            ? (
+                                                <>
+                                                    <CustomLoader className="h-4 w-4"/>
+                                                    &nbsp;Rejecting...
+                                                </>
+                                            )
+                                            : "Reject Invitation"
+                                    }
+                                </Button>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>

@@ -21,7 +21,7 @@ export const GET = async (req: NextRequest) => {
     const classId = req.headers.get("x-class-id")
 
     if (!classId) {
-        return NextResponse.json({success: false, error: "Invalid student ID"}, {status: 400})
+        return NextResponse.json({success: false, error: "Invalid Class ID"}, {status: 400})
     }
 
     const date = req.headers.get("x-date")

@@ -17,5 +17,5 @@ export const classSubject = pgTable("class_subject", {
             .notNull(),
     },
     (t) => ({
-        uniqueClassSubject: unique().on(t.classId, t.subjectId)
+        uniqueClassSubject: unique("unique_class_subject").on(t.classId, t.subjectId)
     }))

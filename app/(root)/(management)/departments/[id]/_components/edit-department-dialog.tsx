@@ -33,9 +33,11 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
     const defaultValues = useMemo<FormSchema>(() => {
         return (
             department ? {
+                id: department.id,
                 name: capitalizeFirstLetter(department.name),
                 head: department.head?.id,
             } : {
+                id: "",
                 name: "",
                 head: "",
             }
@@ -58,6 +60,7 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
     React.useEffect(() => {
         if (open && department) {
             const values: FormSchema = {
+                id: department.id,
                 name: capitalizeFirstLetter(department.name),
                 head: department.head?.id,
             };
@@ -83,7 +86,7 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
 
     const id = department.id
     const onSubmit = (data: FormSchema) => {
-        updateDepartmentInfo({data, id})
+        updateDepartmentInfo(data)
     };
 
     return (
@@ -179,7 +182,7 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
                                 {updatingDepartmentInfo ? (
                                     <>
                                         <CustomLoader className="h-4 w-4"/>
-                                        <span className="ml-2">Saving</span>
+                                        &nbsp;Saving...
                                     </>
                                 ) : "Save changes"}
                             </Button>

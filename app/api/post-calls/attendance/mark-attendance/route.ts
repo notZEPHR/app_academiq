@@ -61,7 +61,7 @@ export const POST = async (req: Request) => {
             const newAttendance: NewAttendance = {
                 organizationId,
                 classId,
-                teacherId: "d827f0bf-d57c-46bc-a358-f5404938e591",
+                teacherId: session.user.id,
             }
             const [attendanceRes] = await tx
                 .insert(attendanceSession)

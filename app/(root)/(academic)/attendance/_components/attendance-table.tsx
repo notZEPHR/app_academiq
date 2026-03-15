@@ -30,18 +30,7 @@ import {Badge} from "@/components/ui/badge";
 import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {AttendanceStatus, NoteType} from "@/types/utils";
 import {attendanceStatusConfig, noteTypeConfig} from "@/constants/utils";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle
-} from "@/components/ui/alert-dialog";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
-import {toast} from "sonner";
 import {Textarea} from "@/components/ui/textarea";
 import {useQuery} from "@tanstack/react-query";
 import {getAllClasses, getClassAttendance} from "@/lib/actions/db-queries";
@@ -84,7 +73,7 @@ function NoteTypeBadge({type}: { type: string }) {
     )
 }
 
-export default function AttendanceTable() {
+export default function AttendanceTable({user_role}: { user_role: string }) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -108,7 +97,7 @@ export default function AttendanceTable() {
         id: cls.id,
         name: cls.name,
     }))
-    //
+
     React.useEffect(() => {
         if (allClasses?.length) {
             setSelectedClassId(allClasses[0].id);
@@ -157,14 +146,14 @@ export default function AttendanceTable() {
         [sorting, rowSelection, globalFilter]
     )
 
-    const handleAction = React.useCallback(() => {
-        setDeleteDialogOpen(true);
-    }, []);
-
-    const handleDelete = () => {
-        toast.success("The attendance has been deleted.");
-        setDeleteDialogOpen(false);
-    }
+    // const handleAction = React.useCallback(() => {
+    //     setDeleteDialogOpen(true);
+    // }, []);
+    //
+    // const handleDelete = () => {
+    //     toast.success("The attendance has been deleted.");
+    //     setDeleteDialogOpen(false);
+    // }
 
     const handleEdit = React.useCallback((row: AttendanceRow) => {
         setEditingRow(row);
@@ -230,32 +219,38 @@ export default function AttendanceTable() {
                 return (
                     <TooltipProvider>
                         <div className="flex justify-end gap-1 text-right">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        className="cursor-pointer h-8 w-8"
-                                        onClick={() => handleEdit(row.original)}
-                                    >
-                                        <Pencil className="size-4"/>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Edit</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
-                                        onClick={handleAction}
-                                    >
-                                        <Trash2 className="size-4"/>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Delete</TooltipContent>
-                            </Tooltip>
+                            {user_role === "teacher" && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="cursor-pointer h-8 w-8"
+                                            onClick={() => handleEdit(row.original)}
+                                        >
+                                            <Pencil className="size-4"/>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Edit</TooltipContent>
+                                </Tooltip>
+                            )}
+
+                            {user_role === "admin" && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                            disabled
+                                            // onClick={handleAction}
+                                        >
+                                            <Trash2 className="size-4"/>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Delete</TooltipContent>
+                                </Tooltip>
+                            )}
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -278,7 +273,7 @@ export default function AttendanceTable() {
                 );
             },
         },
-    ], [handleEdit, handleNote, handleAction]);
+    ], [handleEdit, handleNote, user_role]);
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
@@ -310,67 +305,71 @@ export default function AttendanceTable() {
                         Track and manage student attendance
                     </p>
                 </div>
-                <Dialog
-                    onOpenChange={(open) => {
-                        if (!open) {
-                            setIsFormComplete(false);
-                        }
-                    }}
-                >
-                    <DialogTrigger asChild>
-                        <Button className="cursor-pointer"
-                                disabled={loadingClasses || loadingClassAttendance || tableData.length > 0}>
-                            <Calendar className="h-4 w-4"/>
-                            <span className="action-btn">Mark Attendance</span>
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
-                        {!isFormComplete && (
-                            <DialogHeader>
-                                <DialogTitle className="text-3xl">Mark Attendance</DialogTitle>
-                                <DialogDescription>
-                                    Choose a class, optionally set a default status, then mark
-                                    each student.
-                                </DialogDescription>
-                            </DialogHeader>
-                        )}
-                        <AddAttendanceForm
-                            className="shadow-none bg-transparent"
-                            onCompleteChange={setIsFormComplete}
-                        />
-                    </DialogContent>
-                </Dialog>
+                {user_role === "teacher" && (
+                    <>
+                        <Dialog
+                            onOpenChange={(open) => {
+                                if (!open) {
+                                    setIsFormComplete(false);
+                                }
+                            }}
+                        >
+                            <DialogTrigger asChild>
+                                <Button className="cursor-pointer"
+                                        disabled={loadingClasses || loadingClassAttendance || tableData.length > 0}>
+                                    <Calendar className="h-4 w-4"/>
+                                    <span className="action-btn">Mark Attendance</span>
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
+                                {!isFormComplete && (
+                                    <DialogHeader>
+                                        <DialogTitle className="text-3xl">Mark Attendance</DialogTitle>
+                                        <DialogDescription>
+                                            Choose a class, optionally set a default status, then mark
+                                            each student.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                )}
+                                <AddAttendanceForm
+                                    className="shadow-none bg-transparent"
+                                    onCompleteChange={setIsFormComplete}
+                                />
+                            </DialogContent>
+                        </Dialog>
 
-                {/* Edit Attendance Dialog */}
-                <Dialog
-                    open={editDialogOpen}
-                    onOpenChange={(open) => {
-                        setEditDialogOpen(open);
-                        if (!open) {
-                            setEditingRow(null);
-                            setIsEditFormComplete(false);
-                        }
-                    }}
-                >
-                    <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
-                        {!isEditFormComplete && (
-                            <DialogHeader>
-                                <DialogTitle className="text-3xl">Edit Attendance</DialogTitle>
-                                <DialogDescription>
-                                    Update attendance records for the selected date and class.
-                                </DialogDescription>
-                            </DialogHeader>
-                        )}
-                        {selectedClassId && editingRow ? (
-                            <EditAttendanceForm
-                                classId={selectedClassId}
-                                className="shadow-none bg-transparent"
-                                initialData={editingRow}
-                                onCompleteChange={setIsEditFormComplete}
-                            />
-                        ) : null}
-                    </DialogContent>
-                </Dialog>
+                        {/* Edit Attendance Dialog */}
+                        <Dialog
+                            open={editDialogOpen}
+                            onOpenChange={(open) => {
+                                setEditDialogOpen(open);
+                                if (!open) {
+                                    setEditingRow(null);
+                                    setIsEditFormComplete(false);
+                                }
+                            }}
+                        >
+                            <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
+                                {!isEditFormComplete && (
+                                    <DialogHeader>
+                                        <DialogTitle className="text-3xl">Edit Attendance</DialogTitle>
+                                        <DialogDescription>
+                                            Update attendance records for the selected date and class.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                )}
+                                {selectedClassId && editingRow ? (
+                                    <EditAttendanceForm
+                                        classId={selectedClassId}
+                                        className="shadow-none bg-transparent"
+                                        initialData={editingRow}
+                                        onCompleteChange={setIsEditFormComplete}
+                                    />
+                                ) : null}
+                            </DialogContent>
+                        </Dialog>
+                    </>
+                )}
 
                 {/* Student Note Dialog */}
                 <Dialog
@@ -404,26 +403,26 @@ export default function AttendanceTable() {
             </div>
 
 
-            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the
-                            attendance and remove all associated data.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleDelete}
-                            className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
-                        >
-                            Delete
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            {/*<AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>*/}
+            {/*    <AlertDialogContent>*/}
+            {/*        <AlertDialogHeader>*/}
+            {/*            <AlertDialogTitle>Are you sure?</AlertDialogTitle>*/}
+            {/*            <AlertDialogDescription>*/}
+            {/*                This action cannot be undone. This will permanently delete the*/}
+            {/*                attendance and remove all associated data.*/}
+            {/*            </AlertDialogDescription>*/}
+            {/*        </AlertDialogHeader>*/}
+            {/*        <AlertDialogFooter>*/}
+            {/*            <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>*/}
+            {/*            <AlertDialogAction*/}
+            {/*                onClick={handleDelete}*/}
+            {/*                className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"*/}
+            {/*            >*/}
+            {/*                Delete*/}
+            {/*            </AlertDialogAction>*/}
+            {/*        </AlertDialogFooter>*/}
+            {/*    </AlertDialogContent>*/}
+            {/*</AlertDialog>*/}
 
             <Card>
                 <div className="w-full space-y-4 p-4">

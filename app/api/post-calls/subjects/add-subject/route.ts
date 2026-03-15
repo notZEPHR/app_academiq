@@ -20,18 +20,18 @@ export const POST = async (req: Request) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const formData = await req.formData()
+    const body = await req.json()
+
+    // const {data} = body
+    const {name, departmentId} = body
+    const classes = body.classes as string[]
+    const teachers = body.teachers as string[]
+
+    if (!name || !departmentId) {
+        return NextResponse.json({success: false, error: "Missing required fields"}, {status: 400})
+    }
 
     try {
-        const name = formData.get("name") as string;
-        const departmentId = formData.get("departmentId") as string;
-        const classes = formData.getAll("classes") as string[];
-        const teachers = formData.getAll("teachers") as string[];
-
-        if (!name || !departmentId) {
-            return NextResponse.json({success: false, error: "Missing required fields"}, {status: 400})
-        }
-
         await db.transaction(async (tx) => {
             const [newSubject] = await tx.insert(subject)
                 .values({

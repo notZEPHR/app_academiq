@@ -20,11 +20,18 @@ export const POST = async (req: NextRequest) => {
             );
         }
 
+        const sortedGrades = [...gradeScale].sort((a, b) => b.maxScore - a.maxScore);
         await db.transaction(async (tx) => {
-            for (const grade of gradeScale) {
+            for (let i = 0; i < sortedGrades.length; i++) {
+                const grade = sortedGrades[i];
+                const points = sortedGrades.length - i;
+
                 await tx.insert(grades).values({
                     organizationId,
-                    ...grade
+                    letterGrade: grade.letterGrade,
+                    minScore: grade.minScore,
+                    maxScore: grade.maxScore,
+                    points,
                 });
             }
 
