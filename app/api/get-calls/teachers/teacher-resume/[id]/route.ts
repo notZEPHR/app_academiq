@@ -7,7 +7,10 @@ import {db} from "@/drizzle";
 import {and, eq} from "drizzle-orm";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -15,7 +18,7 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const teacherId = req.headers.get("x-teacher-id")
+    const {id: teacherId} = await params;
 
     if (!teacherId) {
         return NextResponse.json({success: false, error: "Invalid teacher ID"}, {status: 400})

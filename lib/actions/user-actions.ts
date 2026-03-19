@@ -737,6 +737,44 @@ export const removeExam = async (id: string) => {
     });
 }
 
+type PeriodData = {
+    periods: {
+        id?: string
+        name: string
+        startTime: string
+        endTime: string
+    }[]
+}
+export const createPeriods = async (data: PeriodData) => {
+    const res = await fetch('/api/post-calls/periods/create-periods', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    })
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to create periods')
+    }
+    return resData
+}
+export const editPeriods = async (data: PeriodData) => {
+    const res = await fetch('/api/patch-calls/periods/edit-periods', {
+        method: 'PATCH',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    })
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to update periods')
+    }
+    return resData
+}
+
+
 type ResultData = {
     name: string
     classId: string
@@ -770,4 +808,53 @@ export const archiveResults = async (id: string) => {
         headers: {'content-type': 'application/json'},
         body: JSON.stringify({id})
     });
+}
+
+type TimetableData = {
+    id: string
+    periodId: string
+    monday?: string | null
+    tuesday?: string | null
+    wednesday?: string | null
+    thursday?: string | null
+    friday?: string | null
+}
+type AddTimetableData = {
+    classId: string
+    timetable: Omit<TimetableData, "id">[]
+}
+
+type EditTimetableData = {
+    classId: string
+    timetable: TimetableData[]
+}
+export const addTimetable = async (data: AddTimetableData) => {
+    const res = await fetch('/api/post-calls/timetable/add-timetable', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    });
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error || 'Failed to add schedule')
+    }
+
+    return resData
+}
+export const editTimetable = async (data: EditTimetableData) => {
+    const res = await fetch('/api/patch-calls/timetable/edit-timetable', {
+        method: 'PATCH',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    });
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error || 'Failed to update schedule')
+    }
+
+    return resData
 }

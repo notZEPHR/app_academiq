@@ -6,16 +6,23 @@ import {and, eq} from "drizzle-orm";
 import {studentGrade} from "@/drizzle/schema/student-grade-schema";
 import {grades} from "@/drizzle/schema/grade-schema";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ name: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
     if (!organizationId) {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
+    const {name: subjectName} = await params;
+
+    if (!subjectName) {
+        return NextResponse.json({success: false, error: "No subject found"}, {status: 400})
+    }
 
     try {
-        const subjectName = req.headers.get("x-subject-name") ?? "";
 
         const res = await db.transaction(
             async (tx) => {

@@ -17,6 +17,7 @@ import {
     Exam,
     Grade,
     PerformanceData,
+    Period,
     RecentActivityData,
     ResultsEntry,
     RevenueData,
@@ -25,6 +26,7 @@ import {
     Subject,
     Teacher,
     TeacherInfo,
+    Timetable,
     UpcomingEventsData,
     UserIdentity
 } from "@/types/utils";
@@ -104,9 +106,9 @@ export const getAllStudents = async () => {
     return await response.json();
 }
 export const getStudentById = async (id: string): Promise<StudentInfo[]> => {
-    const response = await fetch("/api/get-calls/students/student-by-id", {
+    const response = await fetch(`/api/get-calls/students/student-by-id/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -117,9 +119,9 @@ export const getStudentById = async (id: string): Promise<StudentInfo[]> => {
     return await response.json();
 }
 export const getStudentBehaviourNotes = async (id: string): Promise<BehaviorNote[]> => {
-    const response = await fetch("/api/get-calls/students/student-behaviour-notes", {
+    const response = await fetch(`/api/get-calls/students/student-behaviour-notes/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -145,9 +147,9 @@ export const getStudentResults = async (id: string): Promise<ResultsEntry[]> => 
     return res;
 }
 export const getStudentAttendance = async (id: string): Promise<AttendanceSummary[]> => {
-    const response = await fetch("/api/get-calls/students/student-attendance", {
+    const response = await fetch(`/api/get-calls/students/student-attendance/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -158,9 +160,9 @@ export const getStudentAttendance = async (id: string): Promise<AttendanceSummar
     return await response.json();
 }
 export const getStudentGuardians = async (id: string): Promise<StudentGuardian[]> => {
-    const response = await fetch("/api/get-calls/students/student-guardians", {
+    const response = await fetch(`/api/get-calls/students/student-guardians/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -175,9 +177,9 @@ export const getStudentsPerformance = async ({subjectName}: { subjectName?: stri
         throw new Error('Subject name is required')
     }
 
-    const response = await fetch('/api/get-calls/charts/student-performance', {
+    const response = await fetch(`/api/get-calls/charts/student-performance/${name}`, {
         method: 'GET',
-        headers: {"x-subject-name": subjectName},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -189,14 +191,14 @@ export const getStudentsPerformance = async ({subjectName}: { subjectName?: stri
 
     return Array.isArray(data) ? data : [];
 }
-export const getChildAttendance = async ({studentId}: { studentId?: string }): Promise<ChildAttendanceData[]> => {
-    if (!studentId) {
+export const getChildAttendance = async ({id}: { id?: string }): Promise<ChildAttendanceData[]> => {
+    if (!id) {
         throw new Error('Student ID is required')
     }
 
-    const response = await fetch('/api/get-calls/charts/child-attendance', {
+    const response = await fetch(`/api/get-calls/charts/child-attendance/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": studentId},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -208,14 +210,14 @@ export const getChildAttendance = async ({studentId}: { studentId?: string }): P
 
     return Array.isArray(data) ? data : [];
 }
-export const getChildPerformance = async ({studentId}: { studentId?: string }): Promise<ChildPerformanceData[]> => {
-    if (!studentId) {
+export const getChildPerformance = async ({id}: { id?: string }): Promise<ChildPerformanceData[]> => {
+    if (!id) {
         throw new Error('Student ID is required')
     }
 
-    const response = await fetch('/api/get-calls/charts/child-performance', {
+    const response = await fetch(`/api/get-calls/charts/child-performance/${id}`, {
         method: 'GET',
-        headers: {"x-student-id": studentId},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -257,9 +259,9 @@ export const getTeacherCount = async () => {
     return data.count;
 }
 export const getTeacherById = async (id: string): Promise<TeacherInfo[]> => {
-    const response = await fetch("/api/get-calls/teachers/teacher-by-id", {
+    const response = await fetch(`/api/get-calls/teachers/teacher-by-id/${id}`, {
         method: 'GET',
-        headers: {"x-teacher-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -284,9 +286,9 @@ export const getAllTeachers = async (): Promise<Teacher[]> => {
     return Array.isArray(res) ? res : [];
 }
 export const getTeacherClasses = async (id: string): Promise<Omit<Class, "department">[]> => {
-    const response = await fetch("/api/get-calls/teachers/teacher-classes", {
+    const response = await fetch(`/api/get-calls/teachers/teacher-classes/${id}`, {
         method: 'GET',
-        headers: {"x-teacher-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -297,9 +299,9 @@ export const getTeacherClasses = async (id: string): Promise<Omit<Class, "depart
     return await response.json();
 }
 export const getTeacherSubjects = async (id: string): Promise<Pick<Subject, "id" | "name" | "classes">[]> => {
-    const response = await fetch("/api/get-calls/teachers/teacher-subjects", {
+    const response = await fetch(`/api/get-calls/teachers/teacher-subjects/${id}`, {
         method: 'GET',
-        headers: {"x-teacher-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -310,9 +312,9 @@ export const getTeacherSubjects = async (id: string): Promise<Pick<Subject, "id"
     return await response.json();
 }
 export const getTeacherResume = async (id: string) => {
-    const response = await fetch("/api/get-calls/teachers/teacher-resume", {
+    const response = await fetch(`/api/get-calls/teachers/teacher-resume/${id}`, {
         method: 'GET',
-        headers: {"x-teacher-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -326,9 +328,9 @@ export const getTeacherResume = async (id: string) => {
 
 // Class Content
 export const getClassSubjects = async (id: string): Promise<Subject[]> => {
-    const response = await fetch("/api/get-calls/classes/class-subjects", {
+    const response = await fetch(`/api/get-calls/classes/class-subjects/${id}`, {
         method: 'GET',
-        headers: {"x-class-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -339,9 +341,9 @@ export const getClassSubjects = async (id: string): Promise<Subject[]> => {
     return await response.json();
 }
 export const getClassStudents = async (id: string): Promise<ClassStudents[]> => {
-    const response = await fetch("/api/get-calls/classes/class-students", {
+    const response = await fetch(`/api/get-calls/classes/class-students/${id}`, {
         method: 'GET',
-        headers: {"x-class-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -445,12 +447,9 @@ type ClassAttendance = {
     date?: string;
 }
 export const getClassAttendance = async ({id, date}: ClassAttendance): Promise<Attendance[]> => {
-    const response = await fetch('/api/get-calls/attendance/class-attendance', {
+    const response = await fetch(`/api/get-calls/attendance/class-attendance/${id}?date=${date}`, {
         method: 'GET',
-        headers: {
-            "x-class-id": id,
-            ...(date ? {"x-date": date} : {})
-        },
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -478,9 +477,9 @@ export const getAllDepartments = async (): Promise<Department[]> => {
     return Array.isArray(res) ? res : [];
 }
 export const getDepartmentById = async (id: string): Promise<Department[]> => {
-    const response = await fetch('/api/get-calls/departments/department-by-id', {
+    const response = await fetch(`/api/get-calls/departments/department-by-id/${id}`, {
         method: 'GET',
-        headers: {"x-department-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -535,9 +534,9 @@ export const getDepartmentSubjects = async (): Promise<DepartmentSubjects[]> => 
 
 // Results Content
 export const getClassResults = async (id: string): Promise<ClassResults[]> => {
-    const response = await fetch('/api/get-calls/results/class-results', {
+    const response = await fetch(`/api/get-calls/results/class-results/${id}`, {
         method: 'GET',
-        headers: {"x-class-id": id},
+        headers: {"content-type": "application/json"},
         credentials: 'include',
     })
 
@@ -562,6 +561,36 @@ export const getAllGrades = async (): Promise<Grade[]> => {
 
     const {res} = await response.json();
     return res ? [res] : [];
+}
+
+// Period Content
+export const getAllPeriods = async (): Promise<Period[]> => {
+    const response = await fetch('/api/get-calls/periods/all-periods', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res ? [res] : [];
+}
+
+// Timetable Content
+export const getClassTimetable = async (id: string): Promise<Timetable[]> => {
+    const response = await fetch(`/api/get-calls/timetable/class-timetable/${id}`, {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res ? res : []
 }
 
 // Role Based Content

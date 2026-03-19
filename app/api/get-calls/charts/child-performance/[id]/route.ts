@@ -5,7 +5,10 @@ import {NextRequest, NextResponse} from "next/server";
 import {subject} from "@/drizzle/schema/subject-schema";
 import {studentGrade} from "@/drizzle/schema/student-grade-schema";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -13,10 +16,10 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const studentId = req.headers.get("x-student-id")
+    const {id: studentId} = await params;
 
     if (!studentId) {
-        throw new Error("Student ID not found")
+        return NextResponse.json({success: false, error: "No student ID found"}, {status: 400})
     }
 
     const res = await db

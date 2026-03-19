@@ -5,7 +5,10 @@ import {and, eq, sql} from "drizzle-orm";
 import {classes} from "@/drizzle/schema/class-schema";
 import {student} from "@/drizzle/schema/student-schema";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -13,7 +16,7 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const classId = req.headers.get("x-class-id")
+    const {id: classId} = await params;
 
     if (!classId) {
         return NextResponse.json({success: false, error: "Invalid class ID"}, {status: 400})

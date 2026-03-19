@@ -141,12 +141,12 @@ export const PATCH = async (req: NextRequest) => {
 
             await tx
                 .delete(teacherSubject)
-                .where(eq(teacherSubject.teacherId, teacherId))
+                .where(eq(teacherSubject.teacherId, id))
 
             if (subjectId.length > 0) {
                 await tx.insert(teacherSubject).values(
                     subjectId.map(subId => ({
-                        teacherId,
+                        teacherId: id,
                         subjectId: subId
                     }))
                 )

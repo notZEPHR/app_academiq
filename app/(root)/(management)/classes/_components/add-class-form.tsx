@@ -81,9 +81,8 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
             setIsComplete(true)
             onCompleteChange?.(true)
             toast.success("Class added successfully")
-            queryClient.invalidateQueries({
-                queryKey: ['all-classes'],
-            })
+            queryClient.invalidateQueries({queryKey: ['all-classes']})
+            queryClient.invalidateQueries({queryKey: ['departments']})
         },
         onError: (error) => {
             toast.error(error.message || "Failed to add class")

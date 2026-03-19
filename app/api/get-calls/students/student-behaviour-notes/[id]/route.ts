@@ -5,7 +5,10 @@ import {and, desc, eq} from "drizzle-orm";
 import {behaviourNote} from "@/drizzle/schema/behaviour-note-schema";
 
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -13,7 +16,7 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const studentId = req.headers.get("x-student-id");
+    const {id: studentId} = await params;
 
     if (!studentId) {
         throw new Error("Student ID not found")

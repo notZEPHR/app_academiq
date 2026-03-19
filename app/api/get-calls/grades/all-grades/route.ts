@@ -19,6 +19,7 @@ export const GET = async () => {
 
     const res = await db
         .select({
+            id: grades.id,
             letterGrade: grades.letterGrade,
             minScore: grades.minScore,
             maxScore: grades.maxScore,

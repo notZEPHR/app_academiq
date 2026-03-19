@@ -451,9 +451,9 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                                 <Select
                                     value={selectedClassId ?? ""}
                                     onValueChange={setSelectedClassId}
-                                    disabled={loadingClasses || allClasses?.length === 0}
+                                    disabled={allClasses?.length === 0}
                                 >
-                                    <SelectTrigger className="h-8 w-fit px-4 space-x-2">
+                                    <SelectTrigger className="h-9 w-fit px-4 space-x-2">
                                         <SelectValue placeholder="Select Class"/>
                                     </SelectTrigger>
                                     <SelectContent>

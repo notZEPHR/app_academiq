@@ -236,12 +236,6 @@ interface Content {
     subject: string;
 }
 
-export interface Timetable {
-    id: string;
-    time: string;
-    data: Content[]
-}
-
 export type Assignment = Omit<Exam, "status">
 
 export type AnnouncementCategory =
@@ -319,9 +313,35 @@ export interface Invitation {
 }
 
 export type Grade = {
+    id: string;
     letterGrade: string;
     minScore: number;
     maxScore: number;
+}
+
+export type Period = {
+    id: string;
+    name: string;
+    position: number;
+    startTime: string;
+    endTime: string;
+}
+
+export type Timetable = {
+    id: string;
+    periodId: string;
+    day: string;
+    startTime: string;
+    endTime: string;
+    position: number;
+    subject: string;
+    subjectId: string;
+    teachers: {
+        id: string;
+        name: string;
+        image: string | null;
+        hireDate: string;
+    }[]
 }
 
 export type AdminStats = {

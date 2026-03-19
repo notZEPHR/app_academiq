@@ -11,7 +11,10 @@ import {studentGrade} from "@/drizzle/schema/student-grade-schema";
 import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
 
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -19,7 +22,7 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const studentId = req.headers.get("x-student-id")
+    const {id: studentId} = await params
 
     if (!studentId) {
         return NextResponse.json({success: false, error: "Invalid student ID"}, {status: 400})
@@ -30,22 +33,49 @@ export const GET = async (req: NextRequest) => {
             .select({
                 studentId: student.id,
                 averageGrade: sql<number>`
-  ROUND(
-    AVG(${studentGrade.score})::NUMERIC,
-    1
-  )
-`,
-attendanceRate: sql<number>`
-  ROUND(
+                    ROUND
+                    (
+    AVG(
+                    ${studentGrade.score}
+                    )
+                    :
+                    :
+                    NUMERIC,
+                    1
+                    )
+                `,
+                attendanceRate: sql<number>`
+                    ROUND
+                    (
     (
-      COUNT(${studentAttendance.id})
-      FILTER (WHERE ${studentAttendance.status} = 'present')
-    )::NUMERIC
-    / NULLIF(COUNT(${studentAttendance.id}), 0)
-    * 100,
-    1
-  )
-`,
+      COUNT(
+                    ${studentAttendance.id}
+                    )
+                    FILTER
+                    (
+                    WHERE
+                    ${studentAttendance.status}
+                    =
+                    'present'
+                    )
+                    )
+                    :
+                    :
+                    NUMERIC
+                    /
+                    NULLIF
+                    (
+                    COUNT
+                    (
+                    ${studentAttendance.id}
+                    ),
+                    0
+                    )
+                    *
+                    100,
+                    1
+                    )
+                `,
             })
             .from(student)
             .leftJoin(studentGrade, eq(studentGrade.studentId, student.id))

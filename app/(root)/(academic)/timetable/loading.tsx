@@ -1,6 +1,5 @@
 import React from 'react'
 import {Card, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
-import {Select, SelectContent, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Skeleton} from "@/components/ui/skeleton";
 
 const Loading = () => {
@@ -27,14 +26,7 @@ const Loading = () => {
                     </CardHeader>
 
                     <div className="p-5">
-                        <Select disabled>
-                            <SelectTrigger className="w-fit sm:w-[180px]">
-                                <SelectValue placeholder="Select class"/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                Select class
-                            </SelectContent>
-                        </Select>
+                        <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
                     </div>
                 </div>
                 <div className="p-6 pt-0">

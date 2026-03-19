@@ -10,7 +10,10 @@ import {alias} from "drizzle-orm/pg-core";
 import {classes} from "@/drizzle/schema/class-schema";
 import {subject} from "@/drizzle/schema/subject-schema";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -18,7 +21,7 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const departmentId = req.headers.get("x-department-id")
+    const {id: departmentId} = await params;
 
     if (!departmentId) {
         return NextResponse.json({success: false, error: "Invalid department ID"}, {status: 400})

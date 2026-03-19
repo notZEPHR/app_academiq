@@ -633,95 +633,198 @@ export const editResultSchema = z.object({
 
 
 // Form Schema for adding and editing a timetable/schedule
-export const addScheduleSchema = z.object({
-    class: z
+const periodSchema = z.object({
+    name: z
         .string()
-        .min(1, "Please select a class")
+        .min(1, "Period name is required")
         .transform(v => v.toLowerCase()),
     startTime: z
         .string()
-        .min(1, "Please select a start time"),
+        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format"),
     endTime: z
         .string()
-        .min(1, "Please select an end time"),
-    monday: z
-        .string()
-        .min(1, "Please select a subject for Monday")
-        .transform(v => v.toLowerCase()),
-    tuesday: z
-        .string()
-        .min(1, "Please select a subject for Tuesday")
-        .transform(v => v.toLowerCase()),
-    wednesday: z
-        .string()
-        .min(1, "Please select a subject for Wednesday")
-        .transform(v => v.toLowerCase()),
-    thursday: z
-        .string()
-        .min(1, "Please select a subject for Thursday")
-        .transform(v => v.toLowerCase()),
-    friday: z
-        .string()
-        .min(1, "Please select a subject for Friday")
-        .transform(v => v.toLowerCase()),
-}).refine((data) => {
+        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format"),
+})
+
+const addPeriodSchema = periodSchema
+const editPeriodSchema = periodSchema.extend({
+    id: z.string().optional(),
+})
+
+export const createPeriodsSchema = z.object({
+    periods: z.array(addPeriodSchema).min(1, "Please add at least one period")
+}).superRefine((data, ctx) => {
     // Validate that end time is after start time
-    const [startHours, startMinutes] = data.startTime.split(':').map(Number);
-    const [endHours, endMinutes] = data.endTime.split(':').map(Number);
-    const startTotal = startHours * 60 + startMinutes;
-    const endTotal = endHours * 60 + endMinutes;
-    return endTotal > startTotal;
-}, {
-    message: "End time must be after start time",
-    path: ["endTime"],
+    const toMinutes = (time: string) => {
+        const [h, m] = time.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    const seenNames = new Set<string>();
+    const seenStartTimes = new Set<string>();
+    const seenEndTimes = new Set<string>();
+
+    data.periods.forEach((p, i) => {
+        if (seenNames.has(p.name)) {
+            ctx.addIssue({
+                code: "custom",
+                message: `Duplicate period name: ${p.name}`,
+                path: ["periods", i, "name"],
+            });
+        }
+
+        seenNames.add(p.name)
+
+        if (seenStartTimes.has(p.startTime)) {
+            ctx.addIssue({
+                code: "custom",
+                message: `Duplicate start time: ${p.startTime}`,
+                path: ["periods", i, "startTime"],
+            });
+        }
+        seenStartTimes.add(p.startTime)
+
+        if (seenEndTimes.has(p.endTime)) {
+            ctx.addIssue({
+                code: "custom",
+                message: `Duplicate end time: ${p.endTime}`,
+                path: ["periods", i, "endTime"],
+            });
+        }
+        seenStartTimes.add(p.endTime)
+    })
+    const sorted = data.periods
+        .map((p, i) => ({...p, index: i}))
+        .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime)
+        );
+
+    for (let i = 0; i < sorted.length; i++) {
+        const start = toMinutes(sorted[i].startTime);
+        const end = toMinutes(sorted[i].endTime);
+        if (end <= start) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Period end time must be after start time",
+                path: ["periods", sorted[i].index, "endTime"],
+            });
+        }
+
+        if (i > 0) {
+            const prevEnd = toMinutes(sorted[i - 1].endTime);
+
+            if (start < prevEnd) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Periods cannot overlap",
+                    path: ["periods", sorted[i].index, "startTime"],
+                });
+            }
+        }
+    }
 });
+
+export const editPeriodsSchema = z.object({
+    periods: z.array(editPeriodSchema).min(1, "Please add at least one period")
+}).superRefine((data, ctx) => {
+    // Validate that end time is after start time
+    const toMinutes = (time: string) => {
+        const [h, m] = time.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    const seenNames = new Set<string>();
+    const seenStartTimes = new Set<string>();
+    const seenEndTimes = new Set<string>();
+
+    data.periods.forEach((p, i) => {
+        if (seenNames.has(p.name)) {
+            ctx.addIssue({
+                code: "custom",
+                message: `Duplicate period name: ${p.name}`,
+                path: ["periods", i, "name"],
+            });
+        }
+
+        seenNames.add(p.name)
+
+        if (seenStartTimes.has(p.startTime)) {
+            ctx.addIssue({
+                code: "custom",
+                message: `Duplicate start time: ${p.startTime}`,
+                path: ["periods", i, "startTime"],
+            });
+        }
+        seenStartTimes.add(p.startTime)
+
+        if (seenEndTimes.has(p.endTime)) {
+            ctx.addIssue({
+                code: "custom",
+                message: `Duplicate end time: ${p.endTime}`,
+                path: ["periods", i, "endTime"],
+            });
+        }
+        seenStartTimes.add(p.endTime)
+    })
+    const sorted = data.periods
+        .map((p, i) => ({...p, index: i}))
+        .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime)
+        );
+
+    for (let i = 0; i < sorted.length; i++) {
+        const start = toMinutes(sorted[i].startTime);
+        const end = toMinutes(sorted[i].endTime);
+        if (end <= start) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Period end time must be after start time",
+                path: ["periods", sorted[i].index, "endTime"],
+            });
+        }
+
+        if (i > 0) {
+            const prevEnd = toMinutes(sorted[i - 1].endTime);
+
+            if (start < prevEnd) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Periods cannot overlap",
+                    path: ["periods", sorted[i].index, "startTime"],
+                });
+            }
+        }
+    }
+});
+
+
+const timetableSchema = z.object({
+    periodId: z
+        .string()
+        .min(1, "Period name is required"),
+    monday: z.string().optional().nullable(),
+    tuesday: z.string().optional().nullable(),
+    wednesday: z.string().optional().nullable(),
+    thursday: z.string().optional().nullable(),
+    friday: z.string().optional().nullable(),
+})
+
+const addTimetableSchema = timetableSchema
+const editTimetableSchema = timetableSchema.extend({
+    id: z.string().min(1, "Timetable ID is required"),
+})
+
+export const addScheduleSchema = z.object({
+    classId: z
+        .string()
+        .min(1, "Please select a class"),
+    timetable: z.array(addTimetableSchema).min(1, "Please add at least one schedule")
+})
 
 export const editScheduleSchema = z.object({
-    id: z
+    classId: z
         .string()
-        .min(1, "Schedule ID is required"),
-    class: z
-        .string()
-        .min(1, "Please select a class")
-        .transform(v => v.toLowerCase()),
-    startTime: z
-        .string()
-        .min(1, "Please select a start time"),
-    endTime: z
-        .string()
-        .min(1, "Please select an end time"),
-    monday: z
-        .string()
-        .min(1, "Please select a subject for Monday")
-        .transform(v => v.toLowerCase()),
-    tuesday: z
-        .string()
-        .min(1, "Please select a subject for Tuesday")
-        .transform(v => v.toLowerCase()),
-    wednesday: z
-        .string()
-        .min(1, "Please select a subject for Wednesday")
-        .transform(v => v.toLowerCase()),
-    thursday: z
-        .string()
-        .min(1, "Please select a subject for Thursday")
-        .transform(v => v.toLowerCase()),
-    friday: z
-        .string()
-        .min(1, "Please select a subject for Friday")
-        .transform(v => v.toLowerCase()),
-}).refine((data) => {
-    // Validate that end time is after start time
-    const [startHours, startMinutes] = data.startTime.split(':').map(Number);
-    const [endHours, endMinutes] = data.endTime.split(':').map(Number);
-    const startTotal = startHours * 60 + startMinutes;
-    const endTotal = endHours * 60 + endMinutes;
-    return endTotal > startTotal;
-}, {
-    message: "End time must be after start time",
-    path: ["endTime"],
-});
-
+        .min(1, "Please select a class"),
+    timetable: z.array(editTimetableSchema).min(1, "Please add at least one schedule")
+})
 
 // Form Schema for adding and editing an assignment
 export const addAssignmentSchema = z.object({

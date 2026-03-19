@@ -323,6 +323,14 @@ export const initialMessages: Message[] = [
     },
 ];
 
+export const days = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+]
+
 export const mockAnnouncements: Announcement[] = [
     {
         id: "1",

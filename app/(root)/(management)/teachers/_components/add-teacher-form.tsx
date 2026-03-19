@@ -53,9 +53,7 @@ const variants = {
 const formatNida = (nida: string) => {
     const digits = nida.replace(/\D/g, "");
     const parts = [
-        digits.slice(0, 4),
-        digits.slice(4, 6),
-        digits.slice(6, 8),
+        digits.slice(0, 8),
         digits.slice(8, 13),
         digits.slice(13, 18),
         digits.slice(18, 20),
@@ -156,6 +154,7 @@ export default function AddTeacherForm() {
     const resetAll = () => {
         setStep(0);
         setIsComplete(false);
+        setPreviewUrl("")
         reset();
     };
 

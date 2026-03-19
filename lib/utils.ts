@@ -168,6 +168,15 @@ export const formatDate = (date: Date, options?: FormatDateOptions) => {
     }).format(new Date(date));
 }
 
+export const formatMonthYear = (input: string) => {
+    const date = new Date(input);
+
+    return date.toLocaleString("en-US", {
+        month: "long",
+        year: "numeric"
+    })
+}
+
 export const formatUserNida = (value: string | number) => {
     const digits = value.toString().replace(/\D/g, "");
 

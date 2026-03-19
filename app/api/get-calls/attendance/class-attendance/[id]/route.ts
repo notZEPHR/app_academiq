@@ -10,7 +10,10 @@ import {behaviourNote} from "@/drizzle/schema/behaviour-note-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async (
+    req: NextRequest,
+    {params}: { params: Promise<{ id: string }> }
+) => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
 
@@ -18,13 +21,14 @@ export const GET = async (req: NextRequest) => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const classId = req.headers.get("x-class-id")
+    const {id: classId} = await params;
 
     if (!classId) {
         return NextResponse.json({success: false, error: "Invalid Class ID"}, {status: 400})
     }
 
-    const date = req.headers.get("x-date")
+    const {searchParams} = new URL(req.url);
+    const date = searchParams.get("date")
 
     try {
         const [sessionRes] = await db

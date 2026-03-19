@@ -20,8 +20,8 @@ export const PATCH = async (req: Request) => {
     const body = await req.json()
 
     try {
-        const {id, data} = body
-        const {name, head} = data
+        const {data} = body
+        const {id, name, head} = data
 
         if (!id || !name || !head) {
             return NextResponse.json({success: false, error: "Missing required fields"}, {status: 400})

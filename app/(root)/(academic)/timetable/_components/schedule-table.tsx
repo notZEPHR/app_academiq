@@ -1,12 +1,11 @@
 "use client"
 
-import React from 'react'
+import React, {useState} from 'react'
 import {Button} from "@/components/ui/button";
 import {Edit, Plus} from "lucide-react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
-import {Timetable} from "@/types/utils";
 import {HoverCard, HoverCardContent, HoverCardTrigger} from "@/components/ui/hover-card";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {
@@ -18,126 +17,89 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import AddScheduleForm from "./add-schedule-form";
-import EditScheduleForm from "./edit-schedule-form";
 import {useAuthStore} from "@/lib/store/auth-store";
+import CreatePeriodsForm from "./create-periods-form";
+import {useQuery} from "@tanstack/react-query";
+import {getAllClasses, getAllPeriods, getClassTimetable} from "@/lib/actions/db-queries";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import EditScheduleForm from "./edit-schedule-form";
+import {capitalizeFirstLetter, formatMonthYear, initials} from "@/lib/utils";
+import {days} from "@/constants/utils";
+import {Skeleton} from "@/components/ui/skeleton";
+import EditPeriodsForm from "@/app/(root)/(academic)/timetable/_components/edit-periods-form";
 
-const timetable: Timetable[] = [
-    {
-        id: "1",
-        time: "08:00 - 08:55",
-        data: [
-            {day: "monday", subject: "Mathematics"},
-            {day: "tuesday", subject: "Science"},
-            {day: "wednesday", subject: "English"},
-            {day: "thursday", subject: "Mathematics"},
-            {day: "friday", subject: "Science"},
-        ],
-    },
-    {
-        id: "2",
-        time: "09:00 - 9:55",
-        data: [
-            {day: "monday", subject: "Science"},
-            {day: "tuesday", subject: "Mathematics"},
-            {day: "wednesday", subject: "Science"},
-            {day: "thursday", subject: "English"},
-            {day: "friday", subject: "Mathematics"},
-        ],
-    },
-    {
-        id: "3",
-        time: "10:00 - 10:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "4",
-        time: "11:00 - 11:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "5",
-        time: "12:00 - 12:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "6",
-        time: "13:00 - 13:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "8",
-        time: "14:00 - 14:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "9",
-        time: "15:00 - 15:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "10",
-        time: "16:00 - 16:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-    {
-        id: "11",
-        time: "17:00 - 17:55",
-        data: [
-            {day: "monday", subject: "English"},
-            {day: "tuesday", subject: "English"},
-            {day: "wednesday", subject: "Mathematics"},
-            {day: "thursday", subject: "Science"},
-            {day: "friday", subject: "English"},
-        ],
-    },
-];
 
-const classes = ["6A", "6B", "6C", "6D", "7A", "7B", "7C", "7D"]
+type TeacherInfo = {
+    id: string;
+    name: string;
+    image: string | null;
+    hireDate: string;
+}
+
 
 const Scheduletable = () => {
     const role = useAuthStore((state) => state.user?.userRole)
+    const [isFormComplete, setIsFormComplete] = useState(false);
+    const [isEditTimetableFormComplete, setIsEditTimetableFormComplete] = useState(false);
+    const [isEditPeriodFormComplete, setIsEditPeriodFormComplete] = useState(false);
+    const [openEditTimetable, setOpenEditTimetable] = useState(false);
+    const [openEditPeriods, setOpenEditPeriods] = useState(false);
+    const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
+
+    const {data: allClasses, isLoading: loadingClasses} = useQuery({
+        queryKey: ["all-classes"],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const classes = (allClasses ?? []).map((cls) => ({
+        id: cls.id,
+        name: cls.name,
+    }))
+
+    React.useEffect(() => {
+        if (allClasses?.length) {
+            setSelectedClassId(allClasses[0].id);
+        }
+    }, [allClasses]);
+
+    const {data: periodData} = useQuery({
+        queryKey: ["periods"],
+        queryFn: getAllPeriods,
+        staleTime: Infinity,
+    })
+
+    const periods = periodData ?? []
+
+    const {data: classTimetable, isLoading: loadingClassTimetable} = useQuery({
+        queryKey: ["class-timetable", selectedClassId],
+        queryFn: ({queryKey}) => {
+            const selectedClassId = queryKey[1];
+            if (!selectedClassId) return Promise.resolve([]);
+            return getClassTimetable(selectedClassId)
+        },
+        enabled: !!selectedClassId,
+        staleTime: Infinity,
+    })
+
+    const data = classTimetable ?? []
+
+    const timetable = Object.values(
+        data.reduce((acc, row) => {
+            if (!acc[row.position]) {
+                acc[row.position] = {
+                    position: row.position,
+                    startTime: row.startTime,
+                    endTime: row.endTime,
+                    days: {}
+                }
+            }
+
+            acc[row.position].days[row.day] = row;
+
+            return acc
+        }, {} as Record<number, any>)
+    ).sort((a, b) => a.position - b.position)
 
     return (
         <div className="space-y-6">
@@ -154,33 +116,81 @@ const Scheduletable = () => {
                 </div>
                 {role === "admin" && (
                     <div className="flex gap-2">
-                        <Dialog>
-                            <DialogTrigger asChild>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
                                 <Button variant="outline" className="cursor-pointer">
                                     <Edit className="h-4 w-4"/>
                                 </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-3xl rounded-lg p-4">
-                                <DialogHeader className="px-6 pt-6">
-                                    <DialogTitle className="text-3xl">Update schedule</DialogTitle>
-                                    <DialogDescription>Update schedule information</DialogDescription>
-                                </DialogHeader>
-                                <EditScheduleForm/>
-                            </DialogContent>
-                        </Dialog>
-                        <Dialog>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="pt-2">
+                                <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenEditTimetable(true)
+                                    }}
+                                >
+                                    Edit timetable
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenEditPeriods(true)
+                                    }}
+                                >
+                                    Edit periods
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Dialog onOpenChange={(open) => {
+                            if (!open) {
+                                setIsFormComplete(false);
+                            }
+                        }}>
                             <DialogTrigger asChild>
                                 <Button className="cursor-pointer">
                                     <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">Add Schedule</span>
+                                    <span className="action-btn">
+                                        {!periods.length ? (
+                                            "Create Periods"
+                                        ) : (
+                                            "Add Schedule"
+                                        )}
+                                    </span>
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-3xl rounded-lg p-4">
-                                <DialogHeader className="px-6 pt-6">
-                                    <DialogTitle className="text-3xl">Create a schedule</DialogTitle>
-                                    <DialogDescription>Add a schedule for all classes in your school</DialogDescription>
-                                </DialogHeader>
-                                <AddScheduleForm/>
+                                {!isFormComplete && (
+                                    <DialogHeader className="px-6 pt-6">
+                                        <DialogTitle className="text-3xl">
+                                            {!periods.length ? (
+                                                "Create Periods"
+                                            ) : (
+                                                "Create Schedule"
+                                            )}
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            {!periods.length ? (
+                                                "Create periods for the timetable"
+                                            ) : (
+                                                "Add a schedule for all classes in your school"
+                                            )}
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                )}
+                                {!periods.length ? (
+                                    <CreatePeriodsForm
+                                        className="shadow-none bg-transparent"
+                                        onCompleteChange={setIsFormComplete}
+                                    />
+                                ) : (
+                                    <AddScheduleForm
+                                        periods={periods}
+                                        className="shadow-none bg-transparent"
+                                        onCompleteChange={setIsFormComplete}
+                                    />
+                                )}
                             </DialogContent>
                         </Dialog>
                     </div>
@@ -195,16 +205,26 @@ const Scheduletable = () => {
                     </CardHeader>
 
                     <div className="p-5">
-                        <Select>
-                            <SelectTrigger className="w-fit sm:w-[180px]">
-                                <SelectValue placeholder="Select class"/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {classes.map((cls, index) => (
-                                    <SelectItem key={index} value={cls}>{cls}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        {classes.length > 0 && (
+                            <Select
+                                value={selectedClassId ?? ""}
+                                onValueChange={setSelectedClassId}
+                                disabled={allClasses?.length === 0}
+                            >
+                                <SelectTrigger className="h-9 w-fit px-4 space-x-2">
+                                    <SelectValue placeholder="Select class"/>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {loadingClasses ? (
+                                        <SelectItem value="loading">Loading...</SelectItem>
+                                    ) : (
+                                        classes.map((cls) => (
+                                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                                        ))
+                                    )}
+                                </SelectContent>
+                            </Select>
+                        )}
                     </div>
                 </div>
                 <CardContent>
@@ -212,54 +232,139 @@ const Scheduletable = () => {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Time</TableHead>
-                                {timetable[0].data.map((row, index) => (
-                                    <TableHead key={index}>
-                                        {row.day.charAt(0).toUpperCase() + row.day.slice(1)}
+                                {days.map((day) => (
+                                    <TableHead key={day}>
+                                        {capitalizeFirstLetter(day)}
                                     </TableHead>
                                 ))}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {timetable.map((row, index) => (
-                                <TableRow key={index}>
-                                    <TableCell className="font-medium">{row.time}</TableCell>
-                                    {row.data.map((cell, index) => (
-                                        <TableCell key={index}>
-                                            <HoverCard>
-                                                <HoverCardTrigger
-                                                    className="cursor-pointer"
-                                                    asChild>
-                                                    <Button variant="link" className="text-foreground">
-                                                        {cell.subject}
-                                                    </Button>
-                                                </HoverCardTrigger>
-                                                <HoverCardContent>
-                                                    <div className="flex gap-4">
-                                                        <Avatar>
-                                                            <AvatarImage src="https://github.com/vercel.png"/>
-                                                            <AvatarFallback>SL</AvatarFallback>
-                                                        </Avatar>
-                                                        <div className="space-y-1">
-                                                            <h4 className="text-sm font-semibold">Mr. Somoye
-                                                                Ligombela</h4>
-                                                            {/*<p className="text-sm">*/}
-                                                            {/*    The React Framework – created and maintained by @vercel.*/}
-                                                            {/*</p>*/}
-                                                            <div className="text-muted-foreground text-xs">
-                                                                Joined December 2021
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </HoverCardContent>
-                                            </HoverCard>
+                            {(loadingClasses || !selectedClassId || loadingClassTimetable) ? (
+                                Array.from({length: 10}).map((_, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell>
+                                            <Skeleton className="h-5 w-full rounded-md"/>
                                         </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))}
+                                        {Array.from({length: 5}).map((_, i) => {
+                                            return (
+                                                <TableCell key={i}>
+                                                    <Skeleton className="h-5 w-full rounded-md"/>
+                                                </TableCell>
+                                            )
+                                        })}
+                                    </TableRow>
+                                ))
+                            ) : (
+                                timetable.length ? (
+                                    timetable.map((row) => (
+                                        <TableRow key={row.position}>
+                                            <TableCell
+                                                className="font-medium">{row.startTime.slice(0, 5)} - {row.endTime.slice(0, 5)}</TableCell>
+                                            {days.map((day) => {
+                                                const cell = row.days[day];
+
+                                                return (
+                                                    <TableCell key={day}>
+                                                        {cell ? (
+                                                            <HoverCard>
+                                                                <HoverCardTrigger
+                                                                    className="cursor-pointer"
+                                                                    asChild>
+                                                                    <Button variant="link" className="text-foreground">
+                                                                        {capitalizeFirstLetter(cell.subject)}
+                                                                    </Button>
+                                                                </HoverCardTrigger>
+                                                                <HoverCardContent>
+                                                                    {cell.teachers.map((t: TeacherInfo) => (
+                                                                        <div key={t.id} className="flex gap-4">
+                                                                            <Avatar>
+                                                                                <AvatarImage
+                                                                                    src={t.image ?? ""}
+                                                                                    alt={t.name}
+                                                                                />
+                                                                                <AvatarFallback>{initials(t.name)}</AvatarFallback>
+                                                                            </Avatar>
+                                                                            <div className="space-y-1">
+                                                                                <h4 className="text-sm font-semibold">{capitalizeFirstLetter(t.name)}</h4>
+                                                                                <div
+                                                                                    className="text-muted-foreground text-xs">
+                                                                                    Joined {formatMonthYear(t.hireDate)}
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </HoverCardContent>
+                                                            </HoverCard>
+                                                        ) : (
+                                                            <span className="text-muted-foreground text-sm">-</span>
+                                                        )}
+                                                    </TableCell>
+                                                )
+                                            })}
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={days.length + 1}
+                                                   className="text-center text-muted-foreground pt-10">
+                                            No schedule available
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            )}
                         </TableBody>
                     </Table>
                 </CardContent>
             </Card>
+
+            <Dialog open={openEditTimetable}
+                    onOpenChange={(open) => {
+                        setOpenEditTimetable(open);
+                        if (!open) {
+                            setIsEditTimetableFormComplete(false);
+                        }
+                    }}
+            >
+                <DialogContent className="max-w-3xl rounded-lg p-4">
+                    {!isEditTimetableFormComplete && (
+                        <DialogHeader className="px-6 pt-6">
+                            <DialogTitle className="text-3xl">Update class timetable</DialogTitle>
+                            <DialogDescription>Update timetable information</DialogDescription>
+                        </DialogHeader>
+                    )}
+                    <EditScheduleForm
+                        periods={periods}
+                        timetable={data}
+                        classId={selectedClassId ?? ""}
+                        onCompleteChange={setIsEditTimetableFormComplete}
+                    />
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={openEditPeriods}
+                    onOpenChange={(open) => {
+                        setOpenEditPeriods(open);
+                        if (!open) {
+                            setIsEditPeriodFormComplete(false);
+                        }
+                    }}
+            >
+                <DialogContent className="max-w-3xl rounded-lg p-4">
+                    {!isEditPeriodFormComplete && (
+                        <DialogHeader className="px-6 pt-6">
+                            <DialogTitle className="text-3xl">Update period structure</DialogTitle>
+                            <DialogDescription>Update periods for timetables</DialogDescription>
+                        </DialogHeader>
+                    )}
+                    {periods.length && (
+                        <EditPeriodsForm
+                            periodData={periods}
+                            onCompleteChange={setIsEditPeriodFormComplete}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }
