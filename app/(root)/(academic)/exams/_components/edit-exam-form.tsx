@@ -23,11 +23,11 @@ import {useExamStore} from "@/lib/store/exam-store";
 
 type formSchema = z.infer<typeof editExamSchema>
 
-interface ClassFormProps {
+interface ExamFormProps {
     initialData: Exam;
 }
 
-export default function EditClassForm({initialData}: ClassFormProps) {
+export default function EditExamForm({initialData}: ExamFormProps) {
     const open = useExamStore((s) => s.open)
     const closeDialog = useExamStore((s) => s.closeDialog)
 

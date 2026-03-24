@@ -1,20 +1,20 @@
 import {date, index, pgTable, text, time, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
-import {announcementCategory} from "@/drizzle/enums";
+import {announcementAudience, announcementPriority} from "@/drizzle/enums";
 
-export const announcementSchema = pgTable("announcement", {
+export const announcement = pgTable("announcement", {
         id: uuid().defaultRandom().primaryKey(),
         organizationId: text("organization_id")
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
         name: text().notNull(),
-        category: announcementCategory().notNull(),
-        receivers: text("receivers")
+        audienceType: announcementAudience("audience_type").notNull(),
+        roles: text("roles")
             .array()
             .$type<string[]>(),
         date: date("date").notNull(),
         time: time("time").notNull(),
-        priority: text("priority").notNull(),
+        priority: announcementPriority("priority").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -29,16 +29,16 @@ export const announcementSchema = pgTable("announcement", {
             t.organizationId,
             t.date
         ),
-        orgCategoryIndex: index("org_category_idx").on(
+        orgAudienceIndex: index("org_audience_idx").on(
             t.organizationId,
-            t.category
+            t.audienceType
         ),
-        orgCategoryDateIndex: index("org_category_date_idx").on(
+        orgAudienceDateIndex: index("org_audience_date_idx").on(
             t.organizationId,
-            t.category,
+            t.audienceType,
             t.date
         ),
-        receiversGinIndex: index("receivers_gin_idx").on(
-            t.receivers,
+        rolesGinIndex: index("roles_gin_idx").on(
+            t.roles,
         )
     }))

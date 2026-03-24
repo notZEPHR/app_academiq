@@ -7,8 +7,8 @@ import {Role} from "@/lib/sidebar-data";
 export default async function AnnouncementsPage() {
     const session = await requireAuth()
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
+    const user_role = session.user.userRole as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
     return (
         <div className="space-y-6">
@@ -16,20 +16,18 @@ export default async function AnnouncementsPage() {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Announcements</h1>
                     <p className="text-muted-foreground">
-                        {role === "admin" ? (
+                        {user_role === "admin" ? (
                             "Create and manage school announcements"
                         ) : (
                             "Stay up to date with the latest announcements"
                         )}
                     </p>
                 </div>
-                {role === "admin" && (
+                {user_role === "admin" && (
                     <AddAnnouncementWrapper/>
                 )}
             </div>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <AnnouncementCardsWrapper/>
-            </div>
+            <AnnouncementCardsWrapper user_role={user_role}/>
         </div>
     );
 }

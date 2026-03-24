@@ -6,7 +6,7 @@ import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import crypto from "crypto";
 import {application} from "@/drizzle/schema/application-schema";
-import {applicationGuardian} from "@/drizzle/schema/application_guardian";
+import {applicationGuardian} from "@/drizzle/schema/application-guardian-schema";
 import {addApplicationSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {ApplicationGuardian} from "@/types/utils";

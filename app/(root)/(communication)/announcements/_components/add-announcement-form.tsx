@@ -5,7 +5,7 @@ import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
@@ -15,29 +15,17 @@ import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
-import {Announcement, AnnouncementCategory, Priority} from "@/types/utils";
-import {useAnnouncementStore} from "@/lib/store/announcement-store";
+import {Priority, UnreadCounts} from "@/types/utils";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {addAnnouncement} from "@/lib/actions/user-actions";
+import {useAuthStore} from "@/lib/store/auth-store";
 
 
-type formSchema = z.infer<typeof addAnnouncementSchema>
-
-type AddAnnouncementFields = keyof formSchema;
-
-type InputType = "text" | "select" | "date" | "time";
+type FormSchema = z.infer<typeof addAnnouncementSchema>
 
 const priorities: Priority[] = ["high", "medium", "low"];
 
-// const classes = [
-//     {label: "6A", value: "6A"},
-//     {label: "6B", value: "6B"},
-//     {label: "6C", value: "6C"},
-//     {label: "6D", value: "6D"},
-//     {label: "7A", value: "7A"},
-//     {label: "7B", value: "7B"},
-//     {label: "7C", value: "7C"},
-//     {label: "7D", value: "7D"},
-// ];
-//
 // const departments = [
 //     {label: "General", value: "general"},
 //     {label: "Science", value: "science"},
@@ -46,25 +34,11 @@ const priorities: Priority[] = ["high", "medium", "low"];
 // ];
 
 const user_roles = [
-    {label: "Admins", value: "admins"},
-    {label: "Parents", value: "parents"},
-    {label: "Teachers", value: "teachers"},
-    {label: "Secretaries", value: "secretaries"},
-    {label: "Accountants", value: "accountants"},
-];
-
-const inputFields: {
-    name: AddAnnouncementFields,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {name: "name", label: "Announcement Title", type: "text", placeholder: "Enter title"},
-    {name: "category", label: "Announcement For", type: "select", placeholder: "Select Category"},
-    {name: "group", label: "Specify receivers", type: "select", placeholder: "Select specific category"},
-    {name: "date", label: "Date", type: "date", placeholder: "Choose Date"},
-    {name: "time", label: "Time", type: "time", placeholder: "HH:MM"},
-    {name: "priority", label: "Priority", type: "select", placeholder: "Choose Priority"},
+    {label: "Admins", value: "admin"},
+    {label: "Parents", value: "parent"},
+    {label: "Teachers", value: "teacher"},
+    {label: "Secretaries", value: "secretary"},
+    {label: "Accountants", value: "accountant"},
 ];
 
 interface AnnouncementFormProps {
@@ -74,12 +48,11 @@ interface AnnouncementFormProps {
 
 export default function AddAnnouncementForm({className, onCompleteChange}: AnnouncementFormProps) {
     const [isComplete, setIsComplete] = useState(false);
-    const addAnnouncements = useAnnouncementStore((state) => state.addAnnouncements);
+    const role = useAuthStore((s) => s.user)?.userRole
 
-
-    const defaultValues: formSchema = {
+    const defaultValues: FormSchema = {
         name: "",
-        category: "",
+        audienceType: "",
         group: [],
         date: "",
         time: "",
@@ -88,57 +61,68 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
 
     // Setup form with the current step schema
-    const form = useForm<formSchema>({
+    const {control, watch, setValue, handleSubmit, reset} = useForm<FormSchema>({
         resolver: zodResolver(addAnnouncementSchema),
         defaultValues,
     });
 
+
     // eslint-disable-next-line react-hooks/incompatible-library
-    const selectedCategory = form.watch("category")
-    const isCategorySelected = selectedCategory == "roles"
+    const selectedAudienceType = watch("audienceType")
+    const isAudienceTypeSelected = selectedAudienceType == "roles"
 
     useEffect(() => {
-        if (selectedCategory !== "roles") {
-            form.setValue("group", [])
+        if (selectedAudienceType !== "roles") {
+            setValue("group", [])
         }
-    }, [selectedCategory, form]);
+    }, [selectedAudienceType, setValue]);
 
-    const {isSubmitting} = form.formState;
-
-    // Form Submission
-    const onSubmit = (data: formSchema) => {
-        // if (!data.name || !data.date || !data.category || !data.group || !data.priority) {
-        //     return;
-        // }
-
-        const newAnnouncement: Announcement = {
-            id: new Date().toISOString(),
-            name: data.name,
-            date: data.date,
-            time: data.time,
-            category: data.category as AnnouncementCategory,
-            group: data.group ?? [],
-            priority: data.priority as Priority,
-            unread: false,
-        };
-
-        addAnnouncements(newAnnouncement);
-
-        setTimeout(() => {
+    const queryClient = useQueryClient();
+    const {mutate, isPending} = useMutation({
+        mutationFn: addAnnouncement,
+        mutationKey: ['add-announcement'],
+        onSuccess: (newAnnouncement) => {
             setIsComplete(true);
             onCompleteChange?.(true);
-        }, 1000);
+            toast.success("Announcement added successfully!");
+            const roles = newAnnouncement.roles
+
+            const isVisibleToUser = !roles || roles.includes(role)
+            if (isVisibleToUser) {
+                queryClient.setQueryData<UnreadCounts>(['unread-counts'], (old) => {
+                    if (!old) return old;
+                    return {
+                        ...old,
+                        announcements: old.announcements + 1,
+                    }
+                })
+            }
+            queryClient.invalidateQueries({queryKey: ['all-announcements']})
+            queryClient.invalidateQueries({queryKey: ['upcoming-events']})
+            queryClient.invalidateQueries({queryKey: ["unread-counts"]});
+
+            return newAnnouncement;
+        },
+        onError: (error) => {
+            console.error("Error adding announcement:", error);
+            toast.error("Failed to add announcement. Please try again.");
+        },
+    })
+
+    // Form Submission
+    const onSubmit = (data: FormSchema) => {
+        mutate(data)
     };
 
     // Reset all steps and form data
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset({});
+        reset(defaultValues);
     }
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
+        <div className={cn("max-h-[40vh] overflow-y-auto w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
             {!isComplete ? (
                 <>
                     {/* Form */}
@@ -150,93 +134,217 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                             transition={{duration: 0.3}}
                         >
                             <form
-                                onSubmit={form.handleSubmit(onSubmit)}
+                                onSubmit={handleSubmit(onSubmit)}
                                 className="space-y-4"
                             >
                                 <FieldGroup>
                                     <FieldSet>
                                         <div className="grid gap-4 sm:grid-cols-2">
-                                            {inputFields.map((i) => (
-                                                <div key={i.name} className="space-y-2">
-                                                    <Controller
-                                                        name={i.name as any}
-                                                        control={form.control}
-                                                        render={({field, fieldState}) => (
-                                                            <Field data-invalid={fieldState.invalid}>
-                                                                <FieldLabel>{i.label}</FieldLabel>
-                                                                {i.name === "group" ? (
-                                                                    <MultiSelector
-                                                                        value={field.value || []}
-                                                                        options={user_roles}
-                                                                        onChange={(val) => field.onChange(val)}
-                                                                        disabled={!isCategorySelected}
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="name"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Announcement Title</FieldLabel>
+                                                            <Input
+                                                                {...field}
+                                                                id="name"
+                                                                placeholder="Enter title"
+                                                                disabled={isPending}
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "name-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="name-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
 
-                                                                    />
-                                                                ) : (
-                                                                    i.name === "category" || i.name === "priority" ? (
-                                                                        <Select
-                                                                            name={field.name}
-                                                                            value={field.value ?? undefined}
-                                                                            onValueChange={(value) => {
-                                                                                field.onChange(value);
-                                                                            }}
-                                                                        >
-                                                                            <SelectTrigger
-                                                                                id={`${i.name}-trigger`}
-                                                                                aria-invalid={fieldState.invalid}
-                                                                            >
-                                                                                <SelectValue
-                                                                                    placeholder={i.placeholder}/>
-                                                                            </SelectTrigger>
-                                                                            <SelectContent>
-                                                                                {i.name === "category" ? (
-                                                                                    categories.map((c, index) => (
-                                                                                        <SelectItem
-                                                                                            key={index}
-                                                                                            value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}
-                                                                                        </SelectItem>
-                                                                                    ))
-                                                                                ) : (
-                                                                                    priorities.map((p, index) => (
-                                                                                        <SelectItem key={index}
-                                                                                                    value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</SelectItem>
-                                                                                    ))
-                                                                                )}
-                                                                            </SelectContent>
-                                                                        </Select>
-                                                                    ) : (
-                                                                        <Input
-                                                                            {...field}
-                                                                            id={i.name}
-                                                                            type={i.type}
-                                                                            placeholder={i.placeholder}
-                                                                            aria-invalid={fieldState.invalid}
-                                                                            aria-describedby={
-                                                                                fieldState.invalid ? `${i.name}-error` : undefined
-                                                                            }
-                                                                        />
-                                                                    )
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="audienceType"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Announcement For</FieldLabel>
+                                                            <Select
+                                                                name={field.name}
+                                                                value={field.value}
+                                                                onValueChange={(value) => {
+                                                                    field.onChange(value);
+                                                                }}
+                                                                disabled={isPending}
+                                                            >
+                                                                <SelectTrigger
+                                                                    id="audience-type-trigger"
+                                                                    aria-invalid={fieldState.invalid}
+                                                                >
+                                                                    <SelectValue
+                                                                        placeholder="Select audience type"/>
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {categories.map((c, index) => (
+                                                                        <SelectItem
+                                                                            key={index}
+                                                                            value={c}>{capitalizeFirstLetter(c)}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="audience-type-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
 
-                                                                )}
-                                                                {fieldState.invalid && (
-                                                                    <FieldError
-                                                                        id={`${i.name}-error`}
-                                                                        errors={[fieldState.error]}
-                                                                        className="form-error"
-                                                                    />
-                                                                )}
-                                                            </Field>
-                                                        )}
-                                                    />
-                                                </div>
-                                            ))}
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="group"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Specify receivers</FieldLabel>
+                                                            <MultiSelector
+                                                                value={Array.isArray(field.value) ? field.value : []}
+                                                                options={user_roles}
+                                                                onChange={(val) => field.onChange(val)}
+                                                                disabled={!isAudienceTypeSelected || isPending}
+
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="group-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="date"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Date</FieldLabel>
+                                                            <Input
+                                                                {...field}
+                                                                id="date"
+                                                                type="date"
+                                                                placeholder="Choose Date"
+                                                                disabled={isPending}
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "date-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="date-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="time"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Time</FieldLabel>
+                                                            <Input
+                                                                {...field}
+                                                                id="time"
+                                                                type="time"
+                                                                placeholder="HH:MM"
+                                                                disabled={isPending}
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "time-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="time-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="priority"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Priority</FieldLabel>
+                                                            <Select
+                                                                name={field.name}
+                                                                value={field.value ?? undefined}
+                                                                onValueChange={(value) => {
+                                                                    field.onChange(value);
+                                                                }}
+                                                                disabled={isPending}
+                                                            >
+                                                                <SelectTrigger
+                                                                    id="priority-trigger"
+                                                                    aria-invalid={fieldState.invalid}
+                                                                >
+                                                                    <SelectValue
+                                                                        placeholder="Choose Priority"/>
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {priorities.map((p, index) => (
+                                                                        <SelectItem key={index}
+                                                                                    value={p}>{capitalizeFirstLetter(p)}</SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="priority-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
                                         </div>
                                     </FieldSet>
                                 </FieldGroup>
 
                                 <div className="flex justify-between pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={isSubmitting}>
-                                        {isSubmitting ? (
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                                        {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
                                             </>

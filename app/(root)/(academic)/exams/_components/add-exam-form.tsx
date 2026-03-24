@@ -85,7 +85,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        reset({});
+        reset(defaultValues);
     }
 
     return (

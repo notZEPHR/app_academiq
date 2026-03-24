@@ -4,7 +4,7 @@ import {db} from "@/drizzle";
 import {application} from "@/drizzle/schema/application-schema";
 import {desc, eq, sql} from "drizzle-orm";
 import {classes} from "@/drizzle/schema/class-schema";
-import {applicationGuardian} from "@/drizzle/schema/application_guardian";
+import {applicationGuardian} from "@/drizzle/schema/application-guardian-schema";
 import {alias} from "drizzle-orm/pg-core";
 import {user} from "@/drizzle/schema/auth-schema";
 

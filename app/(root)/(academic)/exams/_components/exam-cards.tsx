@@ -113,17 +113,20 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
     const {mutate: deleteExam, isPending: deletingExam} = useMutation({
         mutationFn: removeExam,
         mutationKey: ["delete-exam", examItem.id],
-        onSuccess: () => {
+        onMutate: async (id) => {
+            await queryClient.cancelQueries({queryKey: ["all-exams"]});
+            const previous = queryClient.getQueryData<Exam[]>(["all-exams"]);
+            queryClient.setQueryData<Exam[]>(["all-exams"], (old) =>
+                old?.filter(a => a.id !== id)
+            );
             toast.success("Exam deleted!")
-            setDeleteDialogOpen(false)
-            queryClient.invalidateQueries({
-                queryKey: ["all-exams"]
-            })
+            return {previous};
         },
-        onError: (error) => {
+        onError: (error, _id, context) => {
             console.error(error)
             toast.error(error.message || "Failed to delete exam. Please try again later.")
-        }
+            queryClient.setQueryData(["all-exams"], context?.previous);
+        },
     })
 
     const {mutate: postpone, isPending: postponingExam} = useMutation({
@@ -252,13 +255,13 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                                 <div className="flex flex-col gap-3">
                                     <div className="flex items-center gap-2">
                                         <Calendar className="h-4 w-4 text-muted-foreground"/>
-                                        <span className="text-sm">
+                                        <span className="text-sm text-muted-foreground">
                                             {formatDate(new Date(examItem.date))}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Clock className="h-4 w-4 text-muted-foreground"/>
-                                        <span className="text-sm">
+                                        <span className="text-sm text-muted-foreground">
                                             {formatTime(examItem.startTime)} - {formatTime(examItem.endTime)}
                                         </span>
                                     </div>
@@ -269,9 +272,9 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                                         </span>
                                     </div>
                                     {examItem.description && (
-                                        <div className="flex items-center gap-2">
-                                            <NotebookPen className="h-4 w-4 text-muted-foreground"/>
-                                            <span className="text-sm">
+                                        <div className="flex items-start gap-2">
+                                            <NotebookPen className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"/>
+                                            <span className="text-sm text-muted-foreground wrap-break-words">
                                                 {examItem.description}
                                             </span>
                                         </div>
@@ -298,14 +301,7 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                             disabled={postponingExam}
                             className="bg-primary cursor-pointer text-white hover:bg-primary/90"
                         >
-                            {postponingExam ? (
-                                <>
-                                    <CustomLoader className="h-4 w-4"/>
-                                    &nbsp;Postponing...
-                                </>
-                            ) : (
-                                "Postpone"
-                            )}
+                            Postpone
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

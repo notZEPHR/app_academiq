@@ -21,10 +21,11 @@ import {
 } from "@/components/ui/sidebar";
 import {getSidebarData, Role} from "@/lib/sidebar-data";
 import {Route} from "next";
-import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMessageStore} from "@/lib/store/message-store";
 import {authClient} from "@/lib/auth/auth-client";
 import {isRole} from "@/lib/utils";
+import {useQuery} from "@tanstack/react-query";
+import {getUnreadCounts} from "@/lib/actions/db-queries";
 
 export function AppSidebar() {
     const pathname = usePathname();
@@ -32,18 +33,21 @@ export function AppSidebar() {
     const role = authClient.useSession().data?.user.userRole;
     const user_role: Role = isRole(role) ? role : "user"
 
-    const announcements = useAnnouncementStore((state) => state.announcements)
     const messages = useMessageStore((state) => state.messages)
 
-    const unreadCount = useMemo(() => {
+    const unreadMessages = useMemo(() => {
         return messages.filter(msg => msg.unread).length;
     }, [messages])
 
-    const unseenCount = useMemo(() => {
-        return announcements.filter(ann => ann.unread).length
-    }, [announcements])
+    const {data: unreadCounts} = useQuery({
+        queryKey: ["unread-counts"],
+        queryFn: getUnreadCounts,
+        staleTime: 60 * 1000,
+    })
 
-    const data = getSidebarData(user_role, unseenCount, unreadCount);
+    const unreadAnnouncements = unreadCounts?.announcements;
+
+    const data = getSidebarData(user_role, unreadAnnouncements, unreadMessages);
 
     return (
         <Sidebar>

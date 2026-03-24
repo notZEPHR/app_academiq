@@ -44,7 +44,7 @@ export interface NavGroup {
     items: NavItem[];
 }
 
-export const getSidebarData = (user_role: Role, announcements: number | null, messages: number | null): NavGroup[] => {
+export const getSidebarData = (user_role: Role, announcements?: number | null, messages?: number | null): NavGroup[] => {
 
     const baseNav: NavGroup[] = [
         {

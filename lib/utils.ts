@@ -177,6 +177,24 @@ export const formatMonthYear = (input: string) => {
     })
 }
 
+export const splitDateTime = (value: Date | string) => {
+    const date = new Date(value);
+    const pad = (n: number) => n.toString().padStart(2, "0");
+
+    return {
+        date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+        time: `${date.getHours()}:${pad(date.getMinutes())}`,
+    }
+}
+
+export const toDateTimeLocal = (value: Date | string) => {
+    const date = new Date(value);
+    const offset = date.getTimezoneOffset();
+    const local = new Date(date.getTime() - offset * 60000);
+
+    return local.toISOString().slice(0, 16);
+}
+
 export const formatUserNida = (value: string | number) => {
     const digits = value.toString().replace(/\D/g, "");
 

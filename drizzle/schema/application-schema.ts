@@ -3,7 +3,7 @@ import {organization, user} from "@/drizzle/schema/auth-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 import {student} from "@/drizzle/schema/student-schema";
 import {relations} from "drizzle-orm";
-import {applicationGuardian} from "@/drizzle/schema/application_guardian";
+import {applicationGuardian} from "@/drizzle/schema/application-guardian-schema";
 import {applicationStatus, genders} from "@/drizzle/enums";
 import {department} from "@/drizzle/schema/department-schema";
 

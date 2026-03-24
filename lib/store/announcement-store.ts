@@ -1,22 +1,18 @@
 import {create} from "zustand";
 import {Announcement} from "@/types/utils";
-import {mockAnnouncements} from "@/constants/utils";
 
 type AnnouncementStore = {
-    announcements: Announcement[],
-    addAnnouncements: (announcement: Announcement) => void,
-    markAsSeen: (id: string) => void,
+    announcement: Announcement | null,
+    open: boolean;
+    setAnnouncement: (c: Announcement) => void
+    openDialog: () => void;
+    closeDialog: () => void;
 }
 
 export const useAnnouncementStore = create<AnnouncementStore>((set) => ({
-    announcements: mockAnnouncements,
-    addAnnouncements: (announcement) =>
-        set((state) => ({
-            announcements: [announcement, ...state.announcements],
-        })),
-    markAsSeen: (id) => set((state) => ({
-        announcements: state.announcements.map((ann) =>
-            ann.id === id ? {...ann, unread: false} : ann
-        )
-    })),
+    announcement: null,
+    open: false,
+    setAnnouncement: (c) => set({announcement: c}),
+    openDialog: () => set({open: true}),
+    closeDialog: () => set({open: false}),
 }))

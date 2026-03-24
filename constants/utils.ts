@@ -1,6 +1,6 @@
 import {
-    Announcement,
     ApplicationStatus,
+    AssignmentStatus,
     AttendanceStatus,
     ExamStatus,
     FeeStatus,
@@ -146,6 +146,27 @@ export const examStatusConfig: Record<
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },
+};
+
+export const assignmentStatusConfig: Record<
+    AssignmentStatus,
+    { label: string; className: string }
+> = {
+    active: {
+        label: "Active",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    closed: {
+        label: "Closed",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+    archived: {
+        label: "Archived",
+        className:
+            "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
+    }
 };
 
 export const gradeStatusConfig: Record<
@@ -330,44 +351,5 @@ export const days = [
     "thursday",
     "friday"
 ]
-
-export const mockAnnouncements: Announcement[] = [
-    {
-        id: "1",
-        name: "Parent-Teacher Meeting",
-        category: "user_roles",
-        group: ["Parents", "Teachers"],
-        date: "2024-02-15",
-        priority: "high",
-        unread: true,
-    },
-    {
-        id: "2",
-        name: "Science Fair Registration",
-        category: "all",
-        group: [],
-        date: "2024-02-20",
-        priority: "medium",
-        unread: false,
-    },
-    {
-        id: "3",
-        name: "Holiday Notice",
-        category: "user_roles",
-        group: ["Teachers", "Accountants", "Secretary", "Admins"],
-        date: "2024-01-10",
-        priority: "low",
-        unread: false,
-    },
-    {
-        id: "4",
-        name: "NECTA Examinations",
-        category: "all",
-        group: [],
-        date: "2024-01-10",
-        priority: "high",
-        unread: true,
-    },
-];
 
 export const resourceTypes = ["PDF", "Image", "Other"];

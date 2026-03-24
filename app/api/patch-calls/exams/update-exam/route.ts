@@ -49,7 +49,12 @@ export const PATCH = async (req: Request) => {
                     description: description ? description : "",
                     status: null
                 })
-                .where(eq(exam.id, id))
+                .where(
+                    and(
+                        eq(exam.organizationId, organizationId),
+                        eq(exam.id, id)
+                    )
+                )
 
             // Check existing classes
             const existing = await tx.query.classExam.findMany({

@@ -2,7 +2,7 @@ import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
 import {and, eq, or, sql} from "drizzle-orm";
-import {announcementSchema} from "@/drizzle/schema/announcement-schema";
+import {announcement} from "@/drizzle/schema/announcement-schema";
 
 export const GET = async () => {
     const session = await apiAuthentication();
@@ -20,34 +20,34 @@ export const GET = async () => {
 
     const res = await db
         .select({
-            id: announcementSchema.id,
-            title: announcementSchema.name,
-            description: announcementSchema.date,
-            time: announcementSchema.time,
+            id: announcement.id,
+            title: announcement.name,
+            description: announcement.date,
+            time: announcement.time,
         })
-        .from(announcementSchema)
+        .from(announcement)
         .where(
             and(
-                eq(announcementSchema.organizationId, organizationId),
+                eq(announcement.organizationId, organizationId),
                 or(
                     sql`${role}
                     IN ('admin', 'secretary')`,
                     or(
-                        eq(announcementSchema.category, "all"),
+                        eq(announcement.audienceType, "all"),
                         and(
-                            eq(announcementSchema.category, "roles"),
+                            eq(announcement.audienceType, "roles"),
                             sql`${role}
                             = ANY(
-                            ${announcementSchema.receivers}
+                            ${announcement.roles}
                             )`
                         )
                     )
                 ),
-                sql`${announcementSchema.date}
+                sql`${announcement.date}
                 >= CURRENT_DATE`
             )
         )
-        .orderBy(announcementSchema.date)
+        .orderBy(announcement.date)
         .limit(3)
 
     return NextResponse.json({success: true, res})

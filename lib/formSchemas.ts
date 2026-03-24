@@ -827,48 +827,42 @@ export const editScheduleSchema = z.object({
 })
 
 // Form Schema for adding and editing an assignment
-export const addAssignmentSchema = z.object({
+const assignmentSchema = z.object({
     name: z
         .string()
         .min(1, "Assignment name is required")
         .transform(v => v.toLowerCase()),
-    class: z
+    description: z
+        .string()
+        .optional(),
+    classes: z
         .array(z
             .string()
             .min(1)
             .transform(v => v.toLowerCase()))
         .min(1, "Please select atleast one class"),
-    date: z
+    deadlineDate: z
         .string()
-        .min(1, "Please select a date"),
+        .refine((date) => new Date(date) >= new Date(), {
+            message: "Deadline date must be in the future",
+        }),
 })
 
-export const editAssignmentSchema = z.object({
-    name: z
-        .string()
-        .min(1, "Assignment name is required")
-        .transform(v => v.toLowerCase()),
-    class: z
-        .array(z
-            .string()
-            .min(1)
-            .transform(v => v.toLowerCase()))
-        .min(1, "Please select atleast one class"),
-    date: z
-        .string()
-        .min(1, "Please select a date"),
+export const addAssignmentSchema = assignmentSchema
+export const editAssignmentSchema = assignmentSchema.extend({
+    id: z.string().min(1, "Assignment ID is required"),
 })
 
 
 // Form Schema for adding and editing an announcementSchema
-export const addAnnouncementSchema = z.object({
+const announcementSchema = z.object({
     name: z
         .string()
         .min(1, "Announcement name is required")
         .transform(v => v.toLowerCase()),
-    category: z
+    audienceType: z
         .string()
-        .min(1, "Please select a category")
+        .min(1, "Please select a audience type")
         .transform(v => v.toLowerCase()),
     group: z
         .array(z
@@ -880,14 +874,14 @@ export const addAnnouncementSchema = z.object({
         .min(1, "Please select a date"),
     time: z
         .string()
-        .optional(),
+        .min(1, "Please assign time"),
     priority: z
         .string()
         .min(1, "Choose a priority")
         .transform(v => v.toLowerCase()),
 })
     .superRefine((data, ctx) => {
-        if (data.category === "roles") {
+        if (data.audienceType === "roles") {
             if (!data.group || data.group.length === 0) {
                 ctx.addIssue({
                     path: ["group"],
@@ -896,45 +890,43 @@ export const addAnnouncementSchema = z.object({
                 })
             }
         }
-    })
 
-export const editAnnouncementSchema = z.object({
-    name: z
-        .string()
-        .min(1, "Announcement name is required")
-        .transform(v => v.toLowerCase()),
-    category: z
-        .string()
-        .min(1, "Please select a category")
-        .transform(v => v.toLowerCase()),
-    group: z
-        .array(z
-            .string()
-            .transform(v => v.toLowerCase()))
-        .optional(),
-    date: z
-        .string()
-        .min(1, "Please select a date"),
-    time: z
-        .string()
-        .optional(),
-    priority: z
-        .string()
-        .min(1, "Choose a priority")
-        .transform(v => v.toLowerCase()),
-})
-    .superRefine((data, ctx) => {
-        if (data.category === "roles") {
-            if (!data.group || data.group.length === 0) {
+        try {
+            const now = new Date();
+            const dateTimeString = data.time
+                ? `${data.date}T${data.time}`
+                : `${data.date}T23:59`;
+
+            const selected = new Date(dateTimeString);
+            if (isNaN(selected.getTime())) {
                 ctx.addIssue({
-                    path: ["group"],
-                    message: "Please select at least one role",
+                    path: data.time ? ["time"] : ["date"],
+                    message: "Invalid date or time",
+                    code: "custom",
+                })
+                return;
+            }
+
+            if (selected < now) {
+                ctx.addIssue({
+                    path: data.time ? ["time"] : ["date"],
+                    message: "Date and time must be in the future",
                     code: "custom",
                 })
             }
+        } catch {
+            ctx.addIssue({
+                path: data.time ? ["time"] : ["date"],
+                message: "Invalid date or time",
+                code: "custom",
+            })
         }
     })
 
+export const addAnnouncementSchema = announcementSchema
+export const editAnnouncementSchema = announcementSchema.safeExtend({
+    id: z.string().min(1, "Announcement ID is required"),
+})
 
 // Form Schema for sending a message
 export const sendMessageSchema = z.object({

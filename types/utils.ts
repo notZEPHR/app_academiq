@@ -22,6 +22,8 @@ export type NoteType = "positive" | "warning" | "neutral";
 
 export type ExamStatus = "upcoming" | "inProgress" | "completed" | "postponed";
 
+export type AssignmentStatus = "active" | "closed" | "archived"
+
 export type Grades = "a" | "b" | "c" | "d" | "f";
 
 export type Priority = "high" | "medium" | "low";
@@ -236,17 +238,32 @@ interface Content {
     subject: string;
 }
 
-export type Assignment = Omit<Exam, "status">
+export type Assignment = {
+    id: string;
+    name: string;
+    description: string;
+    classes: Pick<Class, "id" | "name">[];
+    deadlineDate: string;
+    status: AssignmentStatus
+}
 
-export type AnnouncementCategory =
+export type UnreadCounts = {
+    announcements: number;
+    messages: number;
+}
+
+export type AnnouncementAudience =
     "all" | "user_roles"
 
-export type Announcement = Omit<Exam, "class" | "status"> & {
-    category: AnnouncementCategory;
-    time?: string;
+export type Announcement = {
+    id: string;
+    name: string;
+    date: string;
+    audienceType: AnnouncementAudience;
+    time: string;
     group: string[];
     priority: Priority;
-    unread: boolean;
+    isRead: boolean;
 }
 
 export interface Message {

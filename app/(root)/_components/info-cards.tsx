@@ -2,7 +2,7 @@ import React from 'react'
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import Link from "next/link";
 import {Route} from "next";
-import {cn, formatTimeAgo} from "@/lib/utils";
+import {capitalizeFirstLetter, cn, formatTimeAgo} from "@/lib/utils";
 import {Badge} from "@/components/ui/badge";
 
 interface Data {
@@ -42,7 +42,7 @@ const InfoCards = ({type, heading, data}: InfoCardProps) => {
                                             </div>
                                         )}
                                         <div className="flex-1">
-                                            <p className="text-sm font-medium">{item.title}</p>
+                                            <p className="text-sm font-medium">{capitalizeFirstLetter(item.title)}</p>
                                             {type === "activities" && (
                                                 <p className="text-xs text-muted-foreground">{formatTimeAgo(item.description)}</p>
                                             )}

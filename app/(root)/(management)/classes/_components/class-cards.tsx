@@ -22,7 +22,6 @@ import {useClassStore} from "@/lib/store/class-store";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {removeClass} from "@/lib/actions/user-actions";
-import CustomLoader from "@/components/custom-loader";
 
 interface ClassCardsProps {
     classItem: Class;
@@ -40,17 +39,20 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
     const {mutate: deleteClass, isPending: deletingClass} = useMutation({
         mutationFn: removeClass,
         mutationKey: ["delete-class", classItem.id],
-        onSuccess: () => {
-            setDeleteDialogOpen(false)
+        onMutate: async (id) => {
+            await queryClient.cancelQueries({queryKey: ["all-classes"]});
+            const previous = queryClient.getQueryData<Class[]>(["all-classes"]);
+            queryClient.setQueryData<Class[]>(["all-classes"], (old) =>
+                old?.filter(a => a.id !== id)
+            );
             toast.success("Class deleted!")
-            queryClient.invalidateQueries({
-                queryKey: ["all-classes"]
-            })
+            return {previous};
         },
-        onError: (error) => {
+        onError: (error, _id, context) => {
             console.error(error)
             toast.error(error.message || "Failed to delete class. Please try again later.")
-        }
+            queryClient.setQueryData(["all-classes"], context?.previous);
+        },
     })
 
     const handleDelete = (id: string) => {
@@ -180,16 +182,7 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                             disabled={deletingClass || (user_role !== "admin" && user_role !== "secretary")}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
-                            {deletingClass
-                                ? (
-                                    <>
-                                        <CustomLoader className="h-4 w-4"/>
-                                        &nbsp;Deleting...
-                                    </>
-                                ) : (
-                                    "Delete"
-                                )
-                            }
+                            Delete
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

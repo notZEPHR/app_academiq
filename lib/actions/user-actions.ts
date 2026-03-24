@@ -272,9 +272,13 @@ export const updateTeacherData = async ({data, id}: { data: UpdatedTeacherData, 
     return resData
 }
 export const removeTeacherImage = async (id: string) => {
-    await fetch(`/api/delete-calls/teacher/${id}`, {
+    const res = await fetch(`/api/delete-calls/teacher/${id}`, {
         method: "DELETE"
     })
+
+    if (!res.ok) {
+        throw new Error('Failed to remove teacher image')
+    }
 }
 
 
@@ -410,9 +414,13 @@ export const updateStudentData = async ({data, id}: { data: StudentData, id: str
     return resData
 }
 export const removeStudentImage = async (id: string) => {
-    await fetch(`/api/delete-calls/student/${id}`, {
+    const res = await fetch(`/api/delete-calls/student/${id}`, {
         method: "DELETE",
     })
+
+    if (!res.ok) {
+        throw new Error('Failed to remove student image')
+    }
 }
 
 
@@ -453,9 +461,13 @@ export const updateSubject = async (data: SubjectData) => {
     return resData
 }
 export const removeSubject = async (id: string) => {
-    await fetch(`/api/delete-calls/subjects/${id}`, {
+    const res = await fetch(`/api/delete-calls/subjects/${id}`, {
         method: 'DELETE',
     });
+
+    if (!res.ok) {
+        throw new Error('Failed to remove subject')
+    }
 }
 
 
@@ -494,9 +506,13 @@ export const updateClass = async (data: ClassData) => {
     return resData
 }
 export const removeClass = async (id: string) => {
-    await fetch(`/api/delete-calls/classes/${id}`, {
+    const res = await fetch(`/api/delete-calls/classes/${id}`, {
         method: 'DELETE',
     });
+
+    if (!res.ok) {
+        throw new Error('Failed to remove class')
+    }
 }
 
 type ApplicationData = {
@@ -625,9 +641,13 @@ export const updateDepartmentData = async (data: DepartmentData) => {
     return resData
 }
 export const removeDepartment = async (id: string) => {
-    await fetch(`/api/delete-calls/departments/${id}`, {
+    const res = await fetch(`/api/delete-calls/departments/${id}`, {
         method: 'DELETE',
     });
+
+    if (!res.ok) {
+        throw new Error('Failed to remove department')
+    }
 }
 
 type MarkAttendanceData = {
@@ -732,9 +752,13 @@ export const postponeExam = async ({id, name}: { id: string, name: string }) => 
     return resData
 }
 export const removeExam = async (id: string) => {
-    await fetch(`/api/delete-calls/exams/${id}`, {
+    const res = await fetch(`/api/delete-calls/exams/${id}`, {
         method: 'DELETE',
     });
+
+    if (!res.ok) {
+        throw new Error('Failed to remove exam')
+    }
 }
 
 type PeriodData = {
@@ -803,11 +827,15 @@ export const addResult = async (data: ResultData) => {
     return resData
 }
 export const archiveResults = async (id: string) => {
-    await fetch("/api/post-calls/results/archive-results", {
+    const res = await fetch("/api/post-calls/results/archive-results", {
         method: 'POST',
         headers: {'content-type': 'application/json'},
         body: JSON.stringify({id})
     });
+
+    if (!res.ok) {
+        throw new Error('Failed to archive results')
+    }
 }
 
 type TimetableData = {
@@ -857,4 +885,110 @@ export const editTimetable = async (data: EditTimetableData) => {
     }
 
     return resData
+}
+
+type AssignmentData = {
+    id: string
+    name: string
+    classes: string[]
+    deadlineDate: string
+    description?: string
+}
+export const addAssignment = async (data: Omit<AssignmentData, "id">) => {
+    const res = await fetch('/api/post-calls/assignments/add-assignment', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    })
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error || 'Failed to add assignment')
+    }
+
+    return resData
+}
+export const editAssignment = async (data: AssignmentData) => {
+    const res = await fetch('/api/patch-calls/assignments/update-assignment', {
+        method: 'PATCH',
+        body: JSON.stringify({data}),
+    });
+
+    const resData = await res.json()
+
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to edit assignment')
+    }
+
+    return resData
+}
+export const removeAssignment = async (id: string) => {
+    const res = await fetch(`/api/delete-calls/assignments/${id}`, {
+        method: 'DELETE',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to remove assignment')
+    }
+}
+
+type AnnouncementData = {
+    id: string,
+    name: string,
+    audienceType: string,
+    group?: string[],
+    date: string,
+    time: string,
+    priority: string,
+}
+export const addAnnouncement = async (data: Omit<AnnouncementData, "id">) => {
+    const res = await fetch('/api/post-calls/announcements/add-announcement', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    })
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error || 'Failed to add announcement')
+    }
+    return resData
+}
+export const editAnnouncement = async (data: AnnouncementData) => {
+    const res = await fetch('/api/patch-calls/announcements/update-announcement', {
+        method: 'PATCH',
+        body: JSON.stringify({data}),
+    });
+
+    const resData = await res.json()
+
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to edit announcement')
+    }
+
+    return resData
+}
+export const markAsRead = async (id: string) => {
+    const res = await fetch(`/api/post-calls/announcements/mark-as-read/${id}`, {
+        method: 'POST',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to mark announcement as read')
+    }
+
+    return true
+}
+export const deleteAnnouncement = async (id: string) => {
+    const res = await fetch(`/api/delete-calls/announcements/${id}`, {
+        method: 'DELETE',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to delete announcement')
+    }
 }
