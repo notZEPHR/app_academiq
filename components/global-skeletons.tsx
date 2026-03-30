@@ -4,6 +4,7 @@ import {TableCell, TableRow} from "@/components/ui/table";
 import {NotebookPen} from "lucide-react";
 import {RadioGroup, RadioGroupItem} from "@/components/ui/radio-group";
 import {Label} from "@/components/ui/label";
+import {Avatar, AvatarGroup} from "@/components/ui/avatar";
 
 export const ChartsSkeleton = () => {
     return (
@@ -21,6 +22,70 @@ export const StatsCardsSkeleton = () => {
             <Skeleton className="h-[100px] w-full rounded-md"/>
             <Skeleton className="h-[100px] w-full rounded-md"/>
             <Skeleton className="h-[100px] w-full rounded-md"/>
+        </div>
+    )
+}
+
+export const SentMessageSkeleton = () => {
+    return (
+        <div className="space-y-2">
+            {Array.from({length: 4}).map((_, index) => (
+                <div
+                    key={index}
+                    className="flex items-center gap-2 sm:gap-3 rounded-lg p-2 sm:p-3"
+                >
+                    <AvatarGroup>
+                        {Array.from({length: 2}).map((_, index) => (
+                            <Skeleton key={index}
+                                      className="flex size-12 shrink-0 overflow-hidden rounded-full select-none data-[size=lg]:size-10 data-[size=sm]:size-6"/>
+                        ))}
+                    </AvatarGroup>
+                    <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="text-xs sm:text-sm font-medium truncate">
+                                <Skeleton className="h-3 w-[150px] bg-muted-foreground/15"/>
+                            </div>
+                        </div>
+                        <div className="text-xs text-muted-foreground truncate mt-0.5">
+                            <Skeleton className="h-3 w-[450px] bg-muted-foreground/15"/>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                            <Skeleton className="h-3 w-[50px] bg-muted-foreground/15"/>
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+export const ReceivedMessageSkeleton = () => {
+    return (
+        <div className="space-y-2">
+            {Array.from({length: 4}).map((_, index) => (
+                <div
+                    key={index}
+                    className="flex items-center gap-2 sm:gap-3 rounded-lg p-2 sm:p-3"
+                >
+                    <Avatar className="h-12 w-12">
+                        <Skeleton key={index}
+                                  className="flex size-12 shrink-0 overflow-hidden rounded-full select-none data-[size=lg]:size-10 data-[size=sm]:size-6"/>
+                    </Avatar>
+                    <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="text-xs sm:text-sm font-medium truncate">
+                                <Skeleton className="h-3 w-[150px] bg-muted-foreground/15"/>
+                            </div>
+                        </div>
+                        <div className="text-xs text-muted-foreground truncate mt-0.5">
+                            <Skeleton className="h-3 w-[450px] bg-muted-foreground/15"/>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                            <Skeleton className="h-3 w-[50px] bg-muted-foreground/15"/>
+                        </div>
+                    </div>
+                </div>
+            ))}
         </div>
     )
 }

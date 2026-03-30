@@ -2,6 +2,8 @@ import {type ClassValue, clsx} from "clsx";
 import {twMerge} from "tailwind-merge";
 import {Role, ROLES} from "@/lib/sidebar-data";
 import {UAParser} from "ua-parser-js";
+import {SMS_ERROR_MAP} from "@/lib/sms-error-map";
+import {Message} from "@/types/utils";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -91,9 +93,12 @@ export const getPasswordStrength = (password: string) => {
     return {score, color}
 }
 
-export const getAvatarFallback = (receivers: string[]) => {
-    const getInitials = (name: string) =>
-        name
+export const getAvatarFallback = (names: string[]) => {
+    if (!names || names.length === 0) return "?";
+    const getInitials = (name: string) => {
+        if (!name) return "";
+
+        return name
             .replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, "")
             .replace(/^parent\s*-\s*/i, "")
             .split(/\s+/)
@@ -101,20 +106,23 @@ export const getAvatarFallback = (receivers: string[]) => {
             .slice(0, 2)
             .map((p) => p[0].toUpperCase())
             .join("");
+    }
 
-    const primary = getInitials(receivers[0]);
-    const extraCount = receivers.length - 1;
+    const primary = getInitials(names[0]) || "?";
+    const extraCount = names.length - 1;
 
     return extraCount > 0 ? `${primary}+${extraCount}` : primary;
 }
 
 export const formatReceiver = (receivers: string[]) => {
-    if (receivers.length < 3) return receivers.join(", ");
-    return `${receivers[0]} +${receivers.length - 1}`;
+    const valid = receivers.filter(Boolean);
+    if (valid.length === 0) return "";
+    if (valid.length < 3) return valid.join(", ");
+    return `${valid[0]} +${valid.length - 1}`;
 }
 
 export const formatTimeAgo = (timestamp?: string) => {
-    if (!timestamp) return;
+    if (!timestamp) return "";
 
     const now = new Date();
     const messageTime = new Date(timestamp);
@@ -129,6 +137,26 @@ export const formatTimeAgo = (timestamp?: string) => {
     const days = Math.floor(diff / 86400);
     return `${days} day${days > 1 ? "s" : ""} ago`;
 };
+
+export const formattedInbox = (message: Message[], userId?: string) => {
+    return message.map((msg) => ({
+        id: msg.id,
+        title: msg.title,
+        preview: msg.body.length > 100
+            ? msg.body.slice(0, 100) + "..."
+            : msg.body,
+        body: msg.body,
+        time: msg.time,
+        type: msg.type ? msg.type : "received",
+        receivers: msg.receivers,
+        isRead: msg.isRead,
+        sender: {
+            id: msg?.senderId,
+            name: msg?.senderId === userId ? "You" : msg?.senderName,
+            image: msg?.senderImage
+        },
+    }))
+}
 
 export const formatTime = (time?: string) => {
     if (!time) return;
@@ -340,3 +368,22 @@ export const getAttendanceUI = (rate?: number) => {
         textClass: "text-rose-600",
     }
 };
+
+export const normalizePhoneNumber = (phoneNumber: string) => {
+    if (!phoneNumber) {
+        throw new Error("Phone number is required");
+    }
+    if (phoneNumber.startsWith('0') && phoneNumber.length === 10) {
+        return "255" + phoneNumber.slice(1);
+    }
+
+    if (phoneNumber.startsWith('+255') && phoneNumber.length === 12) {
+        return phoneNumber;
+    }
+
+    throw new Error("Invalid phone number format");
+}
+
+export const getSmsErrorMessage = (code: number) => {
+    return SMS_ERROR_MAP[code] || "An error occurred. Please try again.";
+}

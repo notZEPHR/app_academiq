@@ -81,7 +81,7 @@ export default function EditAnnouncementForm({
         }
     }, [open, initialData, reset]);
 
-    const group = useWatch({control, name: "group"})
+    // const group = useWatch({control, name: "group"})
     const selectedAudienceType = useWatch({control, name: "audienceType"});
     const isAudienceTypeSelected = selectedAudienceType == "roles"
 
@@ -95,7 +95,7 @@ export default function EditAnnouncementForm({
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
         mutationFn: editAnnouncement,
-        mutationKey: ['edit-assignment'],
+        mutationKey: ['edit-announcement'],
         onSuccess: () => {
             toast.success("Announcement edited successfully!");
             closeDialog()
@@ -103,8 +103,8 @@ export default function EditAnnouncementForm({
             queryClient.invalidateQueries({queryKey: ['upcoming-events']})
         },
         onError: (error) => {
-            console.error("Error editing assignment:", error);
-            toast.error(error.message || "Failed to edit assignment. Please try again.");
+            console.error("Error editing announcement:", error);
+            toast.error(error.message || "Failed to edit announcement. Please try again.");
         },
     })
 

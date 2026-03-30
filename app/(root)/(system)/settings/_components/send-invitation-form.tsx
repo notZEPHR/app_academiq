@@ -5,7 +5,7 @@ import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {authClient} from "@/lib/auth/auth-client";
 import {toast} from "sonner";
-import {cn} from "@/lib/utils";
+import {cn, normalizePhoneNumber} from "@/lib/utils";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
@@ -35,10 +35,10 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
         name: "",
         email: "",
         password: "",
-        gender: "",
+        gender: undefined,
         phone: "",
         organizationId: "",
-        user_role: "",
+        user_role: undefined,
     }
     const form = useForm<formSchema>({
         resolver: zodResolver(AddUserSchema),
@@ -80,7 +80,7 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                 name,
                 role: "user",
                 data: {
-                    phone,
+                    phone: normalizePhoneNumber(phone),
                     gender,
                     userRole: user_role
                 }

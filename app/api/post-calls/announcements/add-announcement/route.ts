@@ -5,8 +5,12 @@ import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 import {addAnnouncementSchema} from "@/lib/formSchemas";
 import {announcement} from "@/drizzle/schema/announcement-schema";
 import {Priority} from "@/types/utils";
+import {member, user} from "@/drizzle/schema/auth-schema";
+import {eq, inArray} from "drizzle-orm";
+import {userAnnouncement} from "@/drizzle/schema/user-announcement-schema";
 
 type NewAnnouncement = typeof announcement.$inferInsert;
+type NewUserAnnouncement = typeof userAnnouncement.$inferInsert;
 
 export const POST = async (req: Request) => {
     const session = await apiAuthentication();
@@ -46,9 +50,42 @@ export const POST = async (req: Request) => {
                 priority: priority as Priority,
             }
 
-            await tx
+            const [announcementRes] = await tx
                 .insert(announcement)
                 .values(newAnnouncement)
+                .returning({id: announcement.id})
+
+            if (!announcementRes) {
+                throw new Error("Failed to insert announcement")
+            }
+            const announcementId = announcementRes.id;
+
+            let recipients;
+
+            if (audienceType === "all") {
+                recipients = await tx
+                    .select({id: user.id})
+                    .from(user)
+                    .innerJoin(member, eq(member.userId, user.id))
+                    .where(eq(member.organizationId, organizationId))
+            } else {
+                recipients = await tx
+                    .select({id: user.id})
+                    .from(user)
+                    .where(inArray(user.userRole, roles as string[]))
+            }
+
+            const newUserAnnouncement: NewUserAnnouncement[] = recipients.map((recipient) => ({
+                announcementId,
+                userId: recipient.id,
+                isRead: false,
+            }))
+
+            if (newUserAnnouncement.length > 0) {
+                await tx
+                    .insert(userAnnouncement)
+                    .values(newUserAnnouncement)
+            }
 
             await tx
                 .insert(recentActivity)

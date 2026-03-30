@@ -23,7 +23,7 @@ import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
-import {deleteAnnouncement, markAsRead} from "@/lib/actions/user-actions";
+import {deleteAnnouncement, markAnnouncementAsRead} from "@/lib/actions/user-actions";
 
 interface AnnouncementCardProps {
     announcement: Announcement;
@@ -115,9 +115,9 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
         }
     })
 
-    const {mutate: markAnnouncementRead, isPending: markingAsRead} = useMutation({
-        mutationFn: markAsRead,
-        mutationKey: ["mark-as-read", announcement.id],
+    const {mutate: markAsRead, isPending: markingAsRead} = useMutation({
+        mutationFn: markAnnouncementAsRead,
+        mutationKey: ["mark-announcement-as-read", announcement.id],
         onMutate: async (id) => {
             await queryClient.cancelQueries({queryKey: ["all-announcements"]});
             await queryClient.cancelQueries({queryKey: ["unread-counts"]});
@@ -140,6 +140,10 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
             });
             return {previousAnnouncements, previousCounts};
         },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: ["all-announcements"]});
+            queryClient.invalidateQueries({queryKey: ["unread-counts"]});
+        },
         onError: (error, _id, context) => {
             console.error(error)
             if (context?.previousAnnouncements) {
@@ -160,7 +164,7 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
     const handleCardClick = () => {
         setExpanded(prev => !prev)
         if (!announcement.isRead && !markingAsRead) {
-            markAnnouncementRead(id)
+            markAsRead(id)
         }
     };
 

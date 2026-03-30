@@ -11,6 +11,7 @@ import {addApplicationSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {ApplicationGuardian} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
+import {normalizePhoneNumber} from "@/lib/utils";
 
 export const POST = async (req: NextRequest) => {
     const session = await auth.api.getSession({
@@ -163,7 +164,7 @@ export const POST = async (req: NextRequest) => {
                     name: g.name,
                     email: g.email,
                     gender: g.gender,
-                    phone: g.phone,
+                    phone: normalizePhoneNumber(g.phone),
                     nida: g.nida,
                     address: g.address,
                     region: g.region,

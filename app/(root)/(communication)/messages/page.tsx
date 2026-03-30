@@ -7,6 +7,7 @@ import MessageBlock from "./_components/message-block";
 
 export default async function MessagesPage() {
     const session = await requireAuth()
+    const userId = session.user.id
 
     const role = session.user.userRole as Role
     if (role === "user" || role === null) unauthorized()
@@ -31,7 +32,7 @@ export default async function MessagesPage() {
                 )}
             </div>
             <div className="grid gap-4 lg:grid-cols-3">
-                <MessageBlock/>
+                <MessageBlock userId={userId}/>
             </div>
         </div>
     );

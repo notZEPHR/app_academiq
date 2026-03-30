@@ -23,7 +23,10 @@ export const userAnnouncement = pgTable("user_announcement", {
     (t) => ({
         pk: primaryKey({columns: [t.userId, t.announcementId]}),
         userUnreadIdx: index("user_unread_idx")
-            .on(t.userId)
+            .on(
+                t.userId,
+                t.createdAt
+            )
             .where(sql`${t.isRead}
             = false`),
         announcementIdIdx: index("announcement_idx").on(t.announcementId)

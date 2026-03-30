@@ -2,6 +2,7 @@ import {authClient} from "@/lib/auth/auth-client";
 import {Application, ApplicationGuardian, AttendanceStatus, Grade, NoteType} from "@/types/utils";
 import {z} from "zod";
 import {PasskeySchema, twoFactorAuthSchema, updatePasswordSchema} from "@/lib/formSchemas";
+import {normalizePhoneNumber} from "@/lib/utils";
 
 type updatePasswordInput = z.infer<typeof updatePasswordSchema>
 type addPasskey = z.infer<typeof PasskeySchema>
@@ -241,7 +242,7 @@ export const updateTeacherData = async ({data, id}: { data: UpdatedTeacherData, 
     }
     formData.set("dateOfBirth", dateOfBirth)
     formData.set("email", email)
-    formData.set("phone", phone)
+    formData.set("phone", normalizePhoneNumber(phone))
     formData.set("nida", nida)
     formData.set("address", address)
     formData.set("hireDate", hireDate)
@@ -327,7 +328,7 @@ export const updateUserData = async ({data, user}: UserData) => {
     const promises = [
         authClient.updateUser({
             name,
-            phone,
+            phone: phone ? normalizePhoneNumber(phone) : undefined,
             gender
         })
     ]
@@ -972,7 +973,7 @@ export const editAnnouncement = async (data: AnnouncementData) => {
 
     return resData
 }
-export const markAsRead = async (id: string) => {
+export const markAnnouncementAsRead = async (id: string) => {
     const res = await fetch(`/api/post-calls/announcements/mark-as-read/${id}`, {
         method: 'POST',
     });
@@ -991,4 +992,38 @@ export const deleteAnnouncement = async (id: string) => {
     if (!res.ok) {
         throw new Error('Failed to delete announcement')
     }
+}
+
+type Message = {
+    id: string,
+    title: string,
+    category: string,
+    recipient: string[],
+    body: string,
+}
+export const sendMessage = async (data: Omit<Message, "id">) => {
+    const res = await fetch('/api/post-calls/messages/send', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(data),
+    })
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error || 'Failed to send message')
+    }
+
+    return resData
+}
+export const markMessageAsRead = async (id: string) => {
+    const res = await fetch(`/api/patch-calls/messages/mark-as-read/${id}`, {
+        method: 'PATCH',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to mark message as read')
+    }
+
+    return true
 }

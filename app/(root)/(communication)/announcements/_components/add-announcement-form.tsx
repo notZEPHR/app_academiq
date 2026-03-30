@@ -26,13 +26,6 @@ type FormSchema = z.infer<typeof addAnnouncementSchema>
 
 const priorities: Priority[] = ["high", "medium", "low"];
 
-// const departments = [
-//     {label: "General", value: "general"},
-//     {label: "Science", value: "science"},
-//     {label: "Business", value: "business"},
-//     {label: "Arts", value: "arts"},
-// ];
-
 const user_roles = [
     {label: "Admins", value: "admin"},
     {label: "Parents", value: "parent"},

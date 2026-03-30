@@ -4,6 +4,7 @@ import "./globals.css";
 import {ThemeProvider} from "@/components/theme-provider";
 import {Toaster} from "sonner";
 import TanstackProvider from "@/components/providers/tanstack-provider";
+import RealtimeProvider from "@/components/providers/realtime-provider";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -31,17 +32,18 @@ export default function RootLayout(props: LayoutProps<"/">) {
             className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
         <TanstackProvider>
-            <ThemeProvider
-                attribute="class"
-                defaultTheme="system"
-                enableSystem
-                disableTransitionOnChange
-            >
-                {props.children}
-                <Toaster position="top-right" duration={1500}/>
-                {/*<ImpersonationIndicator/>*/}
-            </ThemeProvider>
-
+            <RealtimeProvider>
+                <ThemeProvider
+                    attribute="class"
+                    defaultTheme="system"
+                    enableSystem
+                    disableTransitionOnChange
+                >
+                    {props.children}
+                    <Toaster position="top-right" duration={1500}/>
+                    {/*<ImpersonationIndicator/>*/}
+                </ThemeProvider>
+            </RealtimeProvider>
         </TanstackProvider>
         </body>
         </html>

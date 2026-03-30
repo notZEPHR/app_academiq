@@ -11,3 +11,6 @@ export const attendanceStatus = pgEnum("attendance_status", ["present", "absent"
 export const feeStatus = pgEnum("fee_status", ["paid", "unpaid", "partial"])
 export const studentStatus = pgEnum("student_status", ["active", "suspended", "expelled", "inactive"])
 export const teacherStatus = pgEnum("teacher_status", ["active", "suspended", "inactive"])
+export const messageCategories = pgEnum("message_categories", ["admin", "parent", "teacher", "secretary", "accountant", "user"])
+export const messageStatus = pgEnum("message_status", ["pending", "partial", "sent", "failed"])
+export const userNotificationStatus = pgEnum("user_notification_status", ["pending", "sent", "failed"])

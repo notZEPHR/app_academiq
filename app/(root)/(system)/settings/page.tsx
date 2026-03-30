@@ -1,6 +1,7 @@
 import SettingsTabs from "./_components/settings-tabs";
 import {requireAuth} from "@/lib/server/user-authentication";
 import unauthorized from "@/app/unauthorized";
+import {UserIdentity} from "@/types/utils";
 
 export default async function SettingsPage(props: PageProps<"/settings">) {
 
@@ -12,7 +13,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     const session = await requireAuth(`/settings?${query}`)
 
     const user = session.user
-    const {userRole} = user;
+    const {userRole} = user as UserIdentity;
 
     if (userRole === "user" || userRole === null) unauthorized()
 
@@ -29,7 +30,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
             </div>
             <SettingsTabs
                 activeTab={tab}
-                user={user}
+                user={user as UserIdentity}
                 currentSessionId={currentSessionId}
                 isTwoFactorEnabled={isTwoFactorEnabled}
             />

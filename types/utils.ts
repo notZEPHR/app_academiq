@@ -266,14 +266,22 @@ export type Announcement = {
     isRead: boolean;
 }
 
-export interface Message {
-    id: number;
-    receiver: string[];
+export type Message = {
+    id: string;
+    receivers?: {
+        id: string;
+        name: string;
+        image: string;
+    }[];
+    senderId?: string;
+    senderName?: string;
+    senderImage?: string;
     title: string;
     preview: string;
     body: string;
     time: string;
-    unread: boolean;
+    isRead: boolean;
+    type: 'sent' | 'received';
 }
 
 export interface Resource {
@@ -420,6 +428,11 @@ export type UpcomingEventsData = {
     title: string;
     description: string;
     time: string;
+}
+
+export type UserSummary = {
+    id: string;
+    name: string;
 }
 
 export type StudentInfo = {

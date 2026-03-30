@@ -51,18 +51,20 @@ export const GET = async () => {
         .where(
             and(
                 eq(announcement.organizationId, organizationId),
-                or(
-                    eq(announcement.audienceType, "all"),
-                    and(
-                        eq(announcement.audienceType, "roles"),
-                        sql`${announcement.roles}
-                        IS NOT NULL`,
-                        sql`${role}
-                        = ANY(
-                        ${announcement.roles}
-                        )`
+                role === "admin"
+                    ? sql`true`
+                    : or(
+                        eq(announcement.audienceType, "all"),
+                        and(
+                            eq(announcement.audienceType, "roles"),
+                            sql`${announcement.roles}
+                            IS NOT NULL`,
+                            sql`${role}
+                            = ANY(
+                            ${announcement.roles}
+                            )`
+                        )
                     )
-                )
             )
         )
         .orderBy(

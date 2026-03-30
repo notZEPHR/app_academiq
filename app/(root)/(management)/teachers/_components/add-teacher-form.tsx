@@ -66,6 +66,7 @@ export default function AddTeacherForm() {
     const [isComplete, setIsComplete] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string>("");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const resumeInputRef = useRef<HTMLInputElement | null>(null);
 
     // Setup form with the current step schema
     const {reset, handleSubmit, control, trigger, setValue} = useForm<FormSchema>({
@@ -116,19 +117,52 @@ export default function AddTeacherForm() {
     const progress = ((step + 1) / steps.length) * 100;
 
     type FieldName = keyof FormSchema;
+    const MAX_FILE_SIZE = 2 * 1024 * 1024;
+    const MAX_RESUME_SIZE = 5 * 1024 * 1024;
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, onChange: (file: File | null) => void) => {
         const file = e.target.files?.[0]
-        if (file) {
-            if (previewUrl.startsWith("blob:")) {
-                URL.revokeObjectURL(previewUrl);
-            }
-            onChange(file);
-            setPreviewUrl(URL.createObjectURL(file));
-        } else {
+        if (!file) {
             onChange(null)
             setPreviewUrl("")
+            return
         }
+
+        if (file.size > MAX_FILE_SIZE) {
+            toast.error("File size exceeds 2MB limit.");
+            if (fileInputRef.current) {
+                fileInputRef.current.value = ""
+            }
+            onChange(null)
+            setPreviewUrl("")
+            return
+        }
+
+        if (previewUrl.startsWith("blob:")) {
+            URL.revokeObjectURL(previewUrl);
+        }
+
+        onChange(file);
+        setPreviewUrl(URL.createObjectURL(file));
+    }
+
+    const handleResumeChange = (e: React.ChangeEvent<HTMLInputElement>, onChange: (file: File | null) => void) => {
+        const file = e.target.files?.[0]
+        if (!file) {
+            onChange(null)
+            return
+        }
+
+        if (file.size > MAX_RESUME_SIZE) {
+            toast.error("File size exceeds 5MB limit.");
+            if (fileInputRef.current) {
+                fileInputRef.current.value = ""
+            }
+
+            onChange(null)
+            return
+        }
+        onChange(file);
     }
 
     // Validate only the current step when advancing; full validation on final submit
@@ -409,6 +443,7 @@ export default function AddTeacherForm() {
                                                                 {...field}
                                                                 type="tel"
                                                                 className="form-input"
+                                                                maxLength={10}
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
                                                                 aria-describedby={
@@ -700,7 +735,7 @@ export default function AddTeacherForm() {
                                                         >
                                                             <FieldLabel
                                                                 htmlFor="departmentId"
-                                                                className="form-label max-w-[75px] font-normal"
+                                                                className="form-label max-w-[83px] font-normal"
                                                             >
                                                                 Department
                                                             </FieldLabel>
@@ -753,7 +788,7 @@ export default function AddTeacherForm() {
                                                         >
                                                             <FieldLabel
                                                                 htmlFor="resume"
-                                                                className="form-label max-w-[210px] font-normal"
+                                                                className="form-label max-w-[60px] font-normal"
                                                             >
                                                                 Resume
                                                             </FieldLabel>
@@ -761,8 +796,11 @@ export default function AddTeacherForm() {
                                                                 id="resume"
                                                                 type="file"
                                                                 accept="application/pdf"
+                                                                ref={resumeInputRef}
                                                                 className={`${field.value ? "form-input" : ""}`}
-                                                                onChange={(e) => field.onChange(e.target.files?.[0] ?? null)}
+                                                                onChange={(e) =>
+                                                                    handleResumeChange(e, field.onChange)
+                                                                }
                                                                 aria-invalid={fieldState.invalid}
                                                                 aria-describedby={
                                                                     fieldState.invalid ? "dateOfBirth-error" : undefined

@@ -18,6 +18,7 @@ import {
     EnrollmentData,
     Exam,
     Grade,
+    Message,
     PerformanceData,
     Period,
     RecentActivityData,
@@ -31,7 +32,8 @@ import {
     Timetable,
     UnreadCounts,
     UpcomingEventsData,
-    UserIdentity
+    UserIdentity,
+    UserSummary
 } from "@/types/utils";
 import {authClient} from "@/lib/auth/auth-client";
 
@@ -69,6 +71,19 @@ export const getUserInvitations = async () => {
     const {data: invitations} = await authClient.organization.listUserInvitations()
     return invitations ?? []
 }
+export const getUsersByRole = async (role: string): Promise<UserSummary[]> => {
+    const response = await fetch(`/api/get-calls/users/users-by-role/${role}`, {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return Array.isArray(res) ? res : [];
+}
 
 // Application Content
 export const getAllApplications = async (): Promise<Application[]> => {
@@ -86,6 +101,35 @@ export const getAllApplications = async (): Promise<Application[]> => {
     return Array.isArray(res) ? res : [];
 }
 
+// Messages Content
+export const getReceivedMessages = async (): Promise<Message[]> => {
+    const response = await fetch('/api/get-calls/messages/received-messages', {
+        method: "GET",
+        credentials: 'include'
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return Array.isArray(res) ? res : [];
+}
+export const getSentMessages = async (): Promise<Message[]> => {
+    const response = await fetch('/api/get-calls/messages/sent-messages', {
+        method: "GET",
+        credentials: 'include'
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return Array.isArray(res) ? res : [];
+}
 
 // Student Content
 export const getStudentCount = async () => {
@@ -199,7 +243,7 @@ export const getStudentsPerformance = async ({subjectName}: { subjectName?: stri
 
     return Array.isArray(data) ? data : [];
 }
-export const getChildAttendance = async ({id}: { id?: string }): Promise<ChildAttendanceData[]> => {
+export const getChildAttendance = async ({studentId: id}: { studentId?: string }): Promise<ChildAttendanceData[]> => {
     if (!id) {
         throw new Error('Student ID is required')
     }
@@ -218,7 +262,7 @@ export const getChildAttendance = async ({id}: { id?: string }): Promise<ChildAt
 
     return Array.isArray(data) ? data : [];
 }
-export const getChildPerformance = async ({id}: { id?: string }): Promise<ChildPerformanceData[]> => {
+export const getChildPerformance = async ({studentId: id}: { studentId?: string }): Promise<ChildPerformanceData[]> => {
     if (!id) {
         throw new Error('Student ID is required')
     }

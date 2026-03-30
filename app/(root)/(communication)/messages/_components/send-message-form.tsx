@@ -8,69 +8,38 @@ import {Textarea} from "@/components/ui/textarea";
 import {cn} from "@/lib/utils";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2} from "lucide-react";
 import {z} from "zod";
 import {sendMessageSchema} from "@/lib/formSchemas";
 import {zodResolver} from "@hookform/resolvers/zod";
 import CustomLoader from "@/components/custom-loader";
-import {Message} from "@/types/utils";
-import {useMessageStore} from "@/lib/store/message-store";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {getUsersByRole} from "@/lib/actions/db-queries";
+import {sendMessage} from "@/lib/actions/user-actions";
+import {useAuthStore} from "@/lib/store/auth-store";
+import {toast} from "sonner";
 
 type formSchema = z.infer<typeof sendMessageSchema>
-
-type SendMessageFields = keyof formSchema;
-
-type InputType = "text" | "select";
 
 interface SendMessageProps {
     className?: string
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
-const inputFields: {
-    name: SendMessageFields,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {name: "title", label: "Message Title", type: "text", placeholder: "Enter message title"},
-    {name: "category", label: "Recipient Category", type: "select", placeholder: "Select Category"},
-    {name: "recipient", label: "Select recipients", type: "select", placeholder: "Select specific recipients"},
-    {name: "body", label: "Message Body", type: "text", placeholder: "Enter your message"},
+const categories = [
+    {label: "Admins", value: "admin"},
+    {label: "Parents", value: "parent"},
+    {label: "Teachers", value: "teacher"},
+    {label: "Secretaries", value: "secretary"},
+    {label: "Accountants", value: "accountant"},
 ];
-
-const categories = ["admins", "students", "secretaries", "accountants", "teachers"]
-
-const admins = [
-    {label: "Somoye Ligombela", value: "somoye ligombela"},
-    {label: "Kaka Kuona", value: "kaka kuona"}
-]
-const students = [
-    {label: "Baba", value: "baba"},
-    {label: "Mama", value: "mama"},
-    {label: "Kaka", value: "kaka"},
-    {label: "Dada", value: "dada"},
-]
-
-const secretaries = [
-    {label: "Nishai Kitwango", value: "nishai kitwango"},
-    {label: "Zombi Hajui", value: "zombi hajui"},
-]
-const accountants = [
-    {label: "Aisha Mwalugulu", value: "aisha mwalugulu"},
-    {label: "Uwiii Uwiii", value: "uwiii uwiii"},
-]
-const teachers = [
-    {label: "Mtumishi Wabwana", value: "mtumishi wabwana"},
-    {label: "Karungu Yeye", value: "karungu yeye"},
-]
 
 const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
     const [isComplete, setIsComplete] = useState(false);
-    const setSelectedMessage = useMessageStore((state) => state.setSelectedMessage);
-    const addMessages = useMessageStore((state) => state.addMessages);
+    const userId = useAuthStore((state) => state.user?.id)
+    const queryClient = useQueryClient();
 
 
     const defaultValues: formSchema = {
@@ -80,63 +49,73 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
         body: "",
     };
 
-    const form = useForm<formSchema>({
+    const {control, handleSubmit, reset, setValue} = useForm<formSchema>({
         resolver: zodResolver(sendMessageSchema),
         defaultValues,
     });
 
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const selectedCategory = form.watch("category")
+    const selectedCategory = useWatch({control, name: "category"})
     const isCategorySelected =
-        selectedCategory == "admins" ||
-        selectedCategory == "students" ||
-        selectedCategory == "secretaries" ||
-        selectedCategory == "accountants" ||
-        selectedCategory == "teachers"
+        selectedCategory == "admin" ||
+        selectedCategory == "parent" ||
+        selectedCategory == "secretary" ||
+        selectedCategory == "accountant" ||
+        selectedCategory == "teacher"
 
+
+    const {data, isLoading} = useQuery({
+        queryKey: ['users', selectedCategory],
+        queryFn: async ({queryKey}) => {
+            const selectedCategory = queryKey[1];
+            if (!selectedCategory) return Promise.resolve([]);
+            return getUsersByRole(selectedCategory);
+        },
+        enabled: isCategorySelected,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const recipients = data
+        ?.filter((r) => r.id !== userId)
+        .map((r) => {
+            return {label: r.name, value: r.id}
+        }) ?? []
+
+    const {mutate, isPending} = useMutation({
+        mutationFn: sendMessage,
+        mutationKey: ['send-message', selectedCategory],
+        onSuccess: () => {
+            setIsComplete(true);
+            onCompleteChange?.(true);
+            toast.success("Message sent successfully!");
+            queryClient.invalidateQueries({queryKey: ['sent-messages']});
+            queryClient.invalidateQueries({queryKey: ['received-messages']});
+            queryClient.invalidateQueries({queryKey: ['unread-counts']});
+        },
+        onError: (error) => {
+            console.error("Error sending message:", error);
+            toast.error("Failed to send message. Please try again.");
+        }
+    })
     useEffect(() => {
         if (
-            selectedCategory !== "admins"
-            && selectedCategory !== "students"
-            && selectedCategory !== "secretaries"
-            && selectedCategory !== "accountants"
-            && selectedCategory !== "teachers") {
+            selectedCategory !== "admin"
+            && selectedCategory !== "parent"
+            && selectedCategory !== "secretary"
+            && selectedCategory !== "accountant"
+            && selectedCategory !== "teacher") {
 
-            form.setValue("recipient", [])
+            setValue("recipient", [])
         }
-    }, [selectedCategory, form]);
+    }, [selectedCategory, setValue]);
 
-    const {isSubmitting} = form.formState;
-
-    const onSubmit = async (data: formSchema) => {
-        if (!data.title || !data.recipient || !data.body) {
-            return;
-        }
-
-        const newMessage: Message = {
-            id: Date.now(),
-            receiver: Array.isArray(data.recipient)
-                ? data.recipient
-                : [data.recipient],
-            title: data.title,
-            preview: data.body.substring(0, 30) + "...",
-            body: data.body,
-            time: new Date().toISOString(),
-            unread: false,
-        };
-
-        addMessages(newMessage);
-        setSelectedMessage(newMessage);
-
-        await new Promise((resolver) => setTimeout(resolver, 1000));
-        setIsComplete(true);
-        onCompleteChange?.(true);
+    const onSubmit = (data: formSchema) => {
+        mutate(data)
     };
 
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset({});
+        reset(defaultValues);
     }
 
     return (
@@ -151,103 +130,144 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
                             transition={{duration: 0.3}}
                         >
                             <form
-                                onSubmit={form.handleSubmit(onSubmit)}
+                                onSubmit={handleSubmit(onSubmit)}
                                 className="space-y-4"
                             >
                                 <FieldGroup>
                                     <FieldSet>
                                         <div className="flex flex-col gap-3">
-                                            {inputFields.map((i, index) => (
-                                                <div key={index} className="space-y-2">
-                                                    <Controller
-                                                        name={i.name as any}
-                                                        control={form.control}
-                                                        render={({field, fieldState}) => (
-                                                            <Field data-invalid={fieldState.invalid}>
-                                                                <FieldLabel>{i.label}</FieldLabel>
-                                                                {i.name === "recipient" ? (
-                                                                    <MultiSelector
-                                                                        options={selectedCategory === "admins"
-                                                                            ? admins
-                                                                            : selectedCategory === "students"
-                                                                                ? students
-                                                                                : selectedCategory === "secretaries"
-                                                                                    ? secretaries
-                                                                                    : selectedCategory === "accountants"
-                                                                                        ? accountants
-                                                                                        : teachers
-
-                                                                        }
-                                                                        value={field.value || []}
-                                                                        onChange={(val) => field.onChange(val)}
-                                                                        disabled={!isCategorySelected}
-                                                                    />
-                                                                ) : (
-                                                                    i.name === "body" ? (
-                                                                        <Textarea
-                                                                            id={i.name}
-                                                                            placeholder={i.placeholder}
-                                                                            value={field.value}
-                                                                            onChange={(val) => field.onChange(val)}
-                                                                            className="min-h-[120px]"
-                                                                        />
-                                                                    ) : (
-                                                                        i.name === "category" ? (
-                                                                            <Select
-                                                                                name={field.name}
-                                                                                value={field.value ?? undefined}
-                                                                                onValueChange={(value) => {
-                                                                                    field.onChange(value);
-                                                                                }}
-                                                                            >
-                                                                                <SelectTrigger
-                                                                                    id={`${i.name}-trigger`}
-                                                                                    aria-invalid={fieldState.invalid}
-                                                                                >
-                                                                                    <SelectValue
-                                                                                        placeholder={i.placeholder}/>
-                                                                                </SelectTrigger>
-                                                                                <SelectContent
-                                                                                    className="max-h-[300px] overflow-y-auto">
-                                                                                    {categories.map((category) => (
-                                                                                        <SelectItem key={category}
-                                                                                                    value={category}>
-                                                                                            {category.charAt(0).toUpperCase() + category.slice(1)}
-                                                                                        </SelectItem>
-                                                                                    ))}
-                                                                                </SelectContent>
-                                                                            </Select>
-                                                                        ) : (
-                                                                            <Input
-                                                                                {...field}
-                                                                                id={i.name}
-                                                                                placeholder={i.placeholder}
-                                                                                value={field.value}
-                                                                                onChange={(val) => field.onChange(val)}
-                                                                            />
-                                                                        )
-                                                                    )
-                                                                )}
-                                                                {fieldState.invalid && (
-                                                                    <FieldError
-                                                                        id={`${i.name}-error`}
-                                                                        errors={[fieldState.error]}
-                                                                        className="form-error"
-                                                                    />
-                                                                )}
-                                                            </Field>
-                                                        )}
-                                                    />
-                                                </div>
-                                            ))}
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="title"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Message Title</FieldLabel>
+                                                            <Input
+                                                                {...field}
+                                                                id="title"
+                                                                placeholder="Enter message title"
+                                                                value={field.value}
+                                                                onChange={(val) => field.onChange(val)}
+                                                                disabled={isPending}
+                                                                aria-invalid={fieldState.invalid}
+                                                                aria-describedby={
+                                                                    fieldState.invalid ? "title-error" : undefined
+                                                                }
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="title-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="category"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Recipient Category</FieldLabel>
+                                                            <Select
+                                                                name={field.name}
+                                                                value={field.value ?? undefined}
+                                                                onValueChange={(value) => {
+                                                                    field.onChange(value);
+                                                                }}
+                                                                disabled={isPending}
+                                                            >
+                                                                <SelectTrigger
+                                                                    id="category-trigger"
+                                                                    aria-invalid={fieldState.invalid}
+                                                                >
+                                                                    <SelectValue
+                                                                        placeholder="Select Category"/>
+                                                                </SelectTrigger>
+                                                                <SelectContent
+                                                                    className="max-h-[300px] overflow-y-auto">
+                                                                    {categories.map((category) => (
+                                                                        <SelectItem key={category.value}
+                                                                                    value={category.value}>
+                                                                            {category.label}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="category-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="recipient"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Select recipients</FieldLabel>
+                                                            <MultiSelector
+                                                                options={recipients}
+                                                                value={field.value || []}
+                                                                onChange={(val) => field.onChange(val)}
+                                                                loading={isLoading}
+                                                                disabled={!isCategorySelected || isLoading || isPending}
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="recipient-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Controller
+                                                    name="body"
+                                                    control={control}
+                                                    render={({field, fieldState}) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel>Message Body</FieldLabel>
+                                                            <Textarea
+                                                                id="body"
+                                                                placeholder="Enter your message"
+                                                                value={field.value}
+                                                                onChange={(val) => field.onChange(val)}
+                                                                className="min-h-[120px]"
+                                                                disabled={isPending}
+                                                            />
+                                                            {fieldState.invalid && (
+                                                                <FieldError
+                                                                    id="body-error"
+                                                                    errors={[fieldState.error]}
+                                                                    className="form-error"
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            </div>
                                         </div>
                                     </FieldSet>
                                 </FieldGroup>
 
                                 <div className="flex justify-between pt-4">
                                     <Button className="cursor-pointer" type="submit"
-                                            disabled={isSubmitting || !isCategorySelected}>
-                                        {isSubmitting ? (
+                                            disabled={isPending || !isCategorySelected}>
+                                        {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Sending...
                                             </>

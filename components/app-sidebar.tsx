@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import {useMemo} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {SearchForm} from "@/components/search-form";
@@ -21,7 +20,6 @@ import {
 } from "@/components/ui/sidebar";
 import {getSidebarData, Role} from "@/lib/sidebar-data";
 import {Route} from "next";
-import {useMessageStore} from "@/lib/store/message-store";
 import {authClient} from "@/lib/auth/auth-client";
 import {isRole} from "@/lib/utils";
 import {useQuery} from "@tanstack/react-query";
@@ -33,12 +31,6 @@ export function AppSidebar() {
     const role = authClient.useSession().data?.user.userRole;
     const user_role: Role = isRole(role) ? role : "user"
 
-    const messages = useMessageStore((state) => state.messages)
-
-    const unreadMessages = useMemo(() => {
-        return messages.filter(msg => msg.unread).length;
-    }, [messages])
-
     const {data: unreadCounts} = useQuery({
         queryKey: ["unread-counts"],
         queryFn: getUnreadCounts,
@@ -46,6 +38,7 @@ export function AppSidebar() {
     })
 
     const unreadAnnouncements = unreadCounts?.announcements;
+    const unreadMessages = unreadCounts?.messages;
 
     const data = getSidebarData(user_role, unreadAnnouncements, unreadMessages);
 

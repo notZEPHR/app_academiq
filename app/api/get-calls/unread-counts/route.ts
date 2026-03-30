@@ -4,6 +4,8 @@ import {db} from "@/drizzle";
 import {and, eq, isNull, or, sql} from "drizzle-orm";
 import {announcement} from "@/drizzle/schema/announcement-schema";
 import {userAnnouncement} from "@/drizzle/schema/user-announcement-schema";
+import {message} from "@/drizzle/schema/message-schema";
+import {userMessage} from "@/drizzle/schema/user-message-schema";
 
 export const GET = async () => {
     const session = await apiAuthentication();
@@ -34,7 +36,9 @@ export const GET = async () => {
         .where(
             and(
                 eq(announcement.organizationId, organizationId),
-                sql`(${announcement.roles} IS NULL OR ${announcement.roles} && ARRAY[${role}])`,
+                role === "admin"
+                    ? sql`true`
+                    : sql`(${announcement.roles} IS NULL OR ${announcement.roles} && ARRAY[${role}])`,
                 or(
                     isNull(userAnnouncement.userId),
                     eq(userAnnouncement.isRead, false)
@@ -42,30 +46,23 @@ export const GET = async () => {
             )
         )
 
-    // const [messageCount] = await db
-    //     .select({
-    //         count: sql<number>`count(*)`
-    //     })
-    //     .from(message)
-    //     .leftJoin(
-    //         userMessage,
-    //         and(
-    //             eq(userMessage.messageId, message.id),
-    //             eq(userMessage.userId, userId)
-    //         )
-    //     )
-    //     .where(
-    //         and(
-    //             eq(message.organizationId, organizationId),
-    //             sql`(${message.roles} IS NULL OR ${message.roles} && ${role})`,
-    //             or(isNull(userMessage.messageId), eq(userMessage.isRead, false))
-    //         )
-    //     )
+    const [messageCount] = await db
+        .select({
+            count: sql<number>`count(*)`
+        })
+        .from(userMessage)
+        .innerJoin(message, eq(userMessage.messageId, message.id))
+        .where(
+            and(
+                eq(message.organizationId, organizationId),
+                eq(userMessage.userId, userId),
+                eq(userMessage.isRead, false),
+            )
+        )
 
     return NextResponse.json({
         success: true,
         announcements: Number(announcementCount?.count ?? 0),
-        // messages: Number(messageCount?.count ?? 0)
-        messages: 3
+        messages: Number(messageCount?.count ?? 0)
     })
 }

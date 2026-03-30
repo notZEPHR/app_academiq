@@ -929,20 +929,18 @@ export const editAnnouncementSchema = announcementSchema.safeExtend({
 })
 
 // Form Schema for sending a message
+const messageCategoryEnum = z.enum(["admin", "student", "teacher", "secretary", "accountant"])
 export const sendMessageSchema = z.object({
     title: z
         .string()
-        .min(1, "Message title is required")
-        .transform(v => v.toLowerCase()),
+        .min(1, "Message title is required"),
     category: z
         .string()
-        .min(1, "Please select a category")
-        .transform(v => v.toLowerCase()),
+        .min(1, "Please select a category"),
     recipient: z
         .array(z
             .string()
-            .min(1)
-            .transform(v => v.toLowerCase()))
+            .min(1))
         .min(1, "Please select a recipient"),
     body: z
         .string()

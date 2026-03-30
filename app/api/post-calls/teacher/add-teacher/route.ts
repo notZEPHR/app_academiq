@@ -10,6 +10,7 @@ import {checkUser} from "@/lib/auth/actions";
 import {addTeacherSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
+import {normalizePhoneNumber} from "@/lib/utils";
 
 export const POST = async (req: NextRequest) => {
     const session = await auth.api.getSession({
@@ -158,6 +159,7 @@ export const POST = async (req: NextRequest) => {
                 userId = userInDB.user.id;
             } else {
                 const generatedPassword = crypto.randomBytes(12).toString("base64url");
+                console.log("The generated password is:", generatedPassword)
 
                 const newUser = await auth.api.createUser({
                     body: {
@@ -168,7 +170,7 @@ export const POST = async (req: NextRequest) => {
                         data: {
                             userRole: "teacher",
                             gender: validatedData.gender,
-                            phone: validatedData.phone,
+                            phone: normalizePhoneNumber(validatedData.phone),
                             image: imgUrl ?? undefined
                         }
                     }
@@ -220,7 +222,7 @@ export const POST = async (req: NextRequest) => {
         })
 
         // try {
-        //     // Send email to the teacher
+        //     // Send invitation email to the teacher
         // } catch (error) {
         //
         // }

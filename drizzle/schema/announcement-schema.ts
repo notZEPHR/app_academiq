@@ -1,6 +1,7 @@
 import {date, index, pgTable, text, time, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
 import {announcementAudience, announcementPriority} from "@/drizzle/enums";
+import {sql} from "drizzle-orm";
 
 export const announcement = pgTable("announcement", {
         id: uuid().defaultRandom().primaryKey(),
@@ -38,7 +39,8 @@ export const announcement = pgTable("announcement", {
             t.audienceType,
             t.date
         ),
-        rolesGinIndex: index("roles_gin_idx").on(
-            t.roles,
+        rolesGinIndex: index("roles_gin_idx").using(
+            "gin",
+            sql`${t.roles}`,
         )
     }))

@@ -1,47 +1,129 @@
 "use client"
 
-import React, {useEffect, useState} from 'react'
+import React, {useEffect, useMemo, useState} from 'react'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Search} from "lucide-react";
 import {Input} from "@/components/ui/input";
-import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
-import {Badge} from "@/components/ui/badge";
-import {Message} from "@/types/utils";
+import {Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage} from "@/components/ui/avatar";
 import {useMessageStore} from "@/lib/store/message-store";
-import {formatReceiver, formatTimeAgo, getAvatarFallback} from "@/lib/utils";
+import {capitalizeFirstLetter, formatReceiver, formattedInbox, formatTimeAgo, getAvatarFallback} from "@/lib/utils";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
+import {getReceivedMessages, getSentMessages} from "@/lib/actions/db-queries";
+import {useAuthStore} from "@/lib/store/auth-store";
+import MessageList from "@/app/(root)/(communication)/messages/_components/message-list";
+import {ReceivedMessageSkeleton, SentMessageSkeleton} from "@/components/global-skeletons";
+import {Message, UnreadCounts} from "@/types/utils";
+import {toast} from "sonner";
+import {markMessageAsRead} from "@/lib/actions/user-actions";
 
+type InboxMessage = ReturnType<typeof formattedInbox>[number]
 
-const MessageBlock = () => {
+const MessageBlock = ({userId}: { userId: string }) => {
     const [searchQuery, setSearchQuery] = useState("");
     const [, setNow] = useState(new Date().toISOString())
+    const [mounted, setMounted] = useState(false)
 
     useEffect(() => {
         const interval = setInterval(() => setNow(new Date().toISOString()), 60 * 1000);
         return () => clearInterval(interval);
     }, [])
 
+    const isAdmin = useAuthStore((state) => state.user)?.userRole === "admin"
     const selectedMessage = useMessageStore((state) => state.selectedMessage)
     const setSelectedMessage = useMessageStore((state) => state.setSelectedMessage)
-    const messages = useMessageStore((state) => state.messages)
-    const markAsRead = useMessageStore((state) => state.markAsRead)
 
-    const handleMessageClick = (message: Message) => {
+    const queryClient = useQueryClient();
+    const {data: received, isLoading: loadingReceived} = useQuery({
+        queryKey: ["received-messages"],
+        queryFn: getReceivedMessages,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const {data: sent, isLoading: loadingSent} = useQuery({
+        queryKey: ["sent-messages"],
+        queryFn: getSentMessages,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+        enabled: isAdmin,
+    })
+
+    const receivedMessages = useMemo(() => formattedInbox((received ?? []), userId), [received, userId])
+    const sentMessages = useMemo(() => formattedInbox((sent ?? [])), [sent])
+
+    const {mutate: markAsRead, isPending: markingAsRead} = useMutation({
+        mutationFn: markMessageAsRead,
+        mutationKey: ["mark-message-as-read"],
+        onMutate: async (id) => {
+            await queryClient.cancelQueries({queryKey: ["received-messages"]});
+            await queryClient.cancelQueries({queryKey: ["unread-counts"]});
+
+            const previousMessages = queryClient.getQueryData<Message[]>(["received-messages"]);
+            const previousCounts = queryClient.getQueryData<UnreadCounts>(["unread-counts"]);
+            queryClient.setQueryData<Message[]>(["received-messages"], (old) =>
+                old?.map(a =>
+                    a.id === id ? {...a, isRead: true} : a
+                )
+            );
+            queryClient.setQueryData<{ messages: number }>(["unread-counts"], (old) => {
+                if (!old) return old;
+
+                const target = previousMessages?.find(a => a.id === id);
+                if (!target || target.isRead) return old;
+                return {
+                    ...old,
+                    messages: Math.max(0, old.messages - 1),
+                };
+            });
+            return {previousMessages, previousCounts};
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: ["received-messages"]});
+            queryClient.invalidateQueries({queryKey: ["unread-counts"]});
+        },
+        onError: (error, _id, context) => {
+            console.error(error)
+            if (context?.previousMessages) {
+                queryClient.setQueryData(["received-messages"], context.previousMessages);
+            }
+            if (context?.previousCounts) {
+                queryClient.setQueryData(["unread-counts"], context.previousCounts);
+            }
+            toast.error(error.message || "Failed to mark message as read. Please try again later.")
+        },
+    })
+
+    const handleMessageClick = (message: InboxMessage) => {
         setSelectedMessage(message);
         // Mark message as read
-        if (message.unread) {
-            markAsRead(message.id)
+        const {id} = message;
+        if (!message.isRead && !markingAsRead && message.type === "received") {
+            markAsRead(id)
         }
     };
 
-    const filteredMessages = messages.filter((message) =>
-        message.receiver.some((r) => r.toLowerCase().includes(searchQuery.toLowerCase())) ||
+    const filteredReceived = receivedMessages.filter((message) =>
         message.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        message.preview.toLowerCase().includes(searchQuery.toLowerCase())
+        message.preview.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        message.sender?.name && message.sender?.name?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    const filteredSent = sentMessages.filter((message) =>
+        message.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        message.body.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        message.receivers?.some(r =>
+            r.name.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+    );
+
+    React.useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    if (!mounted) return null;
 
     return (
         <>
-            <Card className="lg:col-span-1 order-2 lg:order-1">
+            <Card className="lg:col-span-1 order-2 lg:order-1 flex flex-col">
                 <CardHeader className="pb-3">
                     <div className="relative">
                         <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground"/>
@@ -53,51 +135,38 @@ const MessageBlock = () => {
                         />
                     </div>
                 </CardHeader>
-                <CardContent className="p-3 sm:p-6">
-                    <div className="space-y-2">
-                        {filteredMessages.length === 0 ? (
-                            <div className="text-center py-8 text-sm text-muted-foreground">
-                                No messages found
-                            </div>
-                        ) : (
-                            filteredMessages.map((message) => (
-                                <div
-                                    key={message.id}
-                                    onClick={() => handleMessageClick(message)}
-                                    className={`flex items-center gap-2 sm:gap-3 rounded-lg p-2 sm:p-3 cursor-pointer transition-colors hover:bg-accent ${
-                                        message.unread
-                                            ? "bg-accent"
-                                            : selectedMessage?.id === message.id
-                                                ? "bg-muted"
-                                                : ""
-                                    }`}
-                                >
-                                    <Avatar className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-                                        <AvatarImage></AvatarImage>
-                                        <AvatarFallback className="text-xs sm:text-sm">
-                                            {getAvatarFallback(message.receiver)}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <p className="text-xs sm:text-sm font-medium truncate">
-                                                {formatReceiver(message.receiver)}
-                                            </p>
-                                            {message.unread && (
-                                                <Badge className="h-2 w-2 p-0 rounded-full bg-primary shrink-0"/>
-                                            )}
-                                        </div>
-                                        <p className="text-xs text-muted-foreground truncate mt-0.5">
-                                            {message.preview}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground mt-0.5">
-                                            {formatTimeAgo(message.time)}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))
+                <CardContent className="p-3 sm:p-6 flex-1 overflow-hidden">
+                    <Tabs defaultValue="received" className="w-full h-full flex flex-col">
+                        <TabsList
+                            className={`grid w-full mb-4 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'} gap-2}`}>
+                            <TabsTrigger value="received" className="cursor-pointer">Received</TabsTrigger>
+                            {isAdmin && <TabsTrigger value="sent" className="cursor-pointer">Sent</TabsTrigger>}
+                        </TabsList>
+                        <TabsContent value="received" className="flex-1 overflow-y-auto mt-0">
+                            {loadingReceived ? (
+                                <ReceivedMessageSkeleton/>
+                            ) : (
+                                <MessageList
+                                    messagesList={filteredReceived}
+                                    selectedMessage={selectedMessage}
+                                    handleMessageClick={handleMessageClick}
+                                />
+                            )}
+                        </TabsContent>
+                        {isAdmin && (
+                            <TabsContent value="sent" className="flex-1 overflow-y-auto mt-0">
+                                {loadingSent ? (
+                                    <SentMessageSkeleton/>
+                                ) : (
+                                    <MessageList
+                                        messagesList={filteredSent}
+                                        selectedMessage={selectedMessage}
+                                        handleMessageClick={handleMessageClick}
+                                    />
+                                )}
+                            </TabsContent>
                         )}
-                    </div>
+                    </Tabs>
                 </CardContent>
             </Card>
             <Card className="lg:col-span-2 order-1 lg:order-2">
@@ -107,7 +176,9 @@ const MessageBlock = () => {
                     </CardTitle>
                     <CardDescription className="text-xs sm:text-sm">
                         {selectedMessage
-                            ? `To: ${formatReceiver(selectedMessage.receiver)} • ${formatTimeAgo(selectedMessage.time)}`
+                            ? selectedMessage.type === 'sent'
+                                ? `To: ${formatReceiver(selectedMessage.receivers?.map(r => capitalizeFirstLetter(r.name)).filter(Boolean) ?? [])} • ${formatTimeAgo(selectedMessage.time)}`
+                                : `From: ${capitalizeFirstLetter(selectedMessage.sender?.name)} • ${formatTimeAgo(selectedMessage.time)}`
                             : "Select a conversation to view messages"}
                     </CardDescription>
                 </CardHeader>
@@ -115,14 +186,42 @@ const MessageBlock = () => {
                     {selectedMessage ? (
                         <div className="space-y-4">
                             <div className="flex items-start gap-3 sm:gap-4">
-                                <Avatar className="h-10 w-10 sm:h-12 sm:w-12 shrink-0">
-                                    <AvatarFallback
-                                        className="bg-muted">{getAvatarFallback(selectedMessage.receiver)}</AvatarFallback>
-                                </Avatar>
+                                {selectedMessage.type === "sent" && (
+                                    <AvatarGroup>
+                                        {selectedMessage.receivers
+                                            ?.slice(0, 2)
+                                            .map((r, index) => (
+                                                <Avatar key={index} size="lg">
+                                                    <AvatarImage src={r.image} alt={r.name}/>
+                                                    <AvatarFallback className="text-xs sm:text-sm">
+                                                        {getAvatarFallback([r.name]) ?? ""}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                            ))}
+                                        {selectedMessage.receivers && selectedMessage.receivers.length > 2 && (
+                                            <AvatarGroupCount>
+                                                +{selectedMessage.receivers.length - 2}
+                                            </AvatarGroupCount>
+                                        )}
+                                    </AvatarGroup>
+                                )}
+                                {selectedMessage.type === "received" && (
+                                    <Avatar size="lg">
+                                        <AvatarImage src={selectedMessage.sender.image}
+                                                     alt={selectedMessage.sender.name}/>
+                                        <AvatarFallback
+                                            className="bg-muted">
+                                            {getAvatarFallback([selectedMessage.sender?.name ?? ""])}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                )}
                                 <div className="flex-1 space-y-2">
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <p className="text-sm sm:text-base font-semibold truncate">
-                                            {formatReceiver(selectedMessage.receiver)}
+                                            {selectedMessage.type === 'sent'
+                                                ? formatReceiver(selectedMessage.receivers?.map(r => capitalizeFirstLetter(r.name)).filter(Boolean) ?? [])
+                                                : capitalizeFirstLetter(selectedMessage.sender?.name)
+                                            }
                                         </p>
                                         <span className="text-xs text-muted-foreground">
                                                     {formatTimeAgo(selectedMessage.time)}
