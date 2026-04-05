@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, {useEffect} from 'react'
 import {useQueryClient} from "@tanstack/react-query";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {supabaseClient} from "@/lib/supabase/client";
@@ -9,7 +9,7 @@ const RealtimeProvider = ({children}: { children: React.ReactNode }) => {
     const queryClient = useQueryClient()
     const userId = useAuthStore((state) => state.user?.id)
 
-    React.useEffect(() => {
+    useEffect(() => {
         if (!userId) return
 
         const messageChannel = supabaseClient

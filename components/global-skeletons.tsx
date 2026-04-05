@@ -1,4 +1,3 @@
-import React from 'react'
 import {Skeleton} from "@/components/ui/skeleton";
 import {TableCell, TableRow} from "@/components/ui/table";
 import {NotebookPen} from "lucide-react";

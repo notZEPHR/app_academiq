@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect} from "react";
+import {useEffect} from "react";
 import {StudentTabs} from "./student-tabs";
 import {useStudentStore} from "@/lib/store/student-store";
 import dynamic from "next/dynamic";

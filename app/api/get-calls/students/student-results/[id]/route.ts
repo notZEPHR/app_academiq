@@ -10,7 +10,7 @@ import {studentResultSummary} from "@/drizzle/schema/student-result-summary-sche
 import {alias} from "drizzle-orm/pg-core";
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

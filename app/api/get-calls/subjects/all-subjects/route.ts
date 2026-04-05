@@ -28,60 +28,57 @@ export const GET = async () => {
         .select({
             id: subject.id,
             name: subject.name,
-            department: department.name,
-            departmentId: department.id,
-            classes: sql<string[]>`COALESCE(array_agg(DISTINCT
-            ${classes.name}
-            )
-            FILTER
-            (
-            WHERE
-            ${classes.name}
-            IS
-            NOT
-            NULL
-            ),
-            '{}'
-            )`,
-            classIds: sql<string[]>`COALESCE(array_agg(DISTINCT
-            ${classes.id}
-            )
-            FILTER
-            (
-            WHERE
-            ${classes.id}
-            IS
-            NOT
-            NULL
-            ),
-            '{}'
-            )`,
-            teachers: sql<string[]>`COALESCE(array_agg(DISTINCT
-            ${user.name}
-            )
-            FILTER
-            (
-            WHERE
-            ${user.id}
-            IS
-            NOT
-            NULL
-            ),
-            '{}'
-            )`,
-            teacherIds: sql<string[]>`COALESCE(array_agg(DISTINCT
-            ${teacher.id}
-            )
-            FILTER
-            (
-            WHERE
-            ${teacher.id}
-            IS
-            NOT
-            NULL
-            ),
-            '{}'
-            )`,
+            department: sql<{ id: string, name: string }>`
+                jsonb_build_object
+                (
+                    'id',
+                ${department.id},
+                'name',
+                ${department.name}
+                )
+            `,
+            classes: sql<{ id: string; name: string }[]>`
+                COALESCE(
+                    json_agg(
+                        DISTINCT jsonb_build_object(
+                            'id',
+                ${classes.id},
+                'name',
+                ${classes.name}
+                )
+                )
+                FILTER
+                (
+                WHERE
+                ${classes.id}
+                IS
+                NOT
+                NULL
+                ),
+                '[]'
+                )
+            `,
+            teachers: sql<{ id: string, name: string }>`
+                COALESCE(
+                    json_agg(
+                        DISTINCT jsonb_build_object(
+                            'id',
+                ${teacher.id},
+                'name',
+                ${user.name}
+                )
+                )
+                FILTER
+                (
+                WHERE
+                ${teacher.id}
+                IS
+                NOT
+                NULL
+                ),
+                '[]'
+                )
+            `,
         })
         .from(subject)
         .innerJoin(department, eq(department.id, subject.departmentId))
@@ -92,7 +89,6 @@ export const GET = async () => {
         .leftJoin(user, eq(user.id, teacher.userId))
         .where(eq(subject.organizationId, organizationId))
         .groupBy(subject.id, department.id, department.name)
-
 
     return NextResponse.json({success: true, res})
 }

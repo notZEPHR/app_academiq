@@ -1,4 +1,3 @@
-import React from 'react'
 import TwoFactorForm from "@/app/(auth)/_components/two-factor-form";
 
 const Backups = () => {

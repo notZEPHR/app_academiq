@@ -11,7 +11,7 @@ import {classes} from "@/drizzle/schema/class-schema";
 import {subject} from "@/drizzle/schema/subject-schema";
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -123,7 +123,7 @@ export const GET = async (
             )
             .groupBy(department.id, department.name, headUser.name, headTeacher.id)
 
-        return NextResponse.json(res);
+        return NextResponse.json({success: true, res}, {status: 200});
     } catch (error: any) {
         console.error(error)
         return NextResponse.json({success: false, error: error.message}, {status: 500});

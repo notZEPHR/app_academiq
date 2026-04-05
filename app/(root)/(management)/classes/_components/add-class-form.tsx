@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useState} from "react";
+import {useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm, useWatch} from "react-hook-form";
@@ -21,34 +21,20 @@ import {addClass} from "@/lib/actions/user-actions";
 
 type formSchema = z.infer<typeof addClassSchema>
 
-type AddClassFields = keyof formSchema;
-
-type InputType = "text";
-
-const inputFields: {
-    name: AddClassFields,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
-    {name: "departmentId", label: "Department", type: "text", placeholder: "Select department"},
-    {name: "teacherId", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
-];
-
 interface ClassFormProps {
+    departmentId?: string;
     className?: string;
     onCompleteChange?: (isComplete: boolean) => void;
 }
 
-export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
+export default function AddClassForm({departmentId, className, onCompleteChange}: ClassFormProps) {
 
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: formSchema = {
         name: "",
         teacherId: "",
-        departmentId: "",
+        departmentId: departmentId ? departmentId : "",
     };
 
     // Setup form with the current step schema
@@ -119,100 +105,135 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                             >
                                 <FieldGroup>
                                     <FieldSet>
-                                        {inputFields.map((i) => (
-                                            <div key={i.name} className="space-y-2">
-                                                <Controller
-                                                    name={i.name as any}
-                                                    control={control}
-                                                    render={({field, fieldState}) => (
-                                                        <Field data-invalid={fieldState.invalid}>
-                                                            <FieldLabel>{i.label}</FieldLabel>
-                                                            {i.name === "departmentId" ? (
-                                                                <Select
-                                                                    name={field.name}
-                                                                    value={field.value ?? undefined}
-                                                                    onValueChange={(value) => {
-                                                                        field.onChange(value)
-                                                                        setValue("teacherId", "")
-                                                                    }}
-                                                                >
-                                                                    <SelectTrigger
-                                                                        id={`${i.name}-trigger`}
-                                                                        aria-invalid={fieldState.invalid}
-                                                                    >
-                                                                        <SelectValue placeholder={i.placeholder}/>
-                                                                    </SelectTrigger>
-                                                                    <SelectContent>
-                                                                        {loadingDepartments ? (
-                                                                            <SelectItem disabled value="loading">
-                                                                                Loading...
-                                                                            </SelectItem>
-                                                                        ) : (
-                                                                            departments?.map((d) => (
-                                                                                <SelectItem key={d.id}
-                                                                                            value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
-                                                                            ))
-                                                                        )}
-                                                                    </SelectContent>
-                                                                </Select>
-                                                            ) : (
-                                                                i.name === "teacherId" ? (
-                                                                    <Select
-                                                                        name={field.name}
-                                                                        value={field.value ?? undefined}
-                                                                        disabled={!selectedDepartment}
-                                                                        onValueChange={(value) => {
-                                                                            field.onChange(value);
-                                                                        }}
-                                                                    >
-                                                                        <SelectTrigger
-                                                                            id={`${i.name}-trigger`}
-                                                                            aria-invalid={fieldState.invalid}
-                                                                        >
-                                                                            <SelectValue placeholder={
-                                                                                selectedDepartment
-                                                                                    ? i.placeholder
-                                                                                    : "Select department first"
-                                                                            }/>
-                                                                        </SelectTrigger>
-                                                                        <SelectContent>
-                                                                            {teachers.length === 0 ? (
-                                                                                <SelectItem value="not-found" disabled>
-                                                                                    No teachers found
-                                                                                </SelectItem>
-                                                                            ) : (
-                                                                                teachers.map((t) => (
-                                                                                    <SelectItem key={t.id}
-                                                                                                value={t.id}>{capitalizeFirstLetter(t.name)}</SelectItem>
-                                                                                ))
-                                                                            )}
-                                                                        </SelectContent>
-                                                                    </Select>
+                                        <div className="space-y-2">
+                                            <Controller
+                                                name="name"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Class Name</FieldLabel>
+                                                        <Input
+                                                            {...field}
+                                                            id="name"
+                                                            disabled={addingClass}
+                                                            placeholder="Enter class name"
+                                                            aria-invalid={fieldState.invalid}
+                                                            aria-describedby={
+                                                                fieldState.invalid ? "name-error" : undefined
+                                                            }
+                                                        />
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="name-error"
+                                                                errors={[fieldState.error]}
+                                                                className="form-error"
+                                                            />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Controller
+                                                name="departmentId"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Department</FieldLabel>
+                                                        <Select
+                                                            name={field.name}
+                                                            value={field.value ?? ""}
+                                                            onValueChange={(value) => {
+                                                                field.onChange(value)
+                                                                setValue("teacherId", "")
+                                                            }}
+                                                            disabled={addingClass || !!departmentId}
+                                                        >
+                                                            <SelectTrigger
+                                                                id="department-id-trigger"
+                                                                aria-invalid={fieldState.invalid}
+                                                            >
+                                                                <SelectValue placeholder="Select department"/>
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {loadingDepartments ? (
+                                                                    <SelectItem disabled value="loading">
+                                                                        Loading...
+                                                                    </SelectItem>
+                                                                ) : departments.length === 0 ? (
+                                                                    <SelectItem disabled value="none">
+                                                                        No department found
+                                                                    </SelectItem>
                                                                 ) : (
-                                                                    <Input
-                                                                        {...field}
-                                                                        id={i.name}
-                                                                        type={i.type}
-                                                                        placeholder={i.placeholder}
-                                                                        aria-invalid={fieldState.invalid}
-                                                                        aria-describedby={
-                                                                            fieldState.invalid ? `${i.name}-error` : undefined
-                                                                        }
-                                                                    />
-                                                                )
-                                                            )}
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id={`${i.name}-error`}
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
-                                                                />
-                                                            )}
-                                                        </Field>
-                                                    )}
-                                                />
-                                            </div>
-                                        ))}
+                                                                    departments.map((d) => (
+                                                                        <SelectItem key={d.id}
+                                                                                    value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
+                                                                    ))
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="department-id-error"
+                                                                errors={[fieldState.error]}
+                                                                className="form-error"
+                                                            />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Controller
+                                                name="teacherId"
+                                                control={control}
+                                                render={({field, fieldState}) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Class Teacher</FieldLabel>
+                                                        <Select
+                                                            name={field.name}
+                                                            value={field.value ?? undefined}
+                                                            disabled={!selectedDepartment || addingClass}
+                                                            onValueChange={(value) => {
+                                                                field.onChange(value);
+                                                            }}
+                                                        >
+                                                            <SelectTrigger
+                                                                id="teacher-id-trigger"
+                                                                aria-invalid={fieldState.invalid}
+                                                            >
+                                                                <SelectValue placeholder={
+                                                                    selectedDepartment
+                                                                        ? "Select teacher"
+                                                                        : "Select department first"
+                                                                }/>
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {teachers.length === 0 ? (
+                                                                    <SelectItem value="not-found" disabled>
+                                                                        No teachers found
+                                                                    </SelectItem>
+                                                                ) : (
+                                                                    teachers.map((t) => (
+                                                                        <SelectItem key={t.id}
+                                                                                    value={t.id}>{capitalizeFirstLetter(t.name)}</SelectItem>
+                                                                    ))
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="teacher-id-error"
+                                                                errors={[fieldState.error]}
+                                                                className="form-error"
+                                                            />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        </div>
                                     </FieldSet>
                                 </FieldGroup>
 

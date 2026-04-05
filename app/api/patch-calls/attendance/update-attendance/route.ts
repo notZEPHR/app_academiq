@@ -43,7 +43,13 @@ export const PATCH = async (req: Request) => {
         return NextResponse.json({success: false, error: "Attendance data cannot be empty"})
     }
 
-    const {studentId, attendance, note} = newAttendanceSession[0]
+    const studentId = newAttendanceSession[0]?.studentId
+    const attendance = newAttendanceSession[0]?.attendance
+    const note = newAttendanceSession[0]?.note
+
+    if (!studentId || !attendance) {
+        return NextResponse.json({success: false, error: "StudentId and Attendance are required"})
+    }
 
     try {
         await db.transaction(async (tx) => {
@@ -56,10 +62,10 @@ export const PATCH = async (req: Request) => {
                         eq(student.id, studentId)
                     )
                 )
-            const studentName = studentRes.name;
-            if (!studentName) {
+            if (!studentRes) {
                 throw new Error("Student not found")
             }
+            const studentName = studentRes.name;
 
             await tx
                 .update(studentAttendance)

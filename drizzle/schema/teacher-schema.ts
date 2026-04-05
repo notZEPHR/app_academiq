@@ -1,4 +1,4 @@
-import {boolean, date, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {boolean, date, index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {department} from "@/drizzle/schema/department-schema";
 import {relations} from "drizzle-orm";
@@ -33,7 +33,11 @@ export const teacher = pgTable("teacher", {
             .notNull(),
     },
     (t) => ({
-        teacherOrgIdx: index("teacher_org_idx").on(t.organizationId)
+        teacherOrgIdx: index("teacher_org_idx").on(t.organizationId),
+        teacherOrgNidaUnique: unique("teacher_org_nida_unique").on(
+            t.organizationId,
+            t.nida
+        )
     }))
 
 export const teacherRelations = relations(teacher, ({many}) => ({

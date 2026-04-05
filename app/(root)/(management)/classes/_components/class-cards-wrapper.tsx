@@ -1,6 +1,5 @@
 "use client"
 
-import React from 'react'
 import {useQuery} from "@tanstack/react-query";
 import {getAllClasses, getChildClasses} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";

@@ -39,6 +39,10 @@ export const POST = async (req: Request) => {
                 })
                 .returning({id: classes.id})
 
+            if (!newClass) {
+                throw new Error("Failed to insert class")
+            }
+
             const classId = newClass.id;
 
             // Insert to teachers-class table

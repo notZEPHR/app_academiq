@@ -1,6 +1,5 @@
 "use client"
 
-import React from 'react'
 import {systemPreferenceSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
@@ -47,7 +46,7 @@ const SystemPreferencesForm = ({className}: SystemPreferenceFormProps) => {
     const {isSubmitting} = form.formState;
 
     // Form Submission
-    const onSubmit = async (data: formSchema) => {
+    const onSubmit = async () => {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         toast.success("System Preferences Saved");
     };

@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {Class} from "@/types/utils";
 import {Role} from "@/lib/sidebar-data";
 import {Badge} from "@/components/ui/badge";

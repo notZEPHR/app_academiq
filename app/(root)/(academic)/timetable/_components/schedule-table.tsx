@@ -59,7 +59,7 @@ const Scheduletable = () => {
 
     React.useEffect(() => {
         if (allClasses?.length) {
-            setSelectedClassId(allClasses[0].id);
+            setSelectedClassId(allClasses[0]?.id);
         }
     }, [allClasses]);
 
@@ -152,7 +152,7 @@ const Scheduletable = () => {
                                 <Button className="cursor-pointer">
                                     <Plus className="h-4 w-4"/>
                                     <span className="action-btn">
-                                        {!periods.length ? (
+                                        {periods.length === 0 ? (
                                             "Create Periods"
                                         ) : (
                                             "Add Schedule"
@@ -164,14 +164,14 @@ const Scheduletable = () => {
                                 {!isFormComplete && (
                                     <DialogHeader className="px-6 pt-6">
                                         <DialogTitle className="text-3xl">
-                                            {!periods.length ? (
+                                            {periods.length === 0 ? (
                                                 "Create Periods"
                                             ) : (
                                                 "Create Schedule"
                                             )}
                                         </DialogTitle>
                                         <DialogDescription>
-                                            {!periods.length ? (
+                                            {periods.length === 0 ? (
                                                 "Create periods for the timetable"
                                             ) : (
                                                 "Add a schedule for all classes in your school"
@@ -179,7 +179,7 @@ const Scheduletable = () => {
                                         </DialogDescription>
                                     </DialogHeader>
                                 )}
-                                {!periods.length ? (
+                                {periods.length === 0 ? (
                                     <CreatePeriodsForm
                                         className="shadow-none bg-transparent"
                                         onCompleteChange={setIsFormComplete}
@@ -205,21 +205,28 @@ const Scheduletable = () => {
                     </CardHeader>
 
                     <div className="p-5">
-                        {classes.length > 0 && (
+                        {loadingClasses ? (
+                            <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                        ) : (
                             <Select
                                 value={selectedClassId ?? ""}
                                 onValueChange={setSelectedClassId}
                                 disabled={allClasses?.length === 0}
                             >
                                 <SelectTrigger className="h-9 w-fit px-4 space-x-2">
-                                    <SelectValue placeholder="Select class"/>
+                                    <SelectValue
+                                        placeholder={allClasses?.length ? "Select Class" : "No Classes Found"}/>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {loadingClasses ? (
-                                        <SelectItem value="loading">Loading...</SelectItem>
+                                        <SelectItem value="loading" disabled>
+                                            Loading...
+                                        </SelectItem>
                                     ) : (
                                         classes.map((cls) => (
-                                            <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                                            <SelectItem key={cls.id} value={cls.id}>
+                                                {cls.name}
+                                            </SelectItem>
                                         ))
                                     )}
                                 </SelectContent>
@@ -240,7 +247,7 @@ const Scheduletable = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {(loadingClasses || !selectedClassId || loadingClassTimetable) ? (
+                            {(loadingClasses || loadingClassTimetable) ? (
                                 Array.from({length: 10}).map((_, i) => (
                                     <TableRow key={i}>
                                         <TableCell>
@@ -333,12 +340,19 @@ const Scheduletable = () => {
                             <DialogDescription>Update timetable information</DialogDescription>
                         </DialogHeader>
                     )}
-                    <EditScheduleForm
-                        periods={periods}
-                        timetable={data}
-                        classId={selectedClassId ?? ""}
-                        onCompleteChange={setIsEditTimetableFormComplete}
-                    />
+                    {timetable.length > 0 ? (
+                        <EditScheduleForm
+                            periods={periods}
+                            timetable={data}
+                            classId={selectedClassId ?? ""}
+                            onCompleteChange={setIsEditTimetableFormComplete}
+                        />
+                    ) : (
+                        <div
+                            className="flex flex-col items-center justify-center gap-4 p-5 text-center text-muted-foreground">
+                            No Timetable set up yet.
+                        </div>
+                    )}
                 </DialogContent>
             </Dialog>
 
@@ -357,11 +371,16 @@ const Scheduletable = () => {
                             <DialogDescription>Update periods for timetables</DialogDescription>
                         </DialogHeader>
                     )}
-                    {periods.length && (
+                    {periods.length > 0 ? (
                         <EditPeriodsForm
                             periodData={periods}
                             onCompleteChange={setIsEditPeriodFormComplete}
                         />
+                    ) : (
+                        <div
+                            className="flex flex-col items-center justify-center gap-4 p-5 text-center text-muted-foreground">
+                            No Periods set up yet.
+                        </div>
                     )}
                 </DialogContent>
             </Dialog>

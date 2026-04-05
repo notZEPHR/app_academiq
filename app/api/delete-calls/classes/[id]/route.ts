@@ -6,7 +6,7 @@ import {classes} from "@/drizzle/schema/class-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const DELETE = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -41,10 +41,10 @@ export const DELETE = async (
                 )
                 .returning({name: classes.name})
 
-            const name = classRes.name;
-            if (!name) {
+            if (!classRes) {
                 throw new Error("Class not found")
             }
+            const name = classRes.name;
 
             await tx
                 .insert(recentActivity)

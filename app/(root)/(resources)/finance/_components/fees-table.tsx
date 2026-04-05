@@ -1,10 +1,7 @@
 "use client"
 
-import {Fee, FeeStatus} from "@/types/utils";
-import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
-import React, {useState} from "react";
-import {feeStatusConfig} from "@/constants/utils";
+import {Fee} from "@/types/utils";
+import React, {useMemo, useState} from "react";
 import {
     ColumnDef,
     flexRender,
@@ -24,53 +21,105 @@ import {Card} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
-import dynamic from "next/dynamic";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {useQuery} from "@tanstack/react-query";
+import {getAllClasses, getClassFeeRecords, getReceiptByKey} from "@/lib/actions/db-queries";
+import {TableSkeleton} from "@/components/global-skeletons";
+import {capitalizeFirstLetter, formatAmount, formatDate} from "@/lib/utils";
+import {Skeleton} from "@/components/ui/skeleton";
+import {Input} from "@/components/ui/input";
 
-const ReceiptPreview = dynamic(() => import("../../../_components/preview"));
+// function StatusBadge({status}: { status: FeeStatus }) {
+//     const config = feeStatusConfig[status];
+//     return (
+//         <Badge variant="outline" className={cn("border-0", config.className)}>
+//             {config.label}
+//         </Badge>
+//     );
+// }
 
-type FeesTable = Fee;
-
-interface FeeTableProps {
-    data: Fee[];
-}
-
-function StatusBadge({status}: { status: FeeStatus }) {
-    const config = feeStatusConfig[status];
-    return (
-        <Badge variant="outline" className={cn("border-0", config.className)}>
-            {config.label}
-        </Badge>
-    );
-}
-
-const FeesTable = ({data}: FeeTableProps) => {
+const FeesTable = () => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    const [selectedRecord, setSelectedRecord] = useState<string | null>(null);
-    const [open, setOpen] = useState(false);
+    const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
+    const [selectedReceiptKey, setSelectedReceiptKey] = useState<string | null>(null)
+    const [openPreview, setOpenPreview] = useState(false);
     const [pendingAction, setPendingAction] = useState<{
         id: string;
         type: string;
     } | null>(null);
 
     const role = useAuthStore((state) => state.user?.userRole)
+    const isAllowed = role === "admin" || role === "accountant"
 
-    // const classes: Fee["class"][] = [...new Set(data.map(({class}) => class))];
-    const classes = ["7A", "7B", "7C"];
-    const handleAction = (fee: string, feeId: string, actionType = "view") => {
-        setPendingAction({id: feeId, type: actionType});
-        setSelectedRecord(fee);
-        setOpen(true)
+    const {data: allClasses, isLoading: loadingClasses} = useQuery({
+        queryKey: ["all-classes"],
+        queryFn: getAllClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const classes = useMemo(() => (allClasses ?? []).map((cls) => ({
+        id: cls.id,
+        name: cls.name,
+    })), [allClasses])
+
+    React.useEffect(() => {
+        if (allClasses?.length && !selectedClassId) {
+            setSelectedClassId(allClasses[0]?.id);
+        }
+    }, [allClasses, selectedClassId]);
+
+    const {data: feeRecords, isLoading: loadingFeeRecords} = useQuery({
+        queryKey: ["fee-records", selectedClassId],
+        queryFn: ({queryKey}) => {
+            const id = queryKey[1];
+            if (!id || typeof id !== "string") return Promise.resolve([]);
+            return getClassFeeRecords(id)
+        },
+        enabled: isAllowed && !!selectedClassId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const {data: receipt, isLoading: loadingReceipt} = useQuery({
+        queryKey: ['receipt', selectedReceiptKey],
+        queryFn: ({queryKey}) => {
+            const key = queryKey[1];
+            if (!key || typeof key !== "string") return Promise.resolve([]);
+            return getReceiptByKey(key)
+        },
+        enabled: !!selectedReceiptKey,
+        staleTime: Infinity,
+    })
+
+    const tableData = useMemo(
+        () => feeRecords ?? [],
+        [feeRecords]
+    )
+
+    const tableState = useMemo(
+        () => ({
+            sorting,
+            rowSelection,
+            globalFilter,
+        }),
+        [sorting, rowSelection, globalFilter]
+    )
+
+    const handleAction = React.useCallback((feeId: string, action: string, receiptKey: string) => {
+        if (action === "view") {
+            setPendingAction({id: feeId, type: "view"});
+            setSelectedReceiptKey(receiptKey);
+            setOpenPreview(true)
+        }
         setTimeout(() => {
             setPendingAction(null);
         }, 1000);
-    };
+    }, []);
 
-    const isRecordBusy = (feeId: string) => pendingAction?.id === feeId;
+    const isRecordBusy = React.useCallback((feeId: string) => pendingAction?.id === feeId, [pendingAction?.id]);
 
-    const columns: ColumnDef<FeesTable>[] = [
+    const columns: ColumnDef<Fee>[] = useMemo(() => [
         {
             id: "select",
             header: ({table}) => (
@@ -94,44 +143,49 @@ const FeesTable = ({data}: FeeTableProps) => {
             enableHiding: false,
         },
         {
-            accessorKey: "name",
+            accessorKey: "studentName",
             header: "Student",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("name")}</span>
-            ),
+            cell: ({row}) => {
+                const studentName = row.getValue("studentName") as string;
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(studentName)}</span>
+                )
+            },
         },
         {
             accessorKey: "amount",
-            header: "Amount",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("amount")}</span>
-            ),
+            header: "Amount (Tshs)",
+            cell: ({row}) => {
+                const amount = row.getValue("amount") as number;
+                return (
+                    <span className="font-medium">{formatAmount(amount)}</span>
+                )
+            },
         },
         {
-            accessorKey: "date",
+            accessorKey: "paymentDate",
             header: "Payment Date",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("date")}</span>
-            ),
+            cell: ({row}) => {
+                const paymentDate = new Date(row.getValue("paymentDate"));
+                return (
+                    <span className="font-medium truncate">{formatDate(paymentDate)}</span>
+                )
+            },
         },
         {
-            accessorKey: "class",
+            accessorKey: "className",
             header: "Class",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("class")}</span>
-            ),
-        },
-        {
-            accessorKey: "status",
-            header: "Status",
-            cell: ({row}) => <StatusBadge status={row.getValue("status")}/>
-
+            cell: ({row}) => {
+                const className = row.getValue("className") as string;
+                return (
+                    <span className="font-medium">{capitalizeFirstLetter(className)}</span>
+                )
+            },
         },
         {
             id: "actions",
             cell: ({row}) => {
                 const busy = isRecordBusy(row.original.id);
-                const results = "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf";
 
                 return (
                     <TooltipProvider>
@@ -142,14 +196,10 @@ const FeesTable = ({data}: FeeTableProps) => {
                                         variant="outline"
                                         size="icon"
                                         className="cursor-pointer h-8 w-8"
-                                        onClick={() => handleAction(results, row.original.id, "view")}
-                                        disabled={busy}
+                                        onClick={() => handleAction(row.original.id, "view", row.original.receiptKey)}
+                                        disabled={loadingReceipt || busy}
                                     >
-                                        {busy && pendingAction?.type === "view" ? (
-                                            <CustomLoader className="size-3 border-foreground"/>
-                                        ) : (
-                                            <FileTextIcon className="size-4"/>
-                                        )}
+                                        <FileTextIcon className="size-4"/>
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>View Receipt</TooltipContent>
@@ -159,11 +209,11 @@ const FeesTable = ({data}: FeeTableProps) => {
                 );
             },
         },
-    ];
+    ], [handleAction, isRecordBusy, loadingReceipt]);
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data,
+        data: tableData,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -173,11 +223,7 @@ const FeesTable = ({data}: FeeTableProps) => {
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: "includesString",
-        state: {
-            sorting,
-            rowSelection,
-            globalFilter,
-        },
+        state: tableState,
         initialState: {
             pagination: {pageSize: 5},
         },
@@ -189,13 +235,24 @@ const FeesTable = ({data}: FeeTableProps) => {
 
     return (
         <>
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog open={openPreview} onOpenChange={setOpenPreview}>
                 <DialogContent className="max-w-5xl w-[90vw] max-sm:rounded-lg">
                     <DialogHeader>
-                        <DialogTitle></DialogTitle>
+                        <DialogTitle>Receipt Preview</DialogTitle>
                         <DialogDescription></DialogDescription>
                     </DialogHeader>
-                    <ReceiptPreview className="contents" document={selectedRecord}/>
+                    <div className="border rounded-md p-2 overflow-auto max-h-[70vh]">
+                        {receipt ? (
+                            <iframe
+                                src={receipt}
+                                className="w-full h-[70vh]"
+                            />
+                        ) : (
+                            <div className="flex justify-center items-center">
+                                <CustomLoader className="border-primary h-6 w-6"/>
+                            </div>
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
 
@@ -225,20 +282,42 @@ const FeesTable = ({data}: FeeTableProps) => {
                             </Select>
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                        {role === "admin" && (
-                            <Select>
-                                <SelectTrigger className="h-8 w-fit px-4 space-x-2">
-                                    <SelectValue placeholder="Select Class"/>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {classes.map((cls, index) => (
-                                        <SelectItem key={index} value={cls}>
-                                            {cls}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
+                        <div className="flex gap-4">
+                            {isAllowed && (
+                                loadingClasses ? (
+                                    <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                                ) : (
+                                    <Select
+                                        value={selectedClassId ?? ""}
+                                        onValueChange={setSelectedClassId}
+                                        disabled={allClasses?.length === 0}
+                                    >
+                                        <SelectTrigger className="h-8 w-fit px-4 space-x-2">
+                                            <SelectValue placeholder="Select Class"/>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {classes.length === 0 ? (
+                                                <SelectItem value="none" disabled>
+                                                    No classes found.
+                                                </SelectItem>
+                                            ) : (
+                                                classes.map((c) => (
+                                                    <SelectItem key={c.id} value={c.id}>
+                                                        {c.name}
+                                                    </SelectItem>
+                                                ))
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                )
+                            )}
+                            <Input
+                                placeholder="Search Fee Records..."
+                                value={globalFilter}
+                                onChange={(e) => setGlobalFilter(e.target.value)}
+                                className="h-8 w-full sm:w-64"
+                            />
+                        </div>
                     </div>
 
                     <div className="rounded-lg border">
@@ -260,7 +339,15 @@ const FeesTable = ({data}: FeeTableProps) => {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {(loadingClasses || loadingFeeRecords) ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}
@@ -315,7 +402,7 @@ const FeesTable = ({data}: FeeTableProps) => {
                                 <ChevronLeft className="h-4 w-4"/>
                                 <span className="sr-only">Previous page</span>
                             </Button>
-                            {Array.from({length: pageCount}, (_, i) => i + 1).map(
+                            {Array.from({length: Math.min(pageCount, 5)}, (_, i) => i + 1).map(
                                 (page) => (
                                     <Button
                                         key={page}

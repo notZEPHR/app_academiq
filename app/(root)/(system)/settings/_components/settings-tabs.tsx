@@ -25,7 +25,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {useAuthStore} from "@/lib/store/auth-store";
 
 interface SettingsTabsProps {
-    activeTab: string;
+    activeTab?: string;
     user: UserIdentity;
     currentSessionId: string;
     isTwoFactorEnabled?: boolean | null;
@@ -34,7 +34,7 @@ interface SettingsTabsProps {
 const ProfileFormMemo = React.memo(ProfileForm)
 const NotificationsFormMemo = React.memo(NotificationsForm)
 const SystemPreferencesFormMemo = React.memo(SystemPreferencesForm)
-const UsersTable = dynamic(() => import("./users-table"));
+// const UsersTable = dynamic(() => import("./users-table"));
 const MembersTable = dynamic(() => import("./members-table"));
 const OrganizationsTable = dynamic(() => import("./organizations-table"));
 const InvitationsTable = dynamic(() => import("./invitations-table"));

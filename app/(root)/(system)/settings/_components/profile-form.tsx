@@ -15,7 +15,7 @@ import FileUploader from "@/app/(root)/_components/file-uploader";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {removeUserImage, updateUserData} from "@/lib/actions/user-actions";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Gender, UserIdentity} from "@/types/utils";
+import {UserIdentity} from "@/types/utils";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 

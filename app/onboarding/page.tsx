@@ -1,4 +1,3 @@
-import React from 'react'
 import AddOrganizationForm from "@/app/onboarding/_components/add-organization-form";
 import {auth} from "@/lib/auth/auth";
 import {redirect} from "next/navigation";

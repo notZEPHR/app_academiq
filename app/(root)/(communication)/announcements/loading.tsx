@@ -1,17 +1,19 @@
-import React from 'react'
 import {Skeleton} from "@/components/ui/skeleton";
+import {Plus} from "lucide-react";
+import {Button} from "@/components/ui/button";
 
 const Loading = () => {
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center">
-                <div>
+                <div className="space-y-2">
                     <h1 className="text-3xl font-bold tracking-tight">Announcements</h1>
-                    <p className="text-muted-foreground">
-                        View organization announcements
-                    </p>
+                    <Skeleton className="h-4 w-[250px]"/>
                 </div>
-                <Skeleton className="h-10 w-40"/>
+                <Button disabled>
+                    <Plus className="h-4 w-4"/>
+                    <span className="action-btn">New Announcement</span>
+                </Button>
             </div>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {

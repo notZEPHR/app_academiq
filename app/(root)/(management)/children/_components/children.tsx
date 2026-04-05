@@ -4,7 +4,6 @@ import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "@/comp
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Badge} from "@/components/ui/badge";
 import {useRouter} from "next/navigation";
-import * as React from "react";
 
 type Child = {
     id: string;

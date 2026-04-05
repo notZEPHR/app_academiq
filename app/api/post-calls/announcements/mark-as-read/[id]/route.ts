@@ -7,7 +7,7 @@ import {userAnnouncement} from "@/drizzle/schema/user-announcement-schema";
 type MarkAnnouncement = typeof userAnnouncement.$inferInsert;
 
 export const POST = async (
-    req: Request,
+    _req: Request,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

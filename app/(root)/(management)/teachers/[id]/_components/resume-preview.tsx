@@ -27,10 +27,10 @@ type ResumePreviewProps = {
 }
 
 export default function ResumePreview({id, name, height = 360, className}: ResumePreviewProps) {
-    const [numPages, setNumPages] = useState<number | null>(null)
-    const [pageNumber, setPageNumber] = React.useState(1)
+    // const [numPages, setNumPages] = useState<number | null>(null)
+    // const [pageNumber, setPageNumber] = React.useState(1)
     const [error, setError] = useState<string | null>(null)
-    const [scale, setScale] = React.useState(1.4)
+    // const [scale, setScale] = React.useState(1.4)
     const [openPreview, setOpenPreview] = React.useState(false)
     const [openUpload, setOpenUpload] = React.useState(false)
     const [uploadProgress, setUploadProgress] = React.useState(0);
@@ -38,8 +38,8 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
     const [uploaded, setUploaded] = React.useState(false);
     const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
     const uploadIntervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
-    const hasPrev = pageNumber > 1
-    const hasNext = numPages ? pageNumber < numPages : false
+    // const hasPrev = pageNumber > 1
+    // const hasNext = numPages ? pageNumber < numPages : false
 
     React.useEffect(() => {
         if (error) {
@@ -82,7 +82,6 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
             setIsUploading(false);
         }
     }
-
 
     const {data: resume, refetch, isLoading: downloadingResume} = useQuery({
         queryKey: ['teacher', id, 'resume'],

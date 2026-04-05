@@ -1,9 +1,8 @@
-import React from "react";
 import DashboardComponent from "./_components/dashboard-component";
 import {requireAuth} from "@/lib/server/user-authentication";
 
 export default async function DashboardPage() {
-    const session = await requireAuth()
+    await requireAuth()
 
     return (
         <div className="space-y-6">

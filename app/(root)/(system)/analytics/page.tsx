@@ -1,4 +1,3 @@
-import React from "react";
 import AnalyticsChartWrapper from "./_components/analytics-chart-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

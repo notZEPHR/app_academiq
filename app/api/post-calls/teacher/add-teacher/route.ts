@@ -30,6 +30,9 @@ export const POST = async (req: NextRequest) => {
 
     const name = formData.get("name")?.toString();
     const email = formData.get("email")?.toString();
+    if (!email) {
+        return NextResponse.json({error: "Email is required"}, {status: 400})
+    }
     const gender = formData.get("gender")?.toString();
     const address = formData.get("address")?.toString();
     const zipCode = formData.get("zipCode")?.toString();
@@ -156,6 +159,9 @@ export const POST = async (req: NextRequest) => {
         try {
             const userInDB = await checkUser(validatedData.email)
             if (userInDB.exists) {
+                if (!userInDB.user) {
+                    throw new Error("An error occured while getting user")
+                }
                 userId = userInDB.user.id;
             } else {
                 const generatedPassword = crypto.randomBytes(12).toString("base64url");
@@ -223,14 +229,34 @@ export const POST = async (req: NextRequest) => {
 
         // try {
         //     // Send invitation email to the teacher
+        //     await auth.api.createInvitation({
+        //         body: {
+        //             email,
+        //             role: "member",
+        //             organizationId,
+        //         },
+        //         headers: await headers()
+        //     })
         // } catch (error) {
-        //
+        //     console.error(error)
+        //     return NextResponse.json({
+        //         success: false,
+        //         error: "Failed to send invitation email. Please try again later."
+        //     }, {status: 400})
         // }
 
         return NextResponse.json({success: true})
-    } catch (error) {
+    } catch (error: any) {
+        const pgError = error?.cause ?? error;
+        if (pgError?.code === "23505") {
+            if (pgError?.constraint_name === "teacher_org_nida_unique") {
+                return NextResponse.json({
+                    success: false,
+                    error: "NIDA number already exists"
+                }, {status: 400})
+            }
+        }
         console.error(error)
-
         if (imgUrl && imgKey) {
             await s3.send(new DeleteObjectCommand({Bucket: publicBucketName, Key: imgKey}))
         }

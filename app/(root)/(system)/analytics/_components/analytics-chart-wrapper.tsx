@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import dynamic from "next/dynamic";
 import {barData, lineData, pieData, stackedBarData} from "@/constants/utils";
 

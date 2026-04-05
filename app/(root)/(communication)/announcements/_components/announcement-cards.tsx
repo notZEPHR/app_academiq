@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "@/components/ui/card";
 import {Calendar, Clock, MoreVertical, Pencil, Trash2, Users} from "lucide-react";
 import {Announcement, Priority, UnreadCounts, UpcomingEventsData} from "@/types/utils";

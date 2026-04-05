@@ -6,7 +6,7 @@ import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
 
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

@@ -1,4 +1,3 @@
-import React from 'react'
 import AttendanceTableWrapper from "./_components/attendance-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

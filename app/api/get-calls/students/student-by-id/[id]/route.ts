@@ -12,7 +12,7 @@ import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
 
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -33,47 +33,22 @@ export const GET = async (
             .select({
                 studentId: student.id,
                 averageGrade: sql<number>`
-                    ROUND
-                    (
-    AVG(
-                    ${studentGrade.score}
-                    )
-                    :
-                    :
-                    NUMERIC,
-                    1
+                    ROUND(
+                        AVG(${studentGrade.score})::NUMERIC,
+                        1
                     )
                 `,
                 attendanceRate: sql<number>`
-                    ROUND
-                    (
-    (
-      COUNT(
-                    ${studentAttendance.id}
-                    )
-                    FILTER
-                    (
-                    WHERE
-                    ${studentAttendance.status}
-                    =
-                    'present'
-                    )
-                    )
-                    :
-                    :
-                    NUMERIC
-                    /
-                    NULLIF
-                    (
-                    COUNT
-                    (
-                    ${studentAttendance.id}
-                    ),
-                    0
-                    )
-                    *
-                    100,
-                    1
+                    ROUND(
+                        (
+                            COUNT(${studentAttendance.id}) FILTER (
+                                WHERE ${studentAttendance.status} = 'present'
+                            )
+                        )::NUMERIC
+                        /
+                        NULLIF(COUNT(${studentAttendance.id}), 0 )
+                        * 100,
+                        1
                     )
                 `,
             })

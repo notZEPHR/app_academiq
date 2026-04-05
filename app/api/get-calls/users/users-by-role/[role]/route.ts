@@ -5,7 +5,7 @@ import {member, user} from "@/drizzle/schema/auth-schema";
 import {and, eq} from "drizzle-orm";
 
 export const GET = async (
-    req: Request,
+    _req: Request,
     {params}: { params: Promise<{ role: string }> }
 ) => {
     const session = await apiAuthentication();

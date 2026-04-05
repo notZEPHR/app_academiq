@@ -1,4 +1,3 @@
-import React from "react";
 import DepartmentsTableWrapper from "./_components/departments-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

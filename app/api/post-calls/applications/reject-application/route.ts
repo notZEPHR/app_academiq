@@ -40,10 +40,10 @@ export const POST = async (req: NextRequest) => {
                 )
                 .returning({name: application.name})
 
-            const name = applicationRes.name;
-            if (!name) {
+            if (!applicationRes) {
                 throw new Error("Application not found")
             }
+            const name = applicationRes.name;
 
             await tx
                 .insert(recentActivity)

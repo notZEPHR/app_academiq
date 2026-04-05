@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useState} from "react";
+import {useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm, useWatch} from "react-hook-form";
@@ -13,42 +13,47 @@ import {addSubjectSchema} from "@/lib/formSchemas";
 import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {toast} from "sonner";
 import {addSubject} from "@/lib/actions/user-actions";
-import {Department} from "@/types/utils";
+import {getAllDepartments} from "@/lib/actions/db-queries";
 
 type FormSchema = z.infer<typeof addSubjectSchema>;
 
 interface AddSubjectFormProps {
+    departmentId?: string;
     className?: string;
     onCompleteChange?: (isComplete: boolean) => void;
-    allDepartments?: Department[]
-    loadingDepartments?: boolean
 }
 
 export default function AddSubjectForm({
+                                           departmentId,
                                            className,
                                            onCompleteChange,
-                                           allDepartments,
-                                           loadingDepartments
                                        }: AddSubjectFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+
     const queryClient = useQueryClient();
 
+    const {data: allDepartments, isLoading: loadingDepartments} = useQuery({
+        queryKey: ['departments'],
+        queryFn: getAllDepartments,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const departments = allDepartments ?? []
 
     const {control, handleSubmit, reset, setValue} = useForm<FormSchema>({
         resolver: zodResolver(addSubjectSchema),
         defaultValues: {
             name: "",
-            departmentId: "",
+            departmentId: departmentId ? departmentId : "",
             classes: [],
             teachers: [],
         },
     });
 
-    const departments = allDepartments ?? []
     const selectedDepartment = useWatch({control, name: "departmentId"})
 
     const allTeachers = allDepartments?.find((d) => d.id === selectedDepartment)?.teachers ?? [];
@@ -70,6 +75,7 @@ export default function AddSubjectForm({
             setIsComplete(true);
             onCompleteChange?.(true);
             queryClient.invalidateQueries({queryKey: ['subjects']});
+            queryClient.invalidateQueries({queryKey: ['departments']});
         },
         onError: (error: any) => {
             toast.error(error.message || "An unexpected error occurred");
@@ -110,6 +116,7 @@ export default function AddSubjectForm({
                                                     <FieldLabel>Subject Name</FieldLabel>
                                                     <Input
                                                         {...field}
+                                                        disabled={isPending}
                                                         placeholder="Enter subject name"
                                                         aria-invalid={fieldState.invalid}
                                                     />
@@ -131,12 +138,13 @@ export default function AddSubjectForm({
                                                 <Field data-invalid={fieldState.invalid}>
                                                     <FieldLabel>Department</FieldLabel>
                                                     <Select
-                                                        value={field.value}
+                                                        value={field.value ?? ""}
                                                         onValueChange={(value) => {
                                                             field.onChange(value)
                                                             setValue("classes", [])
                                                             setValue("teachers", [])
                                                         }}
+                                                        disabled={isPending || !!departmentId}
                                                     >
                                                         <SelectTrigger>
                                                             <SelectValue placeholder="Select department"/>
@@ -146,8 +154,12 @@ export default function AddSubjectForm({
                                                                 <SelectItem disabled value="loading">
                                                                     Loading...
                                                                 </SelectItem>
+                                                            ) : departments.length === 0 ? (
+                                                                <SelectItem disabled value="none">
+                                                                    No department found
+                                                                </SelectItem>
                                                             ) : (
-                                                                departments?.map((d) => (
+                                                                departments.map((d) => (
                                                                     <SelectItem key={`${d.id}-${d.name}`}
                                                                                 value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
                                                                 ))
@@ -176,7 +188,7 @@ export default function AddSubjectForm({
                                                         options={classes}
                                                         onChange={(val) => field.onChange(val)}
                                                         type="classes"
-                                                        disabled={!selectedDepartment}
+                                                        disabled={isPending || !selectedDepartment}
                                                     />
 
                                                     {fieldState.invalid && (
@@ -201,7 +213,7 @@ export default function AddSubjectForm({
                                                         options={teachers}
                                                         onChange={(val) => field.onChange(val)}
                                                         type="teachers"
-                                                        disabled={!selectedDepartment}
+                                                        disabled={isPending || !selectedDepartment}
                                                     />
                                                     {fieldState.invalid && (
                                                         <FieldError

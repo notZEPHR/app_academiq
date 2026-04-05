@@ -63,6 +63,7 @@ interface ExpandableProps extends ExpandablePropsBase {
 }
 
 // ROOT Expand component
+// eslint-disable-next-line react/display-name
 const Expandable = React.forwardRef<HTMLDivElement, ExpandableProps>(
     (
         {
@@ -196,11 +197,11 @@ const ANIMATION_PRESETS: Record<string, AnimationPreset> = {
 }
 
 // Update type definitions
-type AnimationConfig = {
-    initial: { [key: string]: number | string }
-    animate: { [key: string]: number | string }
-    exit: { [key: string]: number | string }
-}
+// type AnimationConfig = {
+//     initial: { [key: string]: number | string }
+//     animate: { [key: string]: number | string }
+//     exit: { [key: string]: number | string }
+// }
 
 // Props for defining custom animations
 interface AnimationProps {
@@ -213,7 +214,7 @@ interface AnimationProps {
 // Inside ExpandableContent component
 const getAnimationProps = (
     preset: keyof typeof ANIMATION_PRESETS | undefined,
-    animateIn?: AnimationProps,
+    // animateIn?: AnimationProps,
     animateOut?: AnimationProps
 ) => {
     const defaultAnimation = {
@@ -225,13 +226,14 @@ const getAnimationProps = (
     const presetAnimation = preset ? ANIMATION_PRESETS[preset] : defaultAnimation
 
     return {
-        initial: presetAnimation.initial,
-        animate: presetAnimation.animate,
-        exit: animateOut?.exit || presetAnimation.exit,
+        initial: presetAnimation?.initial,
+        animate: presetAnimation?.animate,
+        exit: animateOut?.exit || presetAnimation?.exit,
     }
 }
 
 // Wrap this around items in the card that you want to be hidden then animated in on expansion
+// eslint-disable-next-line react/display-name
 const ExpandableContent = React.forwardRef<
     HTMLDivElement,
     Omit<HTMLMotionProps<"div">, "ref"> & {
@@ -273,7 +275,8 @@ const ExpandableContent = React.forwardRef<
             }
         }, [isExpanded, measuredHeight, animatedHeight])
 
-        const animationProps = getAnimationProps(preset, animateIn, animateOut)
+        // const animationProps = getAnimationProps(preset, animateIn, animateOut)
+        const animationProps = getAnimationProps(preset, animateIn)
 
         return (
             // This motion.div animates the height of the content

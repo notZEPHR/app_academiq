@@ -61,7 +61,7 @@ export const PATCH = async (req: NextRequest) => {
         return NextResponse.json({error: "Class not found"}, {status: 400})
     }
 
-    const classId = classRes[0].id
+    const classId = classRes[0]?.id
 
     let imgUrl: string | null = null;
     let imgPath: string | null = null;

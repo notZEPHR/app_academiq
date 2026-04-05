@@ -2,7 +2,7 @@ import ForgotPasswordForm from "./_components/forget-password-form";
 import {requireNoAuth} from "@/lib/server/user-authentication";
 
 const ForgotPassword = async () => {
-    const session = await requireNoAuth()
+    await requireNoAuth()
 
     return (
         <main>

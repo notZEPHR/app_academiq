@@ -1,6 +1,5 @@
 "use client"
 
-import React from 'react'
 import AnnouncementCards from "./announcement-cards";
 import {Role} from "@/lib/sidebar-data";
 import {useQuery} from "@tanstack/react-query";

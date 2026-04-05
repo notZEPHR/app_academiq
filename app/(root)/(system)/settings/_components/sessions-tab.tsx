@@ -1,6 +1,5 @@
 "use client"
 
-import React from 'react'
 import {Session} from "better-auth";
 import SessionCard from "./session-card";
 import {Card, CardContent} from "@/components/ui/card";

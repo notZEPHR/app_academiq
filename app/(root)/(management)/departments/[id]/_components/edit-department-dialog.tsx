@@ -13,29 +13,32 @@ import {z} from "zod";
 import {editDepartmentSchema} from "@/lib/formSchemas";
 import {Field, FieldError, FieldLabel} from "@/components/ui/field";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {getAllTeachers} from "@/lib/actions/db-queries";
+import {getDepartmentById, getDepartmentTeachers} from "@/lib/actions/db-queries";
 import CustomLoader from "@/components/custom-loader";
-import {Department} from "@/types/utils";
 import {toast} from "sonner";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {updateDepartmentData} from "@/lib/actions/user-actions";
 
 type FormSchema = z.infer<typeof editDepartmentSchema>;
 
-export type EditDepartmentProps = {
-    department: Department;
-};
-
-export function EditDepartmentDialog({department}: EditDepartmentProps) {
+export function EditDepartmentDialog({id}: { id: string }) {
     const open = useDepartmentStore((s) => s.open)
     const closeDialog = useDepartmentStore((s) => s.closeDialog)
+
+    const {data = []} = useQuery({
+        queryKey: ['departments', id],
+        queryFn: () => getDepartmentById(id),
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
+    const department = data[0]
 
     const defaultValues = useMemo<FormSchema>(() => {
         return (
             department ? {
                 id: department.id,
                 name: capitalizeFirstLetter(department.name),
-                head: department.head?.id,
+                head: department.head?.id ?? "",
             } : {
                 id: "",
                 name: "",
@@ -49,20 +52,27 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
         defaultValues,
     });
 
-    const {data: allTeachers, isLoading: loadingTeachers} = useQuery({
-        queryKey: ['teachers'],
-        queryFn: getAllTeachers,
-        staleTime: 7 * 24 * 60 * 60 * 1000
+    const {data: departmentsTeachers = [], isLoading: loadingDepartments} = useQuery({
+        queryKey: ['departments-teachers'],
+        queryFn: getDepartmentTeachers,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const teachers = allTeachers ?? []
+    const teachers = departmentsTeachers
+        .filter((t) => t.id === department?.id)
+        .flatMap((t) => (
+            t.teachers.map((teacher) => ({
+                id: teacher.id,
+                name: teacher.name,
+            }))
+        ))
 
     React.useEffect(() => {
         if (open && department) {
             const values: FormSchema = {
                 id: department.id,
                 name: capitalizeFirstLetter(department.name),
-                head: department.head?.id,
+                head: department.head?.id ?? "",
             };
             reset(values);
         }
@@ -71,12 +81,12 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
     const queryClient = useQueryClient();
     const {mutate: updateDepartmentInfo, isPending: updatingDepartmentInfo} = useMutation({
         mutationFn: updateDepartmentData,
-        mutationKey: ["department", department.id],
+        mutationKey: ["departments", department?.id],
         onSuccess: () => {
             closeDialog();
             toast.success("Department updated!")
             queryClient.invalidateQueries({
-                queryKey: ["department", id]
+                queryKey: ["departments", id]
             })
         },
         onError: (error) => {
@@ -84,7 +94,6 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
         }
     })
 
-    const id = department.id
     const onSubmit = (data: FormSchema) => {
         updateDepartmentInfo(data)
     };
@@ -139,12 +148,16 @@ export function EditDepartmentDialog({department}: EditDepartmentProps) {
                                                 <SelectValue placeholder="Select department head"/>
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {loadingTeachers ? (
+                                                {loadingDepartments ? (
                                                     <SelectItem disabled value="loading">
                                                         Loading...
                                                     </SelectItem>
+                                                ) : teachers.length === 0 ? (
+                                                    <SelectItem disabled value="none">
+                                                        No teachers found.
+                                                    </SelectItem>
                                                 ) : (
-                                                    teachers?.map((t) => (
+                                                    teachers.map((t) => (
                                                         <SelectItem
                                                             key={`${t.id}-${t.name}`}
                                                             value={t.id}

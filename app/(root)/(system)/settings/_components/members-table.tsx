@@ -1,7 +1,7 @@
 "use client";
 
 import {Card, CardDescription, CardTitle} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -33,6 +33,7 @@ import {
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import CustomLoader from "@/components/custom-loader";
+import {capitalizeFirstLetter} from "@/lib/utils";
 
 interface Member {
     id: string
@@ -93,7 +94,7 @@ export default function MembersTable({data, total, selfId}: MemberData) {
                 };
                 return (
                     <span className="font-medium">
-                        {user.name}
+                        {capitalizeFirstLetter(user.name)}
                     </span>
                 )
             },

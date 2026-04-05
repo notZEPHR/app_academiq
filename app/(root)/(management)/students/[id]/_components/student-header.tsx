@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {Card, CardContent, CardHeader} from "@/components/ui/card";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
@@ -51,9 +50,9 @@ export function StudentHeader() {
                                 </Badge>
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <IdCard className="h-4 w-4"/> {student?.admissionNumber}
-                </span>
+                                {/*<span className="inline-flex items-center gap-1">*/}
+                                {/*  <IdCard className="h-4 w-4"/> {student?.admissionNumber}*/}
+                                {/*</span>*/}
                                 <Separator orientation="vertical" className="h-4"/>
                                 <span className="inline-flex items-center gap-1">
                   <User2 className="h-4 w-4"/> {capitalizeFirstLetter(student?.class)}
@@ -89,8 +88,12 @@ export function StudentHeader() {
             <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                     <div className="space-y-1">
-                        <div className="text-muted-foreground">Student ID</div>
-                        <div className="font-medium">{student?.id}</div>
+                        {/*<div className="text-muted-foreground">Student ID</div>*/}
+                        {/*<div className="font-medium">{student?.id}</div>*/}
+                        <div className="text-muted-foreground">Admission Number</div>
+                        <div className="font-medium inline-flex items-center gap-2">
+                            <IdCard className="h-4 w-4"/> {student?.admissionNumber}
+                        </div>
                     </div>
                     <div className="space-y-1">
                         <div className="text-muted-foreground">Date of Birth</div>

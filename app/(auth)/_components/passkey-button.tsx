@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useEffect, useState} from 'react'
+import React from 'react'
 import {Button} from "@/components/ui/button";
 import {authClient} from "@/lib/auth/auth-client";
 import {useRouter} from "next/navigation";
@@ -8,12 +8,16 @@ import {toast} from "sonner";
 import {KeySquare} from "lucide-react";
 import CustomLoader from "@/components/custom-loader";
 
-const PasskeyButton = () => {
+interface PasskeyButtonProps {
+    disabled?: boolean;
+}
+
+const PasskeyButton = ({disabled}: PasskeyButtonProps) => {
     const router = useRouter()
     const {refetch} = authClient.useSession()
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = React.useState(false);
 
-    useEffect(() => {
+    React.useEffect(() => {
         authClient.signIn.passkey({
             autoFill: true,
         }, {
@@ -28,6 +32,7 @@ const PasskeyButton = () => {
         <Button
             variant="outline"
             type="button"
+            disabled={loading || disabled}
             className="cursor-pointer"
             onClick={() => {
                 setLoading(true);

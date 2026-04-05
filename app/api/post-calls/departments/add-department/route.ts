@@ -37,11 +37,11 @@ export const POST = async (req: Request) => {
                 })
                 .returning({id: department.id})
 
-            const deptId = newDept.id;
 
-            if (!deptId) {
+            if (!newDept) {
                 throw new Error("Failed to insert department")
             }
+            const deptId = newDept.id;
 
             if (head) {
                 await tx.insert(departmentHead)

@@ -71,6 +71,10 @@ export const PATCH = async (req: NextRequest) => {
 
     const teacherId = teacherRes[0]?.userId
 
+    if (!teacherId) {
+        return NextResponse.json({error: "Teacher ID not found"}, {status: 400})
+    }
+
     let imgUrl: string | null = null;
     let filePath: string | null = null;
     let bucketName: string = "";

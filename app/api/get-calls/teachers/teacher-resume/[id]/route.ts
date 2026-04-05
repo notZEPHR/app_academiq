@@ -8,7 +8,7 @@ import {and, eq} from "drizzle-orm";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

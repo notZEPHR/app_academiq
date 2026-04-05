@@ -52,10 +52,10 @@ export const POST = async (req: Request) => {
                         eq(classes.id, classId)
                     )
                 )
-            const className = classRes.name;
-            if (!className) {
+            if (!classRes) {
                 throw new Error("Class not found")
             }
+            const className = classRes.name;
 
             type NewAttendance = typeof attendanceSession.$inferInsert
             const newAttendance: NewAttendance = {
@@ -68,10 +68,10 @@ export const POST = async (req: Request) => {
                 .values(newAttendance)
                 .returning({id: attendanceSession.id})
 
-            const attendanceSessionId = attendanceRes.id;
-            if (!attendanceSessionId) {
+            if (!attendanceRes) {
                 throw new Error("Failed to insert attendance session")
             }
+            const attendanceSessionId = attendanceRes.id;
 
             for (const {studentId, attendance, note} of newAttendanceSession) {
                 type StudentAttendance = typeof studentAttendance.$inferInsert

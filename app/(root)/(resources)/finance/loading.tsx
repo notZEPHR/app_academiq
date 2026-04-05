@@ -1,5 +1,4 @@
-import React from 'react'
-import {ChevronLeft, ChevronRight, CircleDollarSign, GraduationCap, HandCoins} from "lucide-react";
+import {ChevronLeft, ChevronRight, CircleDollarSign, GraduationCap, HandCoins, Plus} from "lucide-react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card} from "@/components/ui/card";
@@ -11,11 +10,17 @@ const Loading = () => {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold tracking-tight">Finance & Fees</h1>
-                <p className="text-muted-foreground">
-                    Manage all finances
-                </p>
+            <div className="flex items-center justify-between">
+                <div className="space-y-2">
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Finances & Fees
+                    </h1>
+                    <Skeleton className="h-5 w-[250px]"/>
+                </div>
+                <Button disabled>
+                    <Plus className="h-4 w-4"/>
+                    <span className="action-btn">Add Record</span>
+                </Button>
             </div>
             <div className="space-y-4">
                 <Tabs aria-disabled={true}>
@@ -61,10 +66,13 @@ const Loading = () => {
                                     </Select>
                                     <span className="text-sm text-muted-foreground">entries</span>
                                 </div>
-                                <Input
-                                    placeholder="Search..."
-                                    className="h-8 w-full sm:w-64"
-                                />
+                                <div className="flex gap-4">
+                                    <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                                    <Input
+                                        placeholder="Search Fee Records..."
+                                        className="h-8 w-full sm:w-64"
+                                    />
+                                </div>
                             </div>
                             <Skeleton className="h-[500px] w-full"/>
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -1,15 +1,11 @@
 "use client"
 
-import React, {useState} from 'react'
 import {UAParser} from "ua-parser-js";
 import {formatDate, getBrowserInformation} from "@/lib/utils";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Badge} from "@/components/ui/badge";
 import {Session} from "better-auth";
 import {Monitor, Smartphone} from "lucide-react";
-import {authClient} from "@/lib/auth/auth-client";
-import {useRouter} from "next/navigation";
-import {toast} from "sonner";
 
 const SessionCard = ({
                          session,
@@ -20,27 +16,27 @@ const SessionCard = ({
 }) => {
     const userAgentInfo = session.userAgent ? UAParser(session.userAgent) : null;
     const sessionInfo = getBrowserInformation(userAgentInfo);
-    const [loading, setLoading] = useState(false);
+    // const [loading, setLoading] = useState(false);
+    //
+    // const router = useRouter();
 
-    const router = useRouter();
-
-    const revokeSession = () => {
-        return (
-            setLoading(true),
-                authClient.revokeSession({
-                    token: session.token,
-                }, {
-                    onSuccess: () => {
-                        router.refresh()
-                        toast.success("Session revoked successfully")
-                        setLoading(false)
-                    },
-                    onError: (error) => {
-                        toast.error(error.error.message || "Failed to delete this session")
-                    }
-                })
-        )
-    }
+    // const revokeSession = () => {
+    //     return (
+    //         setLoading(true),
+    //             authClient.revokeSession({
+    //                 token: session.token,
+    //             }, {
+    //                 onSuccess: () => {
+    //                     router.refresh()
+    //                     toast.success("Session revoked successfully")
+    //                     setLoading(false)
+    //                 },
+    //                 onError: (error) => {
+    //                     toast.error(error.error.message || "Failed to delete this session")
+    //                 }
+    //             })
+    //     )
+    // }
 
     return (
         <Card>

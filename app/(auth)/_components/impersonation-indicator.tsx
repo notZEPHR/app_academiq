@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {Ban} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {authClient} from "@/lib/auth/auth-client";
@@ -10,7 +10,7 @@ import {cn} from "@/lib/utils";
 const ImpersonationIndicator = () => {
     const [loading, setLoading] = useState(false)
     const router = useRouter();
-    const {data: session, refetch} = authClient.useSession();
+    const {data: session} = authClient.useSession();
 
     if (session?.session.impersonatedBy === null) return null
 
@@ -21,7 +21,6 @@ const ImpersonationIndicator = () => {
                 setLoading(false)
                 router.push("/settings");
                 router.refresh()
-                // refetch()
             }
         })
     }

@@ -1,4 +1,3 @@
-import React from 'react'
 import {ClassesSkeleton} from "@/components/global-skeletons";
 
 const Loading = () => {

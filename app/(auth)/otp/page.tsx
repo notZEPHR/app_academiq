@@ -1,10 +1,9 @@
-import React from "react";
 import {OTPForm} from "./_components/otp-form";
 import {requireNoAuth} from "@/lib/server/user-authentication";
 
 const OTPPage = async (props: PageProps<"/otp">) => {
 
-    const session = await requireNoAuth()
+    await requireNoAuth()
 
     const url = await props.searchParams;
     const email = url.email as string;

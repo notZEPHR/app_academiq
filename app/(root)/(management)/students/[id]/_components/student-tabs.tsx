@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, {useState} from "react";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
-import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {
     BookOpen,
@@ -11,11 +11,11 @@ import {
     ClipboardList,
     Clock,
     GraduationCap,
+    Send,
     UserCircle2,
     XCircle,
 } from "lucide-react";
-import {capitalizeFirstLetter, cn, getAttendanceUI, initials} from "@/lib/utils";
-import {useAuthStore} from "@/lib/store/auth-store";
+import {capitalizeFirstLetter, cn, formatUserNida, getAttendanceUI, initials} from "@/lib/utils";
 import {
     AttendanceStatsSkeleton,
     BehaviourNotesSkeleton,
@@ -35,6 +35,9 @@ import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import RecentResultsTable from "@/app/(root)/(management)/students/[id]/_components/recent-results-table";
 import {gradeStatusConfig} from "@/constants/utils";
 import {Badge} from "@/components/ui/badge";
+import {Separator} from "@/components/ui/separator";
+import {Button} from "@/components/ui/button";
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 
 export type StudentTabsProps = {
     student: StudentInfo;
@@ -50,7 +53,6 @@ function StatusBadge({grade}: { grade: Grades }) {
 }
 
 export function StudentTabs(student: StudentTabsProps) {
-
     const {data: results, isPending: loadingResults} = useQuery({
         queryKey: ['results', 'student-results', student.student.id],
         queryFn: () => getStudentResults(student.student.id),
@@ -142,8 +144,6 @@ function OverviewTab({student, averageScore}: {
     student: StudentInfo,
     averageScore: number
 }) {
-
-    const role = useAuthStore((state) => state.user?.userRole)
 
     const {data: behaviourNotes, isPending: loadingBehaviourNotes} = useQuery({
         queryKey: ['behavior-notes', 'student-behavior-notes', student.id],
@@ -319,7 +319,7 @@ function SubjectsTab({classId}: { classId: string }) {
                                             <TableCell>{capitalizeFirstLetter(s.name)}</TableCell>
                                             <TableCell>
                                                 {Array.isArray(s.teachers)
-                                                    ? s.teachers.map(capitalizeFirstLetter).join(", ")
+                                                    ? s.teachers.map((t) => capitalizeFirstLetter(t.name)).join(", ")
                                                     : capitalizeFirstLetter(s.teachers)
                                                 }
                                             </TableCell>
@@ -349,7 +349,7 @@ function PerformanceTab({studentId, studentResults, loadingResults, classPositio
     studentResults: ResultsEntry[],
     loadingResults: boolean
     classPosition: number,
-    averageGrade: Grades
+    averageGrade?: Grades
 }) {
 
     const {data: attendanceData, isPending: loadingAttendance} = useQuery({
@@ -357,6 +357,8 @@ function PerformanceTab({studentId, studentResults, loadingResults, classPositio
         queryFn: () => getStudentAttendance(studentId),
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
+
+    console.log("the results are:", studentResults.length)
 
     const attendance = attendanceData?.[0]
     const present = attendance?.present ?? 0
@@ -375,10 +377,12 @@ function PerformanceTab({studentId, studentResults, loadingResults, classPositio
                         <div className="flex gap-2 items-center">
                             <ClipboardList className="h-5 w-5"/> Recent Results
                         </div>
-                        <div className="flex items-center gap-2 text-sm">
-                            <span>Position: {classPosition}</span>
-                            <span>Average Grade: <StatusBadge grade={averageGrade}/></span>
-                        </div>
+                        {studentResults.length > 0 && (
+                            <div className="flex items-center gap-2 text-sm">
+                                <span>Position: {classPosition}</span>
+                                <span>Average Grade: {averageGrade ? <StatusBadge grade={averageGrade}/> : "N/A"}</span>
+                            </div>
+                        )}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -469,6 +473,7 @@ function MiniStat({
 }
 
 function GuardiansTab({studentId}: { studentId: string }) {
+    const [expanded, setExpanded] = useState(false);
     const {data: guardians, isPending: loadingGuardians} = useQuery({
         queryKey: ['guardians', 'student-guardians', studentId],
         queryFn: () => getStudentGuardians(studentId),
@@ -481,48 +486,71 @@ function GuardiansTab({studentId}: { studentId: string }) {
                 <GuardiansSkeleton/>
             ) : (
                 guardians?.length ? (
-                    guardians.map((g) => (
-                        <Card key={g.id} className="hover:shadow-lg cursor-pointer">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-3">
-                                    <Avatar className="h-9 w-9">
-                                        <AvatarImage src={g.image} alt={g.name}/>
-                                        <AvatarFallback>{initials(g.name)}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <div className="text-base font-semibold">{capitalizeFirstLetter(g.name)}</div>
-                                        <div className="text-xs text-muted-foreground">
-                                            {capitalizeFirstLetter(g.relationship)}
+                    <TooltipProvider>
+                        {
+                            guardians.map((g) => (
+                                <Card
+                                    key={g.id}
+                                    className="rounded-3xl cursor-pointer transition-all duration-300"
+                                    onClick={() => setExpanded(prev => !prev)}
+                                >
+                                    <CardHeader className="space-y-5">
+                                        <CardTitle className="flex items-center gap-3">
+                                            <Avatar className="h-9 w-9">
+                                                <AvatarImage src={g.image} alt={g.name}/>
+                                                <AvatarFallback>{initials(g.name)}</AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <div
+                                                    className="text-base font-semibold">{capitalizeFirstLetter(g.name)}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {capitalizeFirstLetter(g.relationship)}
+                                                </div>
+                                            </div>
+                                        </CardTitle>
+                                        <CardDescription>{expanded ? "Click to hide details" : "Click to show details"}</CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div
+                                            className={`space-y-2 text-sm transition-all duration-300 overflow-hidden ${
+                                                expanded ? "max h-fit mt-4 opacity-100" : "max h-0 mt-0 opacity-0"
+                                            }`}>
+                                            <div>
+                                                <span className="text-muted-foreground">Email:</span>{" "}
+                                                <span className="font-medium">{g.email}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-muted-foreground">Phone:</span>{" "}
+                                                <span className="font-medium">{g.phone}</span>
+                                            </div>
+                                            {g.address && (
+                                                <div>
+                                                    <span className="text-muted-foreground">Address:</span>{" "}
+                                                    <span
+                                                        className="font-medium">{capitalizeFirstLetter(g.address)}</span>
+                                                </div>
+                                            )}
+                                            <div>
+                                                <span className="text-muted-foreground">Nida:</span>{" "}
+                                                <span className="font-medium">{formatUserNida(g.nida)}</span>
+                                            </div>
+                                            <Separator/>
+                                            <div className="flex gap-2">
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button size="sm" variant="outline" className="cursor-pointer">
+                                                            <Send/>
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>Send Message</TooltipContent>
+                                                </Tooltip>
+                                            </div>
                                         </div>
-                                    </div>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2 text-sm">
-                                <div>
-                                    <span className="text-muted-foreground">Email:</span>{" "}
-                                    <span className="font-medium">{g.email}</span>
-                                </div>
-                                <div>
-                                    <span className="text-muted-foreground">Phone:</span>{" "}
-                                    <span className="font-medium">{g.phone}</span>
-                                </div>
-                                {g.address && (
-                                    <div>
-                                        <span className="text-muted-foreground">Address:</span>{" "}
-                                        <span className="font-medium">{capitalizeFirstLetter(g.address)}</span>
-                                    </div>
-                                )}
-                                <div>
-                                    <span className="text-muted-foreground">Nida:</span>{" "}
-                                    <span className="font-medium">{g.nida}</span>
-                                </div>
-                                {/*<Separator/>*/}
-                                {/*<div className="flex gap-2">*/}
-                                {/*    <Button size="sm" variant="secondary">Message</Button>*/}
-                                {/*</div>*/}
-                            </CardContent>
-                        </Card>
-                    ))
+                                    </CardContent>
+                                </Card>
+                            ))
+                        }
+                    </TooltipProvider>
                 ) : (
                     <div className="text-center text-muted-foreground col-span-full">
                         No Guardians data

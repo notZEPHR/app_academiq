@@ -1,4 +1,3 @@
-import React from "react";
 import {StudentPageClient} from "./_components/student-page-client";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useEffect, useMemo, useState, useTransition} from 'react'
+import {useEffect, useMemo, useState, useTransition} from 'react'
 import {Button} from "@/components/ui/button";
 import {Field, FieldDescription, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
 import {Input} from "@/components/ui/input";
@@ -51,6 +51,7 @@ const TwoFactorForm = () => {
                                     toast.success("Welcome back to Academiq!");
                                     push("/")
                                 } catch (error: any) {
+                                    console.error(error)
                                     toast.error("Verification Failed");
                                 }
                             });
@@ -146,6 +147,7 @@ const TwoFactorForm = () => {
                                     toast.success("Welcome back to Academiq!");
                                     push("/")
                                 } catch (error: any) {
+                                    console.error(error)
                                     toast.error("Verification Failed");
                                 }
                             });

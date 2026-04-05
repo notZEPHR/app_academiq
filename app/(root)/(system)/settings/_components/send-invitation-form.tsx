@@ -1,4 +1,4 @@
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {AddUserSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
@@ -30,6 +30,8 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
     const [showPassword, setShowPassword] = useState(false);
     const [invitationEmail, setInvitationEmail] = useState<string | null>(null)
     const router = useRouter();
+
+    const userRoles = ROLES.filter((r) => r !== "user")
 
     const defaultValues = {
         name: "",
@@ -298,7 +300,7 @@ const SendInvitationForm = ({organizations, className, onCompleteChange}: Invita
                                                                 <SelectValue placeholder=" "/>
                                                             </SelectTrigger>
                                                             <SelectContent>
-                                                                {ROLES.map((role) => (
+                                                                {userRoles.map((role) => (
                                                                     <SelectItem key={role} value={role}
                                                                                 className="cursor-pointer">
                                                                         {role}

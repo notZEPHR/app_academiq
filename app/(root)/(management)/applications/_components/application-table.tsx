@@ -9,7 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import React, {useState} from "react";
+import React from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -65,13 +65,13 @@ function StatusBadge({status}: { status: ApplicationStatus }) {
 }
 
 export default function AdmissionTable() {
-    const [sorting, setSorting] = useState<SortingState>([]);
-    const [rowSelection, setRowSelection] = useState({});
-    const [globalFilter, setGlobalFilter] = useState("");
-    const [pendingAction, setPendingAction] = useState<{ id: string, type: ApplicationActionType } | null>(null);
-    const [selectedApplication, setSelectedApplication] = useState<ApplicationTable | null>(null);
-    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [sorting, setSorting] = React.useState<SortingState>([]);
+    const [rowSelection, setRowSelection] = React.useState({});
+    const [globalFilter, setGlobalFilter] = React.useState("");
+    const [pendingAction, setPendingAction] = React.useState<{ id: string, type: ApplicationActionType } | null>(null);
+    const [selectedApplication, setSelectedApplication] = React.useState<ApplicationTable | null>(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+    const [editDialogOpen, setEditDialogOpen] = React.useState(false);
 
     const queryClient = useQueryClient();
     const {data: applications, isLoading} = useQuery<ApplicationTable[]>({
@@ -80,7 +80,7 @@ export default function AdmissionTable() {
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
-    const {mutate: accept, isPending: accepting} = useMutation({
+    const {mutate: accept} = useMutation({
         mutationFn: acceptApplication,
         mutationKey: ["accept-application"],
         onSuccess: () => {
@@ -116,6 +116,7 @@ export default function AdmissionTable() {
         }
     })
 
+    const isAnyActionPending = pendingAction !== null
     const isApplicationBusy = (applicationId: string, action: ApplicationActionType) => pendingAction?.id === applicationId && pendingAction?.type === action;
 
     const handleAction = (applicationId: string, actionType: ApplicationActionType) => {
@@ -241,7 +242,8 @@ export default function AdmissionTable() {
         {
             id: "actions",
             cell: ({row}) => {
-                const busy = isApplicationBusy(row.original.id, "accept") || isApplicationBusy(row.original.id, "reject");
+                // const isCurrentRowBusy = isApplicationBusy(row.original.id, "accept") || isApplicationBusy(row.original.id, "reject");
+                const busy = isAnyActionPending
 
                 return (
                     <TooltipProvider>
@@ -257,7 +259,7 @@ export default function AdmissionTable() {
                                                 onClick={() => handleAction(row.original.id, "accept")}
                                                 disabled={busy}
                                             >
-                                                {accepting ? (
+                                                {isApplicationBusy(row.original.id, "accept") ? (
                                                     <CustomLoader className="size-3 border-foreground"/>
                                                 ) : (
                                                     <CheckCircle className="size-4"/>
@@ -275,7 +277,7 @@ export default function AdmissionTable() {
                                                 onClick={() => handleAction(row.original.id, "reject")}
                                                 disabled={busy}
                                             >
-                                                {rejecting ? (
+                                                {isApplicationBusy(row.original.id, "reject") ? (
                                                     <CustomLoader className="size-3 border-foreground"/>
                                                 ) : (
                                                     <X className="size-4"/>

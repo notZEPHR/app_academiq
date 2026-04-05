@@ -1,4 +1,3 @@
-import React from 'react'
 import DepartmentPageClient from "./_components/department-page-client";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

@@ -1,6 +1,5 @@
 "use client"
 
-import React from 'react'
 import {useQuery} from "@tanstack/react-query";
 import {Role} from "@/lib/sidebar-data";
 import {AssignmentsSkeleton} from "@/components/global-skeletons";
@@ -10,7 +9,6 @@ import {getAllAssignments, getChildAssignments} from "@/lib/actions/db-queries";
 import {TooltipProvider} from "@/components/ui/tooltip";
 import AssignmentCards from "@/app/(root)/(academic)/assignments/_components/assignment-cards";
 import EditAssignmentForm from "@/app/(root)/(academic)/assignments/_components/edit-assignment-form";
-import {splitDateTime} from "@/lib/utils";
 
 
 const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
@@ -28,14 +26,14 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
-    const assignments = allAssignments?.map((assignment) => {
-        const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignment.deadlineDate);
-        return {
-            ...assignment,
-            deadlineDate,
-            deadlineTime,
-        }
-    }) ?? []
+    // const assignments = allAssignments?.map((assignment) => {
+    //     const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignment.deadlineDate);
+    //     return {
+    //         ...assignment,
+    //         deadlineDate,
+    //         deadlineTime,
+    //     }
+    // }) ?? []
 
     const {data: childrenAssignments, isLoading: loadingChildrenAssignments} = useQuery({
         queryKey: ['all-assignments', 'child-assignments'],
@@ -44,14 +42,14 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
-    const childAssignments = childrenAssignments?.map((assignment) => {
-        const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignment.deadlineDate);
-        return {
-            ...assignment,
-            deadlineDate,
-            deadlineTime,
-        }
-    })
+    // const childAssignments = childrenAssignments?.map((assignment) => {
+    //     const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignment.deadlineDate);
+    //     return {
+    //         ...assignment,
+    //         deadlineDate,
+    //         deadlineTime,
+    //     }
+    // })
 
     const data = (isAdmin ? allAssignments : childrenAssignments) ?? [];
     const isLoading = isAdmin ? loadingAllAssignments : loadingChildrenAssignments;

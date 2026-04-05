@@ -6,7 +6,7 @@ import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 import {assignment} from "@/drizzle/schema/assignment-schema";
 
 export const DELETE = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -41,10 +41,10 @@ export const DELETE = async (
                 )
                 .returning({name: assignment.name})
 
-            const name = assignmentRes.name;
-            if (!name) {
+            if (!assignmentRes) {
                 throw new Error("Assignment not found")
             }
+            const name = assignmentRes.name;
 
             await tx
                 .insert(recentActivity)

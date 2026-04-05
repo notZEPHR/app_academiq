@@ -1,4 +1,4 @@
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {twoFactorAuthSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";

@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -87,64 +87,7 @@ const columns: ColumnDef<AttendanceTable>[] = [
     },
 ];
 
-const data: AttendanceTable[] = [
-    {
-        id: "1",
-        studentName: "Somoye Ligombela",
-        date: "12/20/2025",
-        class: "7A",
-        status: "present",
-    },
-    {
-        id: "2",
-        studentName: "Nishai Kitwango",
-        date: "12/20/2025",
-        class: "7A",
-        status: "present",
-    },
-    {
-        id: "3",
-        studentName: "Asha Bundala",
-        date: "12/20/2025",
-        class: "7A",
-        status: "present",
-    },
-    {
-        id: "4",
-        studentName: "George Kazungu",
-        date: "12/20/2025",
-        class: "7A",
-        status: "absent",
-    },
-    {
-        id: "5",
-        studentName: "Folimbopele Shaiza",
-        date: "12/20/2025",
-        class: "7A",
-        status: "present",
-    },
-    {
-        id: "6",
-        studentName: "Kabuku Mitungi",
-        date: "12/20/2025",
-        class: "7A",
-        status: "absent",
-    },
-    {
-        id: "7",
-        studentName: "Chanika Chanua",
-        date: "12/20/2025",
-        class: "7A",
-        status: "present",
-    },
-    {
-        id: "8",
-        studentName: "Zombi Hajui",
-        date: "12/20/2025",
-        class: "7A",
-        status: "absent",
-    },
-];
+const data: AttendanceTable[] = []
 
 export default function ChildAttendanceTable() {
     const [sorting, setSorting] = useState<SortingState>([]);

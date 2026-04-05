@@ -1,4 +1,3 @@
-import React from "react";
 import TeachersTableWrapper from "./_components/teachers-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

@@ -1,4 +1,4 @@
-import {date, index, integer, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {index, integer, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 
 export const revenue = pgTable("revenue", {
@@ -8,9 +8,7 @@ export const revenue = pgTable("revenue", {
             .references(() => organization.id, {onDelete: "cascade"}),
         userId: text("user_id")
             .references(() => user.id, {onDelete: "set null"}),
-        name: text().notNull(),
         amount: integer().notNull(),
-        paymentDate: date("payment_date").notNull(),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -20,6 +18,6 @@ export const revenue = pgTable("revenue", {
     (t) => ({
         revenueOrgPayment: index("revenue_org_payment_date_idx").on(
             t.organizationId,
-            t.paymentDate
+            t.createdAt
         )
     }))

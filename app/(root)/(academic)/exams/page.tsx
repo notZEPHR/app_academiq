@@ -1,7 +1,6 @@
 import AddExamWrapper from "./_components/add-exam-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
-import React from "react";
 import {Role} from "@/lib/sidebar-data";
 import ExamCardsWrapper from "@/app/(root)/(academic)/exams/_components/exam-cards-wrapper";
 

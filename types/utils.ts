@@ -32,6 +32,8 @@ export type FeeStatus = "paid" | "unpaid" | "partial";
 
 export type Relationship = "father" | "mother" | "guardian" | "sibling";
 
+export type ResourceType = "pdf" | "image" | "docs" | "excel";
+
 
 export interface Fields {
     name: string;
@@ -233,11 +235,6 @@ export interface Result {
 
 export type ClassResults = Omit<Result, "studentName" | "position">
 
-interface Content {
-    day: string;
-    subject: string;
-}
-
 export type Assignment = {
     id: string;
     name: string;
@@ -289,7 +286,7 @@ export interface Resource {
     name: string,
     type: string,
     size: string,
-    category: string,
+    resourceKey: string,
     uploadDate: string,
 }
 
@@ -299,17 +296,20 @@ export interface Revenue {
     amount: string;
 }
 
+export type Staff = Pick<Teacher, "id" | "name">
+
 export type Expense = Revenue & {
     date: string;
+    receiptKey: string;
 }
 
-export type Salary = Expense & {
+export type Salary = Omit<Expense, "receiptKey"> & {
     category: string;
 }
 
 export type Fee = Expense & {
-    class: string;
-    status: FeeStatus
+    class: string
+    receiptKey: string
 }
 
 export type Payment = Fee & {
@@ -488,12 +488,9 @@ export type Subject = {
     id: string;
     organizationId: string
     name: string;
-    department: string;
-    departmentId?: string;
-    classes: string | string[];
-    classIds?: string[];
-    teachers: string | string[];
-    teacherIds?: string[];
+    department: Pick<Department, "id" | "name">
+    classes: Pick<Class, "id" | "name">[]
+    teachers: Pick<Teacher, "id" | "name">[]
 };
 
 export type ResultsEntry = {

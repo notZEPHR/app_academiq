@@ -6,7 +6,7 @@ import {department} from "@/drizzle/schema/department-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const DELETE = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

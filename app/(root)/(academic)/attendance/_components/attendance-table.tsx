@@ -38,6 +38,7 @@ import {TableSkeleton} from "@/components/global-skeletons";
 import AddAttendanceForm from "@/app/(root)/(academic)/attendance/_components/add-attendance-form";
 import {DatePicker} from "@/components/date-picker";
 import EditAttendanceForm from "@/app/(root)/(academic)/attendance/_components/edit-attendance-form";
+import {Skeleton} from "@/components/ui/skeleton";
 
 
 type AttendanceRow = {
@@ -83,7 +84,6 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
     const [noteRow, setNoteRow] = useState<AttendanceRow | null>(null);
     const [noteDialogOpen, setNoteDialogOpen] = useState(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState(false);
-    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
     const [selectedDate, setSelectedDate] = useState<string | undefined>();
 
@@ -93,17 +93,19 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
         staleTime: 7 * 24 * 60 * 1000,
     })
 
-    const classes = (allClasses ?? []).map((cls) => ({
+    const classes = useMemo(() => (allClasses ?? []).map((cls) => ({
         id: cls.id,
         name: cls.name,
-    }))
+    })), [allClasses])
 
     React.useEffect(() => {
-        if (allClasses?.length) {
-            setSelectedClassId(allClasses[0].id);
+        if (allClasses?.length && !selectedClassId) {
+            setSelectedClassId(allClasses[0]?.id);
         }
-        setSelectedDate(new Date().toISOString().split("T")[0]);
-    }, [allClasses]);
+        if (!selectedDate) {
+            setSelectedDate(new Date().toISOString().split("T")[0]);
+        }
+    }, [allClasses, selectedClassId, selectedDate]);
 
     const {
         data: rawTableData,
@@ -447,14 +449,17 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
                         <div className="flex gap-4">
-                            {classes.length > 0 && (
+                            {loadingClasses ? (
+                                <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                            ) : (
                                 <Select
                                     value={selectedClassId ?? ""}
                                     onValueChange={setSelectedClassId}
                                     disabled={allClasses?.length === 0}
                                 >
                                     <SelectTrigger className="h-9 w-fit px-4 space-x-2">
-                                        <SelectValue placeholder="Select Class"/>
+                                        <SelectValue
+                                            placeholder={allClasses?.length ? "Select Class" : "No Classes Found"}/>
                                     </SelectTrigger>
                                     <SelectContent>
                                         {loadingClasses ? (
@@ -512,7 +517,7 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {(loadingClasses || !selectedClassId || loadingClassAttendance) ? (
+                                {(loadingClasses || loadingClassAttendance) ? (
                                     Array.from({length: 5}).map((_, i) => (
                                         <TableRow key={i}>
                                             <TableCell colSpan={columns.length}>
@@ -575,7 +580,7 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                                 <ChevronLeft className="h-4 w-4"/>
                                 <span className="sr-only">Previous page</span>
                             </Button>
-                            {Array.from({length: pageCount}, (_, i) => i + 1).map(
+                            {Array.from({length: Math.min(pageCount, 5)}, (_, i) => i + 1).map(
                                 (page) => (
                                     <Button
                                         key={page}

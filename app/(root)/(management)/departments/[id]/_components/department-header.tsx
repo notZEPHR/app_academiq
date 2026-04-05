@@ -1,15 +1,14 @@
 "use client";
 
-import React from "react";
 import {Card, CardContent, CardHeader} from "@/components/ui/card";
 import {Separator} from "@/components/ui/separator";
 import {Button} from "@/components/ui/button";
 import {Building2, Edit3, GraduationCap, Layers3, Users2} from "lucide-react";
 import {useDepartmentStore} from "@/lib/store/department-store";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {Department} from "@/types/utils";
 
-export function DepartmentHeader() {
-    const department = useDepartmentStore((state) => state.data)
+export function DepartmentHeader({department}: { department: Department }) {
     const openDialog = useDepartmentStore((state) => state.openDialog)
 
     return (
@@ -25,7 +24,7 @@ export function DepartmentHeader() {
                         </div>
                         <p className="text-sm text-muted-foreground">
                             Head of Department:{" "}
-                            <span className="font-medium">{department?.head?.name}</span>
+                            <span className="font-medium">{capitalizeFirstLetter(department?.head?.name)}</span>
                         </p>
                     </div>
                     <div className="flex items-center gap-2">

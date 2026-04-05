@@ -1,7 +1,7 @@
 "use client";
 
 import {Card, CardDescription, CardTitle} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,

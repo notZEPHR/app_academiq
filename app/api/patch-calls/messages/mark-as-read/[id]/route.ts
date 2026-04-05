@@ -7,7 +7,7 @@ import {userMessage} from "@/drizzle/schema/user-message-schema";
 type MarkMessage = Partial<typeof userMessage.$inferInsert>;
 
 export const PATCH = async (
-    req: Request,
+    _req: Request,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -15,7 +15,7 @@ export const PATCH = async (
         return NextResponse.json({success: false, error: "User not found"}, {status: 400})
     }
 
-    const userId = session.session.userId;
+    // const userId = session.session.userId;
 
     const organizationId = session.session.activeOrganizationId
 

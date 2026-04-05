@@ -1,4 +1,3 @@
-import React from 'react'
 import {Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage} from "@/components/ui/avatar";
 import {capitalizeFirstLetter, formatReceiver, formattedInbox, formatTimeAgo, getAvatarFallback} from "@/lib/utils";
 import {Badge} from "@/components/ui/badge";

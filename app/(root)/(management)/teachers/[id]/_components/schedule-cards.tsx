@@ -1,5 +1,5 @@
 "use client"
-import React from "react"
+
 import {Clock, MapPin,} from "lucide-react"
 import {Badge} from "@/components/ui/badge"
 import {

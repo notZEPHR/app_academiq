@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import {Role} from "@/lib/sidebar-data";
 import {useRole} from "@/app/(root)/_components/dashboard-component";
 import Charts from "@/app/(root)/_components/charts";
@@ -152,7 +151,7 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
     }
 };
 
-const ChartWrapper = ({subjectName, studentId, className}: WrapperProps) => {
+const ChartWrapper = ({subjectName, studentId}: WrapperProps) => {
 
     const userRole = useRole();
 

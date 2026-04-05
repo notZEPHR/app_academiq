@@ -1,8 +1,7 @@
-import React from 'react'
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {AdminStats} from "@/types/utils";
 
-const StatsCards = ({title, Icon, value, change}: AdminStats) => {
+const StatsCards = ({title, Icon, value}: AdminStats) => {
     return (
         <div>
             <Card key={title}>

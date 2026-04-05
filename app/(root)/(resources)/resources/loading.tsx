@@ -1,39 +1,54 @@
-import React from 'react'
 import {Skeleton} from "@/components/ui/skeleton";
-import {Search} from "lucide-react";
 import {Input} from "@/components/ui/input";
-import {Card, CardHeader} from "@/components/ui/card";
+import {Card} from "@/components/ui/card";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {Upload} from "lucide-react";
+import {Button} from "@/components/ui/button";
 
 const Loading = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <div>
+                <div className="space-y-2">
                     <h1 className="text-3xl font-bold tracking-tight">
                         Resources Library
                     </h1>
-                    <p className="text-muted-foreground">
-                        View Resources
-                    </p>
+                    <Skeleton className="h-5 w-full"/>
                 </div>
-                <Skeleton className="h-10 w-40"/>
+                <Button disabled>
+                    <Upload className="h-4 w-4"/>
+                    <span className="action-btn">Upload Resource</span>
+                </Button>
             </div>
-            <div>
-                <Card>
-                    <CardHeader className="pb-3">
-                        <div className="relative">
-                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground"/>
-                            <Input
-                                placeholder="Search resources..."
-                                className="pl-8"
-                            />
+            <Card>
+                <div className="w-full space-y-4 p-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">Show</span>
+                            <Select>
+                                <SelectTrigger className="h-8 w-16">
+                                    <SelectValue/>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {[5, 10, 20].map((size) => (
+                                        <SelectItem key={size} value={String(size)}>
+                                            {size}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                    </CardHeader>
-                    <div className="p-3 sm:p-6">
-                        <Skeleton className="h-[500px] w-full"/>
+                        <Input
+                            placeholder="Search Resources..."
+                            className="h-8 w-full sm:w-64"
+                        />
                     </div>
-                </Card>
-            </div>
+                </div>
+                <div className="p-3 sm:p-3">
+                    <Skeleton className="h-[500px] w-full"/>
+                </div>
+            </Card>
         </div>
     )
 }

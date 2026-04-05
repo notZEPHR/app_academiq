@@ -41,6 +41,9 @@ export const POST = async (req: Request) => {
                 })
                 .returning({id: subject.id})
 
+            if (!newSubject) {
+                throw new Error("Failed to insert subject")
+            }
             const subjectId = newSubject.id;
 
             // Insert classes

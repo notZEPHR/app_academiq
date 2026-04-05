@@ -1,22 +1,23 @@
-import React from 'react'
 import {Skeleton} from "@/components/ui/skeleton";
-import {Search} from "lucide-react";
+import {Search, Send} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {Card, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
+import {Button} from "@/components/ui/button";
 
 const Loading = () => {
     return (
         <div className="space-y-4 sm:space-y-6">
             <div className="flex items-center justify-between">
-                <div>
+                <div className="space-y-2">
                     <h1 className="text-3xl font-bold tracking-tight">
                         Messages
                     </h1>
-                    <p className="text-muted-foreground">
-                        View messages
-                    </p>
+                    <Skeleton className="h-4 w-[250px]"/>
                 </div>
-                <Skeleton className="h-10 w-40"/>
+                <Button disabled>
+                    <Send className="h-4 w-4"/>
+                    <span className="action-btn">New Message</span>
+                </Button>
             </div>
             <div className="grid gap-4 lg:grid-cols-3">
                 <Card className="lg:col-span-1 order-2 lg:order-1">

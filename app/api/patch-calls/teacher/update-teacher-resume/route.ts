@@ -61,6 +61,9 @@ export const PATCH = async (req: NextRequest) => {
     }
 
     const teacherId = teacherRes[0]?.id
+    if (!teacherId) {
+        return NextResponse.json({error: "Teacher ID not found"}, {status: 400})
+    }
 
     const userRes = await db
         .select({name: user.name})

@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {Button} from "@/components/ui/button";
 import {Send} from "lucide-react";
 import {
@@ -25,8 +25,7 @@ const SendMessage = () => {
                 }
             }}>
                 <DialogTrigger asChild>
-                    <Button className="cursor-pointer"
-                    >
+                    <Button className="cursor-pointer">
                         <Send className="h-4 w-4"/>
                         <span className="action-btn">New Message</span>
                     </Button>

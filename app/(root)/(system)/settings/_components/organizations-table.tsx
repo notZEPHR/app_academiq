@@ -1,7 +1,7 @@
 "use client";
 
 import {Card, CardDescription, CardTitle} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -17,7 +17,6 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
-import {useRouter} from "next/navigation";
 import {
     Dialog,
     DialogContent,
@@ -28,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import AddOrganizationForm from "@/app/onboarding/_components/add-organization-form";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {capitalizeFirstLetter} from "@/lib/utils";
 
 interface Organization {
     id: string
@@ -47,8 +47,8 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    const [loading, setLoading] = useState(false)
-    const router = useRouter();
+    // const [loading, setLoading] = useState(false)
+    // const router = useRouter();
 
     const role = useAuthStore((state) => state.user?.userRole)
 
@@ -72,9 +72,12 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
         {
             accessorKey: "name",
             header: "Name",
-            cell: ({row}) => (
-                <span className="font-medium truncate">{row.getValue("name")}</span>
-            ),
+            cell: ({row}) => {
+                const orgName = row.getValue("name") as string;
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(orgName)}</span>
+                )
+            },
         },
         {
             accessorKey: "email",
@@ -86,9 +89,12 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
         {
             accessorKey: "region",
             header: "Region",
-            cell: ({row}) => (
-                <span className="font-medium truncate">{row.getValue("region")}</span>
-            )
+            cell: ({row}) => {
+                const region = row.getValue("region") as string;
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(region)}</span>
+                )
+            }
         },
         {
             accessorKey: "createdAt",

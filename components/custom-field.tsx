@@ -7,7 +7,7 @@ import {useClassStore} from "@/lib/store/class-store";
 import {CheckCircle2} from "lucide-react";
 import {Progress} from "@/components/ui/progress";
 import {capitalizeFirstLetter} from "@/lib/utils";
-import {DepartmentSubjecs, Subject} from "@/types/utils";
+import {Class, DepartmentSubjects, Subject} from "@/types/utils";
 
 interface CustomFieldProps {
     f: {
@@ -19,7 +19,7 @@ interface CustomFieldProps {
     field: ControllerRenderProps;
     fieldState: ControllerFieldState;
     type: "teacher" | "student";
-    departments?: DepartmentSubjecs[]
+    departments?: DepartmentSubjects[]
     subjects?: Pick<Subject, "name" | "id">[]
     loadingDepartments?: boolean
     selectedTeacher?: string;
@@ -96,7 +96,7 @@ const CustomField = ({
                         onValueChange={(value) => {
                             field.onChange(value);
                             if (f.name === "class") {
-                                setClass(value);
+                                setClass((value as unknown) as Class);
                             }
                             // if (f.name === "department") {
                             //     setDepartment(value);

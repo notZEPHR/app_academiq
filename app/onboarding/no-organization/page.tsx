@@ -1,4 +1,3 @@
-import React from 'react'
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle} from "@/components/ui/empty";
 import {Phone} from "lucide-react";
 

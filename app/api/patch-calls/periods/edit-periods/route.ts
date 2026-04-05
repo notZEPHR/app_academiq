@@ -41,7 +41,7 @@ export const PATCH = async (req: Request) => {
                 where: eq(period.organizationId, organizationId)
             })
 
-            const existingMap = new Map(existingPeriods.map(p => [p.id, p]));
+            // const existingMap = new Map(existingPeriods.map(p => [p.id, p]));
             const incomingIds = new Set(periods.filter(p => p.id).map(p => p.id))
 
             const toDelete = existingPeriods.filter(p => !incomingIds.has(p.id))

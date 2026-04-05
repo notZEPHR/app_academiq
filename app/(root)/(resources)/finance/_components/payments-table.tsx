@@ -3,7 +3,7 @@
 import {FeeStatus, Payment} from "@/types/utils";
 import {Badge} from "@/components/ui/badge";
 import {cn} from "@/lib/utils";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     ColumnDef,
     flexRender,

@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import InfoCards from "./info-cards";
 import {
     accountantQuickActions,

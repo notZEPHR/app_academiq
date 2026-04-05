@@ -20,7 +20,7 @@ export const guardian = pgTable("guardian", {
             .notNull(),
     },
     (t) => ({
-        guardianOrg: index("guardian_org_idx").on(t.organizationId)
+        guardianOrg: index("guardian_org_idx").on(t.organizationId),
     }));
 
 export const guardianRelations = relations(guardian, ({many, one}) => ({

@@ -1,6 +1,5 @@
 "use client"
 
-import React from 'react'
 import {Card, CardContent, CardHeader} from "@/components/ui/card";
 import {Download, FileText, Search} from "lucide-react";
 import {Input} from "@/components/ui/input";
@@ -40,9 +39,6 @@ const ResourceCards = ({resources}: ResourceCardProps) => {
                                     <p className="font-medium">{resource.name}</p>
                                     <div className="flex items-center gap-2 mt-1">
                                         <Badge variant="outline">{resource.type}</Badge>
-                                        {/*<span className="text-sm text-muted-foreground">*/}
-                                        {/*  {resource.category}*/}
-                                        {/*</span>*/}
                                         <span className="text-sm text-muted-foreground">•</span>
                                         <span className="text-sm text-muted-foreground">
                                             {resource.size}

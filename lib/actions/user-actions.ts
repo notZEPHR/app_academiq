@@ -193,7 +193,7 @@ export const addTeacher = async (data: TeacherData) => {
 
     if (!res.ok) {
         console.error(resData.error)
-        throw new Error('Failed to add teacher')
+        throw new Error(resData.error || 'Failed to add teacher')
     }
 
     return resData
@@ -347,13 +347,13 @@ export const updateUserData = async ({data, user}: UserData) => {
     const results = await Promise.all(promises)
 
     const updatedUserInfo = results[0];
-    const updatedUserEmail = results[1] ?? {error: false}
+    const updatedUserEmail = results[1];
 
-    if (updatedUserInfo.error) {
+    if (updatedUserInfo?.error) {
         throw new Error(updatedUserInfo.error.message || "Failed to update profile");
     }
 
-    if (updatedUserEmail.error) {
+    if (updatedUserEmail?.error) {
         throw new Error(updatedUserEmail.error.message || "Failed to update email");
     }
 
@@ -569,7 +569,7 @@ export const addApplication = async (application: ApplicationData) => {
     const resData = await res.json()
     if (!res.ok) {
         console.error(resData.error)
-        throw new Error('Failed to add application')
+        throw new Error(resData.error || 'Failed to add application')
     }
 
     return resData
@@ -585,7 +585,7 @@ export const acceptApplication = async (application: Application) => {
     const resData = await res.json()
     if (!res.ok) {
         console.error(resData.error)
-        throw new Error('Failed to accept application')
+        throw new Error(resData.error || 'Failed to accept application')
     }
 
     return resData
@@ -1026,4 +1026,82 @@ export const markMessageAsRead = async (id: string) => {
     }
 
     return true
+}
+
+type Resource = {
+    name: string;
+    type: string;
+    resource: File | null
+}
+export const uploadResource = async (data: Resource) => {
+    const {name, type, resource} = data
+    const formData = new FormData();
+
+    formData.append("name", name);
+    formData.append("type", type);
+    if (resource) {
+        formData.append("resource", resource);
+    }
+
+    const res = await fetch('/api/post-calls/resources/upload-resource', {
+        method: 'POST',
+        body: formData,
+    });
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error('Failed to upload resource')
+    }
+    return resData
+}
+export const deleteResource = async (id: string | null) => {
+    if (!id) return
+    const res = await fetch(`/api/delete-calls/resources/${id}`, {
+        method: 'DELETE',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to delete resource')
+    }
+}
+
+type Record = {
+    type: "salary" | "expense" | "fee";
+    name: string;
+    amount: string;
+    date: string;
+    class?: string;
+    category?: string;
+    receipt?: File | null
+}
+export const addRecord = async (data: Record) => {
+    const {type, name, amount, date, category, receipt} = data
+
+    const formData = new FormData();
+    formData.append("type", type);
+    formData.append("name", name);
+    formData.append("amount", amount);
+    formData.append("date", date);
+    if (data.class) {
+        formData.append("class", data.class);
+    }
+    if (category) {
+        formData.append("category", category);
+    }
+    if (receipt) {
+        formData.append("receipt", receipt);
+    }
+    const res = await fetch('/api/post-calls/finances/add-record', {
+        method: 'POST',
+        body: formData
+    })
+
+    const resData = await res.json()
+    if (!res.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error || 'Failed to add record')
+    }
+
+    return resData
 }

@@ -30,6 +30,7 @@ export default function TwoFactorInput({
                             toast.success("Welcome back to Academiq!");
                             push("/")
                         } catch (error: any) {
+                            console.error(error)
                             toast.error("Verification Failed");
                         }
                     });

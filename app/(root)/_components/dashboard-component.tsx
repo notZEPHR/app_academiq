@@ -28,7 +28,7 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
 
 const DashboardComponent = () => {
     const [mounted, setMounted] = useState(false);
-    const [showFullPageLoader, setShowFullPageLoader] = useState(false);
+    const [_showFullPageLoader, setShowFullPageLoader] = useState(false);
 
     React.useEffect(() => {
         setMounted(true)

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {z} from "zod";
 import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -52,7 +52,7 @@ export default function AddAttendanceForm({className, onCompleteChange}: Attenda
     });
 
     // form
-    const {control, handleSubmit, setValue, getValues, reset} = useForm<AttendanceFormData>({
+    const {control, handleSubmit, setValue, getValues} = useForm<AttendanceFormData>({
         resolver: zodResolver(addAttendanceSchema),
         defaultValues,
         mode: "onBlur",
@@ -139,7 +139,7 @@ export default function AddAttendanceForm({className, onCompleteChange}: Attenda
         setNoteState({
             student,
             note: existing?.note ?? "",
-            type: existing?.type ?? "",
+            type: existing?.type ?? "neutral",
         });
     }
 
@@ -168,13 +168,6 @@ export default function AddAttendanceForm({className, onCompleteChange}: Attenda
         mutate(newAttendance)
     }
 
-    const resetAll = () => {
-        setIsComplete(false);
-        onCompleteChange?.(false);
-        reset(defaultValues);
-    }
-
-    /* ---------- Render ---------- */
     return (
         <div className={cn("contents", className)}>
             {!isComplete ? (

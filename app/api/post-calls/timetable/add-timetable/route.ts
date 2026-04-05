@@ -48,10 +48,10 @@ export const POST = async (req: Request) => {
                     )
                 )
 
-            const className = classRes.name;
-            if (!className) {
+            if (!classRes) {
                 throw new Error("Class not found");
             }
+            const className = classRes.name;
 
             const rows: NewTimetable[] = timetableData.flatMap((row: TimetableRow) =>
                 days

@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -24,7 +24,7 @@ import {Subject, SubjectActionType} from "@/types/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {getAllDepartments, getAllSubjects} from "@/lib/actions/db-queries";
+import {getAllSubjects} from "@/lib/actions/db-queries";
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -63,12 +63,6 @@ export default function SubjectsTable() {
     const [pendingAction, setPendingAction] = useState<{ id: string, type: "delete" } | null>(null);
 
     const queryClient = useQueryClient()
-
-    const {data: allDepartments, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments'],
-        queryFn: getAllDepartments,
-        staleTime: 7 * 24 * 60 * 60 * 1000,
-    })
 
     const {data: allSubjects, isLoading} = useQuery({
         queryKey: ['subjects'],
@@ -150,19 +144,35 @@ export default function SubjectsTable() {
         {
             accessorKey: "department",
             header: "Department",
-            cell: ({row}) => (
-                <span className="font-medium">{capitalizeFirstLetter(row.getValue("department"))}</span>
-            ),
+            cell: ({row}) => {
+                const department = row.original.department;
+                const name = department.name;
+                return (
+                    <span className="font-medium">{capitalizeFirstLetter(name)}</span>
+                )
+            }
         },
         {
             accessorKey: "classes",
             header: "Classes",
             cell: ({row}) => {
-                const value: string | string[] = row.getValue("classes");
+                const classes = row.original.classes ?? [];
+                const names = classes.map(c => capitalizeFirstLetter(c.name))
+                const limited = names.slice(0, 3)
                 return (
-                    <span className="font-medium truncate">
-                    {Array.isArray(value) ? value.map(capitalizeFirstLetter).join(", ") : capitalizeFirstLetter(value)}
-                </span>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                            <span className="font-medium cursor-help truncate">
+                                {classes.length > 0 ? limited.join(", ") : "-"}
+                                {names.length > 2 && "..."}
+                            </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {names.join(", ")}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 )
             },
         },
@@ -170,11 +180,23 @@ export default function SubjectsTable() {
             accessorKey: "teachers",
             header: "Teachers",
             cell: ({row}) => {
-                const value: string | string[] = row.getValue("teachers")
+                const teachers = row.original.teachers ?? [];
+                const names = teachers.map(t => capitalizeFirstLetter(t.name))
+                const limited = names.slice(0, 3)
                 return (
-                    <span className="font-medium truncate">
-                    {Array.isArray(value) ? value.map(capitalizeFirstLetter).join(", ") : capitalizeFirstLetter(value)}
-                </span>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="font-medium cursor-help truncate">
+                                    {teachers.length > 0 ? limited.join(", ") : "-"}
+                                    {names.length > 2 && "..."}
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {names.join(", ")}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 )
             },
         },
@@ -237,17 +259,13 @@ export default function SubjectsTable() {
         globalFilterFn: (row, _columnId, filterValue) => {
             const search = filterValue.toLowerCase();
 
-            const classesStr = Array.isArray(row.original.classes)
-                ? row.original.classes.join(" ").toLowerCase()
-                : (row.original.classes || "").toLowerCase();
+            const classesStr = row.original.classes.join(" ").toLowerCase()
 
-            const teachersStr = Array.isArray(row.original.teachers)
-                ? row.original.teachers.join(" ").toLowerCase()
-                : (row.original.teachers || "").toLowerCase();
+            const teachersStr = row.original.teachers.join(" ").toLowerCase()
 
             return (
                 row.original.name.toLowerCase().includes(search) ||
-                row.original.department.toLowerCase().includes(search) ||
+                row.original.department.name.toLowerCase().includes(search) ||
                 classesStr.includes(search) ||
                 teachersStr.includes(search)
             );
@@ -295,11 +313,7 @@ export default function SubjectsTable() {
                                 </DialogDescription>
                             </DialogHeader>
                         )}
-                        <AddSubjectForm
-                            allDepartments={allDepartments}
-                            loadingDepartments={loadingDepartments}
-                            onCompleteChange={setIsFormComplete}
-                        />
+                        <AddSubjectForm onCompleteChange={setIsFormComplete}/>
                     </DialogContent>
                 </Dialog>
             </div>
@@ -484,8 +498,6 @@ export default function SubjectsTable() {
                     {selectedSubject && (
                         <EditSubjectForm
                             initialData={selectedSubject}
-                            allDepartments={allDepartments}
-                            loadingDepartments={loadingDepartments}
                             onCompleteChange={(complete) => {
                                 if (complete) {
                                     setTimeout(() => {

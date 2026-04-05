@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useState} from "react";
+import {useState} from "react";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useFieldArray, useForm} from "react-hook-form";
@@ -74,7 +74,7 @@ export default function AddOrganizationForm({
     // const setActiveOrganization = useOrgStore((state) => state.setActiveOrganization)
 
     // Get the current step schema
-    const currentStepSchema = steps[step].schema;
+    const currentStepSchema = steps[step]!.schema;
 
     const defaultValues: FormData = {
         name: "",
@@ -235,9 +235,9 @@ export default function AddOrganizationForm({
                             transition={{duration: 0.3}}
                         >
                             <div className="mb-6">
-                                <h2 className="text-xl font-bold">{steps[step].title}</h2>
+                                <h2 className="text-xl font-bold">{steps[step]?.title}</h2>
                                 <p className="text-sm text-muted-foreground">
-                                    {steps[step].description}
+                                    {steps[step]?.description}
                                 </p>
                             </div>
 
@@ -247,8 +247,8 @@ export default function AddOrganizationForm({
                             >
                                 <FieldGroup>
                                     <FieldSet className="grid gap-4 sm:grid-cols-2">
-                                        {steps[step].id === "information" && (
-                                            steps[step].fields.map((f) => (
+                                        {steps[step]?.id === "information" && (
+                                            steps[step]?.fields.map((f) => (
                                                 <div key={f.name} className="space-y-2">
                                                     <Controller
                                                         key={f.name}
@@ -268,7 +268,7 @@ export default function AddOrganizationForm({
                                             ))
                                         )}
 
-                                        {steps[step].id === "gradeScale" && (
+                                        {steps[step]?.id === "gradeScale" && (
                                             <>
                                                 <Table className="w-full border rounded-md">
                                                     <TableHeader>

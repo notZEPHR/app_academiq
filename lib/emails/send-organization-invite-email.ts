@@ -26,7 +26,8 @@ export const sendOrganizationInviteEmail = async ({
           <p>Hello,</p>
           
           <p>
-            <strong>${inviter.name}</strong> has invited you to join <strong>${organization.name}</strong>.
+<!--            <strong>${inviter.name}</strong> has invited you to join <strong>${organization.name}</strong>.-->
+            You have been invited to join <strong>${organization.name}</strong>.
           </p>
         
           <p>

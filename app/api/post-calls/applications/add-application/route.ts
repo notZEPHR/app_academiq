@@ -188,7 +188,11 @@ export const POST = async (req: NextRequest) => {
         })
 
         return NextResponse.json({success: true})
-    } catch (error) {
+    } catch (error: any) {
+        const pgError = error.cause ?? error
+        if (pgError.code === "23505") {
+            return NextResponse.json({success: false, error: "Application number already exists"}, {status: 400})
+        }
         console.error(error)
 
         if (imgUrl && imgKey) {

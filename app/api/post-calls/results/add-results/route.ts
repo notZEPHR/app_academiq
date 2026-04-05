@@ -16,10 +16,10 @@ import {classes} from "@/drizzle/schema/class-schema";
 
 type SheetRow = (string | number | null)[];
 
-type Results = typeof result.$inferInsert;
-type ClassResults = typeof classResult.$inferInsert;
-type StudentResult = typeof studentResult.$inferInsert;
-type StudentResultSummary = typeof studentResultSummary.$inferInsert;
+type NewResults = typeof result.$inferInsert;
+type NewClassResults = typeof classResult.$inferInsert;
+type NewStudentResult = typeof studentResult.$inferInsert;
+type NewStudentResultSummary = typeof studentResultSummary.$inferInsert;
 
 const normalizeSubjectKey = (value: string) => {
     return value.trim().toLowerCase()
@@ -66,6 +66,9 @@ export const POST = async (req: NextRequest) => {
 
         workbook.SheetNames.forEach(sheetName => {
             const sheet = workbook.Sheets[sheetName];
+            if (!sheet) {
+                throw new Error("Sheet not found")
+            }
             allSheetData[sheetName] = XLSX.utils.sheet_to_json(sheet, {
                 header: 1,
                 defval: "",
@@ -168,30 +171,34 @@ export const POST = async (req: NextRequest) => {
                     )
                 )
 
-            const className = classRes.className;
+            const className = classRes?.className;
             if (!className) {
                 throw new Error("Class not found")
             }
 
-            const results: Results = {
+            const newResults: NewResults = {
                 organizationId,
                 name,
                 results: resultsKey,
             }
-            const [newResult] = await tx
+            const [resultsRes] = await tx
                 .insert(result)
-                .values(results)
+                .values(newResults)
                 .returning({id: result.id})
 
-            const resultId = newResult.id
+            if (!resultsRes) {
+                throw new Error("Results not found")
+            }
 
-            const classResults: ClassResults = {
+            const resultId = resultsRes.id
+
+            const newClassResults: NewClassResults = {
                 resultId,
                 classId
             }
             await tx
                 .insert(classResult)
-                .values(classResults)
+                .values(newClassResults)
 
             const allGrades = await tx
                 .select({
@@ -207,7 +214,7 @@ export const POST = async (req: NextRequest) => {
                 throw new Error("No grades found for the organization");
             }
 
-            const rowsToInsert: StudentResult[] = []
+            const rowsToInsert: NewStudentResult[] = []
 
             for (const row of studentRows) {
                 if (!row || row.every((cell) => cell === "" || cell === null)) {
@@ -230,6 +237,10 @@ export const POST = async (req: NextRequest) => {
 
                 for (let subjectIndex = 0; subjectIndex < subjectHeaders.length; subjectIndex++) {
                     const subjectName = subjectHeaders[subjectIndex];
+                    if (!subjectName) {
+                        throw new Error("Subject name not found")
+                    }
+
                     const rawScore = row[subjectIndex + 2];
                     const subjectId = subjectNameToIdMap[subjectName];
 
@@ -291,7 +302,7 @@ export const POST = async (req: NextRequest) => {
                 studentStats.set(row.studentId, existing);
             }
 
-            const summaryRows: StudentResultSummary[] = [];
+            const summaryRows: NewStudentResultSummary[] = [];
 
             const summaries = Array.from(studentStats.entries()).map(([studentId, stats]) => {
                 const averageScore = Math.round(stats.total / stats.count);

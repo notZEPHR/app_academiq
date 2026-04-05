@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -158,7 +158,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                         key={icon.name}
                                         type="button"
                                         variant="outline"
-                                        disabled={activeProvider !== null || icon.name === "facebook"}
+                                        disabled={activeProvider !== null || icon.name === "facebook" || isSigningIn}
                                         onClick={() => handleSocialSignIn(icon.name)}
                                         className="cursor-pointer"
                                     >
@@ -213,6 +213,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                                 className="form-input"
                                                 placeholder=" "
                                                 autoComplete="email webauthn"
+                                                disabled={isSigningIn || activeProvider !== null}
                                                 aria-invalid={fieldState.invalid}
                                                 aria-describedby={
                                                     fieldState.invalid ? "email-sign-in-error" : undefined
@@ -251,6 +252,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                                     className="form-input"
                                                     placeholder=" "
                                                     autoComplete="current-password webauthn"
+                                                    disabled={isSigningIn || activeProvider !== null}
                                                     aria-invalid={fieldState.invalid}
                                                     aria-describedby={
                                                         fieldState.invalid
@@ -288,7 +290,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
 
                         <Field className="w-fit">
                             <Link
-                                href="/forgot-password"
+                                href={`${(isSigningIn || activeProvider !== null) ? "#" : "/forgot-password"}`}
                                 id="forgot-password"
                                 className="text-xs text-center mt-5"
                             >
@@ -296,7 +298,8 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                             </Link>
                         </Field>
                         <Field className="w-full">
-                            <Button className="auth-btn" type="submit" disabled={isSigningIn} aria-busy={isSigningIn}>
+                            <Button className="auth-btn" type="submit" disabled={isSigningIn || activeProvider !== null}
+                                    aria-busy={isSigningIn}>
                                 {isSigningIn ? (
                                     <>
                                         <CustomLoader/>
@@ -304,7 +307,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                     </>
                                 ) : "SIGN IN"}
                             </Button>
-                            <PasskeyButton/>
+                            <PasskeyButton disabled={isSigningIn || activeProvider !== null}/>
                         </Field>
                         {/* Mobile-only switch to Sign Up */}
                         <Field>
@@ -315,7 +318,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                 Don&apos;t have an account?{" "}
                                 <Link
                                     // type="button"
-                                    href="/sign-up"
+                                    href={`${isSigningIn || activeProvider !== null ? "#" : "/sign-up"}`}
                                     onClick={() => setIsActive(true)}
                                     className="text-[#512da8] font-semibold underline-offset-2 hover:underline focus:underline dark:text-white"
                                     aria-controls="auth-container"
@@ -343,7 +346,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                         key={icon.name}
                                         type="button"
                                         variant="outline"
-                                        disabled={activeProvider !== null || icon.name === "facebook"}
+                                        disabled={activeProvider !== null || icon.name === "facebook" || isSigningUp}
                                         onClick={() => handleSocialSignIn(icon.name)}
                                         className="cursor-pointer"
                                     >
@@ -396,6 +399,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                                 id="name"
                                                 className="form-input"
                                                 placeholder=" "
+                                                disabled={isSigningUp || activeProvider !== null}
                                                 aria-invalid={fieldState.invalid}
                                                 aria-describedby={
                                                     fieldState.invalid ? "name-error" : undefined
@@ -432,6 +436,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                                 onValueChange={(value: "male" | "female") => {
                                                     field.onChange(value);
                                                 }}
+                                                disabled={isSigningUp || activeProvider !== null}
                                             >
                                                 <SelectTrigger
                                                     id="gender-trigger"
@@ -476,6 +481,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                                 id="email-sign-up"
                                                 className="form-input"
                                                 placeholder=" "
+                                                disabled={isSigningUp || activeProvider !== null}
                                                 aria-invalid={fieldState.invalid}
                                                 aria-describedby={
                                                     fieldState.invalid ? "email-sign-up-error" : undefined
@@ -513,6 +519,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                                     id="password-sign-up"
                                                     className="form-input"
                                                     placeholder=" "
+                                                    disabled={isSigningUp || activeProvider !== null}
                                                     aria-invalid={fieldState.invalid}
                                                     aria-describedby={
                                                         fieldState.invalid
@@ -555,7 +562,8 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                             </FieldSet>
                         </FieldGroup>
                         <Field className="w-full">
-                            <Button className="auth-btn" type="submit" disabled={isSigningUp} aria-busy={isSigningUp}>
+                            <Button className="auth-btn" type="submit" disabled={isSigningUp}
+                                    aria-busy={isSigningUp || activeProvider !== null}>
                                 {isSigningUp ? (
                                     <>
                                         <CustomLoader/>
@@ -573,7 +581,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                 Already have an account?{" "}
                                 <Link
                                     // type="button"
-                                    href="/sign-in"
+                                    href={`${isSigningUp || activeProvider !== null ? "#" : "/sign-in"}`}
                                     onClick={() => setIsActive(false)}
                                     className="text-[#512da8] font-semibold underline-offset-2 hover:underline focus:underline dark:text-white"
                                     aria-controls="auth-container"
@@ -595,6 +603,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                             <Button
                                 type="button"
                                 id="login"
+                                disabled={isSigningUp || activeProvider !== null}
                                 aria-pressed={!isActive}
                                 onClick={() => setIsActive(false)}
                                 className="hidden-btn auth-btn bg-transparent border-background"
@@ -610,6 +619,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                             <Button
                                 type="button"
                                 id="register"
+                                disabled={isSigningIn || activeProvider !== null}
                                 aria-pressed={isActive}
                                 onClick={() => setIsActive(true)}
                                 className="hidden-btn auth-btn bg-transparent border-background"

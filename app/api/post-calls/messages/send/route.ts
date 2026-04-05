@@ -39,11 +39,12 @@ export const POST = async (req: Request) => {
                 .from(organization)
                 .where(eq(organization.id, organizationId))
 
-            const orgName = orgRes.name;
 
-            if (!orgName) {
+            if (!orgRes) {
                 throw new Error("Organization name unavailable")
             }
+            const orgName = orgRes.name;
+
             // Add message to database
             const newMessage: NewMessage = {
                 organizationId,
@@ -57,7 +58,7 @@ export const POST = async (req: Request) => {
                 .values(newMessage)
                 .returning({id: message.id})
 
-            if (!messageRes.id) {
+            if (!messageRes) {
                 throw new Error("No message ID received from database")
             }
 
@@ -98,7 +99,7 @@ export const POST = async (req: Request) => {
             await tx.insert(recentActivity).values({
                 organizationId,
                 userId,
-                title: `Send a message to ${recipient.length} ${recipient.length > 1 ? "users" : "user"}`,
+                title: `Sent a message to ${recipient.length} ${recipient.length > 1 ? "users" : "user"}`,
                 type: "message.sent"
             })
 

@@ -197,7 +197,7 @@ export default function ApplicationForm() {
     const onFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (step < steps.length - 1) {
-            trigger(steps[step].fields as FieldName[]).then((valid) => {
+            trigger(steps[step]?.fields as FieldName[]).then((valid) => {
                 if (valid) setStep(step + 1);
             });
         } else {
@@ -216,6 +216,7 @@ export default function ApplicationForm() {
     const resetAll = () => {
         setStep(0);
         setIsComplete(false);
+        setPreviewUrl("")
         reset();
     };
 
@@ -268,9 +269,9 @@ export default function ApplicationForm() {
                             transition={{duration: 0.3}}
                         >
                             <div className="mb-6">
-                                <h2 className="text-xl font-bold">{steps[step].title}</h2>
+                                <h2 className="text-xl font-bold">{steps[step]?.title}</h2>
                                 <p className="text-sm text-muted-foreground">
-                                    {steps[step].description}
+                                    {steps[step]?.description}
                                 </p>
                             </div>
 
@@ -300,6 +301,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="name"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -341,6 +343,7 @@ export default function ApplicationForm() {
                                                                 onValueChange={(value: "male" | "female") => {
                                                                     field.onChange(value);
                                                                 }}
+                                                                disabled={isPending}
                                                             >
                                                                 <SelectTrigger
                                                                     id="gender-trigger"
@@ -386,6 +389,7 @@ export default function ApplicationForm() {
                                                                 id="dateOfBirth"
                                                                 {...field}
                                                                 type="date"
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -430,6 +434,7 @@ export default function ApplicationForm() {
                                                                 onChange={(e) =>
                                                                     handleImageChange(e, field.onChange)
                                                                 }
+                                                                disabled={isPending}
                                                                 aria-invalid={fieldState.invalid}
                                                                 aria-describedby={
                                                                     fieldState.invalid ? "image-error" : undefined
@@ -487,6 +492,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="region"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -525,6 +531,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="address"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -563,6 +570,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="zipCode"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -607,6 +615,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.0.name"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -646,6 +655,7 @@ export default function ApplicationForm() {
                                                                 id="guardians.0.email"
                                                                 {...field}
                                                                 type="email"
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -687,6 +697,7 @@ export default function ApplicationForm() {
                                                                 onValueChange={(value: "male" | "female") => {
                                                                     field.onChange(value);
                                                                 }}
+                                                                disabled={isPending}
                                                             >
                                                                 <SelectTrigger
                                                                     id="guardians.0.gender-trigger"
@@ -736,6 +747,7 @@ export default function ApplicationForm() {
                                                                     const raw = e.target.value.replace(/\D/g, "");
                                                                     field.onChange(raw)
                                                                 }}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -775,6 +787,7 @@ export default function ApplicationForm() {
                                                                 id="guardians.0.phone"
                                                                 {...field}
                                                                 type="tel"
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -816,6 +829,7 @@ export default function ApplicationForm() {
                                                                 onValueChange={(value: "father" | "mother" | "guardian" | "sibling") => {
                                                                     field.onChange(value);
                                                                 }}
+                                                                disabled={isPending}
                                                             >
                                                                 <SelectTrigger
                                                                     id="guardians.0.relationship-trigger"
@@ -862,6 +876,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.0.region"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -900,6 +915,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.0.address"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -938,6 +954,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.0.zipCode"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -982,6 +999,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.1.name"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1021,6 +1039,7 @@ export default function ApplicationForm() {
                                                                 id="guardians.1.email"
                                                                 {...field}
                                                                 type="email"
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1062,6 +1081,7 @@ export default function ApplicationForm() {
                                                                 onValueChange={(value: "male" | "female") => {
                                                                     field.onChange(value);
                                                                 }}
+                                                                disabled={isPending}
                                                             >
                                                                 <SelectTrigger
                                                                     id="guardians.1.gender-trigger"
@@ -1111,6 +1131,7 @@ export default function ApplicationForm() {
                                                                     const raw = e.target.value.replace(/\D/g, "");
                                                                     field.onChange(raw)
                                                                 }}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1150,6 +1171,7 @@ export default function ApplicationForm() {
                                                                 id="guardians.1.phone"
                                                                 {...field}
                                                                 type="tel"
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1191,6 +1213,7 @@ export default function ApplicationForm() {
                                                                 onValueChange={(value: "father" | "mother" | "guardian" | "sibling") => {
                                                                     field.onChange(value);
                                                                 }}
+                                                                disabled={isPending}
                                                             >
                                                                 <SelectTrigger
                                                                     id="guardians.1.relationship-trigger"
@@ -1237,6 +1260,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.1.region"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1275,6 +1299,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.1.address"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1313,6 +1338,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="guardians.1.zipCode"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1357,6 +1383,7 @@ export default function ApplicationForm() {
                                                             <Input
                                                                 id="applicationNumber"
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -1399,6 +1426,7 @@ export default function ApplicationForm() {
                                                                     field.onChange(value)
                                                                     setValue("classId", "")
                                                                 }}
+                                                                disabled={isPending}
                                                             >
                                                                 <SelectTrigger
                                                                     id="department-id-trigger"
@@ -1412,8 +1440,12 @@ export default function ApplicationForm() {
                                                                         <SelectItem disabled value="loading">
                                                                             Loading...
                                                                         </SelectItem>
+                                                                    ) : departments.length === 0 ? (
+                                                                        <SelectItem disabled value="none">
+                                                                            No department found
+                                                                        </SelectItem>
                                                                     ) : (
-                                                                        departments?.map((d) => (
+                                                                        departments.map((d) => (
                                                                             <SelectItem key={`${d.id}-${d.name}`}
                                                                                         value={d.id}>{capitalizeFirstLetter(d.name)}</SelectItem>
                                                                         ))
@@ -1451,7 +1483,7 @@ export default function ApplicationForm() {
                                                             <Select
                                                                 name={field.name}
                                                                 value={field.value ?? undefined}
-                                                                disabled={!selectedDepartment}
+                                                                disabled={isPending || !selectedDepartment}
                                                                 onValueChange={(value) => {
                                                                     field.onChange(value);
                                                                 }}

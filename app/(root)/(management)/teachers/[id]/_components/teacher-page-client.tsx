@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect} from "react";
+import {useEffect} from "react";
 import {TeacherHeader} from "./teacher-header";
 import {TeacherTabs} from "./teacher-tabs";
 import dynamic from "next/dynamic";

@@ -7,7 +7,7 @@ import {studentGrade} from "@/drizzle/schema/student-grade-schema";
 import {grades} from "@/drizzle/schema/grade-schema";
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ name: string }> }
 ) => {
     const session = await apiAuthentication();

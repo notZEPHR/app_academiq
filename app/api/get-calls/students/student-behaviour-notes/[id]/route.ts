@@ -6,7 +6,7 @@ import {behaviourNote} from "@/drizzle/schema/behaviour-note-schema";
 
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

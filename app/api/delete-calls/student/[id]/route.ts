@@ -8,7 +8,7 @@ import {apiAuthentication} from "@/lib/server/api-authentication";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const DELETE = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -39,8 +39,8 @@ export const DELETE = async (
         .from(student)
         .where(eq(student.id, id))
 
-    const name = res[0].name;
-    const Key = res[0].photoKey;
+    const name = res[0]?.name;
+    const Key = res[0]?.photoKey;
 
     if (!name) {
         return NextResponse.json({error: "Student not found"})

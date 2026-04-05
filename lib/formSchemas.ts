@@ -125,6 +125,28 @@ export const applicationSchema = z.object({
     dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
+    // .refine((val) => !isNaN(Date.parse(val)), {
+    //     message: "Invalid date format"
+    // })
+    // .transform((val) => new Date(val))
+    // .refine((date) => date <= new Date(), {
+    //     message: "Date of birth cannot be in the future",
+    // })
+    // .refine((date) => {
+    //     const today = new Date();
+    //     let age = today.getFullYear() - date.getFullYear();
+    //
+    //     const hasHadBirthday =
+    //         today.getMonth() > date.getMonth() ||
+    //         (today.getMonth() === date.getMonth() &&
+    //             today.getDate() >= date.getDate());
+    //
+    //     if (!hasHadBirthday) age--;
+    //
+    //     return age >= 5;
+    // }, {
+    //     message: "Child must be at least 5 years old",
+    // }),
     image: z
         .instanceof(File)
         .nullable()
@@ -387,10 +409,12 @@ export const gradeScaleSchema = z.array(
         for (let i = 1; i < sorted.length; i++) {
             const prev = sorted[i - 1];
             const curr = sorted[i];
+
+            if (!curr || !prev) continue;
             if (curr.minScore <= prev.maxScore) {
                 ctx.addIssue({
                     path: [curr.index, "min"],
-                    message: `Overlaps with grade ${prev.letterGrade}`,
+                    message: `Overlaps with grade ${prev?.letterGrade}`,
                     code: "custom"
                 });
             }
@@ -512,11 +536,23 @@ export const addExamSchema = z.object({
                 path: ["date"],
             });
         }
-        const [sh, sm] = data.startTime.split(':').map(Number);
-        const [eh, em] = data.endTime.split(':').map(Number);
+        const startParts = data.startTime.split(':')
+        const endParts = data.endTime.split(':')
 
-        const start = sh * 60 + sm;
-        const end = eh * 60 + em;
+        if (startParts.length !== 2 || endParts.length !== 2) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Invalid time format",
+                path: ["startTime"],
+            });
+            return
+        }
+
+        const [sh, sm] = startParts as [string, string];
+        const [eh, em] = endParts as [string, string];
+
+        const start = Number(sh) * 60 + Number(sm);
+        const end = Number(eh) * 60 + Number(em);
 
         if (end <= start) {
             ctx.addIssue({
@@ -572,11 +608,23 @@ export const editExamSchema = z.object({
                 path: ["date"],
             });
         }
-        const [sh, sm] = data.startTime.split(':').map(Number);
-        const [eh, em] = data.endTime.split(':').map(Number);
+        const startParts = data.startTime.split(':')
+        const endParts = data.endTime.split(':')
 
-        const start = sh * 60 + sm;
-        const end = eh * 60 + em;
+        if (startParts.length !== 2 || endParts.length !== 2) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Invalid time format",
+                path: ["startTime"],
+            });
+            return
+        }
+
+        const [sh, sm] = startParts as [string, string];
+        const [eh, em] = endParts as [string, string];
+
+        const start = Number(sh) * 60 + Number(sm);
+        const end = Number(eh) * 60 + Number(em);
 
         if (end <= start) {
             ctx.addIssue({
@@ -656,8 +704,8 @@ export const createPeriodsSchema = z.object({
 }).superRefine((data, ctx) => {
     // Validate that end time is after start time
     const toMinutes = (time: string) => {
-        const [h, m] = time.split(':').map(Number);
-        return h * 60 + m;
+        const [h, m] = time.split(':') as [string, string];
+        return Number(h) * 60 + Number(m);
     }
 
     const seenNames = new Set<string>();
@@ -699,24 +747,26 @@ export const createPeriodsSchema = z.object({
         );
 
     for (let i = 0; i < sorted.length; i++) {
-        const start = toMinutes(sorted[i].startTime);
-        const end = toMinutes(sorted[i].endTime);
+        const curr = sorted[i]!;
+        const start = toMinutes(curr.startTime);
+        const end = toMinutes(curr.endTime);
         if (end <= start) {
             ctx.addIssue({
                 code: "custom",
                 message: "Period end time must be after start time",
-                path: ["periods", sorted[i].index, "endTime"],
+                path: ["periods", curr.index, "endTime"],
             });
         }
 
         if (i > 0) {
-            const prevEnd = toMinutes(sorted[i - 1].endTime);
+            const prev = sorted[i - 1]!;
+            const prevEnd = toMinutes(prev.endTime);
 
             if (start < prevEnd) {
                 ctx.addIssue({
                     code: "custom",
                     message: "Periods cannot overlap",
-                    path: ["periods", sorted[i].index, "startTime"],
+                    path: ["periods", curr.index, "startTime"],
                 });
             }
         }
@@ -728,8 +778,8 @@ export const editPeriodsSchema = z.object({
 }).superRefine((data, ctx) => {
     // Validate that end time is after start time
     const toMinutes = (time: string) => {
-        const [h, m] = time.split(':').map(Number);
-        return h * 60 + m;
+        const [h, m] = time.split(':') as [string, string];
+        return Number(h) * 60 + Number(m);
     }
 
     const seenNames = new Set<string>();
@@ -771,24 +821,26 @@ export const editPeriodsSchema = z.object({
         );
 
     for (let i = 0; i < sorted.length; i++) {
-        const start = toMinutes(sorted[i].startTime);
-        const end = toMinutes(sorted[i].endTime);
+        const curr = sorted[i]!
+        const start = toMinutes(curr.startTime);
+        const end = toMinutes(curr.endTime);
         if (end <= start) {
             ctx.addIssue({
                 code: "custom",
                 message: "Period end time must be after start time",
-                path: ["periods", sorted[i].index, "endTime"],
+                path: ["periods", curr.index, "endTime"],
             });
         }
 
         if (i > 0) {
-            const prevEnd = toMinutes(sorted[i - 1].endTime);
+            const prev = sorted[i - 1]!
+            const prevEnd = toMinutes(prev.endTime);
 
             if (start < prevEnd) {
                 ctx.addIssue({
                     code: "custom",
                     message: "Periods cannot overlap",
-                    path: ["periods", sorted[i].index, "startTime"],
+                    path: ["periods", curr.index, "startTime"],
                 });
             }
         }
@@ -929,7 +981,6 @@ export const editAnnouncementSchema = announcementSchema.safeExtend({
 })
 
 // Form Schema for sending a message
-const messageCategoryEnum = z.enum(["admin", "student", "teacher", "secretary", "accountant"])
 export const sendMessageSchema = z.object({
     title: z
         .string()
@@ -961,36 +1012,62 @@ export const uploadResourceSchema = z.object({
     resource: z
         .instanceof(File)
         .nullable()
-        .refine((file) => file !== null, "Resource file is required"),
+        .superRefine((file, ctx) => {
+            if (!file) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Receipt is required"
+                });
+                return;
+            }
+
+            if (file.type !== "application/pdf" && !file.type.startsWith("image/")) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Only PDF or image files are allowed"
+                });
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "File must be less than 5MB"
+                })
+            }
+        })
 })
 
 // Form Schema for uploading a finance record
-export const uploadFinanceRecordSchema = z.object({
-    type: z
-        .string()
-        .min(1, "Please select record type")
-        .transform(v => v.toLowerCase()),
-    name: z
-        .string()
-        .min(2, "Record name should have atleast 2 characters")
-        .transform(v => v.toLowerCase()),
-    class: z
-        .string()
-        .min(2, "Please select a class")
-        .transform(v => v.toLowerCase()),
-    amount: z
-        .string()
-        .min(1, "Enter amount"),
-    date: z
-        .string()
-        .min(1, "Please select a date"),
-    category: z
-        .string()
-        .optional()
-        .transform(v => v?.toLowerCase()),
-    status: z
-        .enum(["paid", "not paid"])
-})
+export const uploadFinanceRecordSchema = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("salary"),
+        category: z.string().min(1, "Category is required"),
+        name: z.string().min(2, "Staff name is required"),
+        amount: z.string().min(1, "Salary amount is required"),
+        date: z.string().min(1, "Payment date is required"),
+    }),
+    z.object({
+        type: z.literal("expense"),
+        name: z.string().min(2, "Expense name is required"),
+        amount: z.string().min(1, "Expense amount is required"),
+        date: z.string().min(1, "Expense date is required"),
+        receipt: z
+            .instanceof(File)
+            .nullable()
+            .refine((file) => file !== null, "Expense receipt is required"),
+    }),
+    z.object({
+        type: z.literal("fee"),
+        class: z.string().min(2, "Student's class is required"),
+        name: z.string().min(2, "Student's name is required"),
+        amount: z.string().min(1, "Fee amount is required"),
+        date: z.string().min(1, "Payment date is required"),
+        receipt: z
+            .instanceof(File)
+            .nullable()
+            .refine((file) => file !== null, "Payment Receipt is required"),
+    })
+])
 
 // Form Schema for updating user profile
 export const userProfileSchema = z.object({

@@ -20,21 +20,6 @@ import {useClassStore} from "@/lib/store/class-store";
 
 type FormSchema = z.infer<typeof editClassSchema>;
 
-type EditClassFields = keyof FormSchema;
-
-type InputType = "text" | "select";
-
-const inputFields: {
-    name: EditClassFields,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {name: "name", label: "Class Name", type: "text", placeholder: "Enter class name"},
-    {name: "departmentId", label: "Department", type: "select", placeholder: "Select department"},
-    {name: "teacherId", label: "Class Teacher", type: "text", placeholder: "Select teacher"},
-];
-
 type EditedClass = Omit<Class, "subjects" | "students">
 
 interface EditClassFormProps {

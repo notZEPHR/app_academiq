@@ -1,4 +1,3 @@
-import React from 'react'
 import Children from "./_components/children";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";

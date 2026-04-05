@@ -9,7 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -154,7 +154,7 @@ export default function DepartmentsTable() {
                         <Tooltip>
                             <TooltipTrigger asChild>
                             <span className="font-medium cursor-help truncate">
-                                {limited.join(", ")}
+                                {classes.length > 0 ? limited.join(", ") : "-"}
                                 {names.length > 2 && "..."}
                             </span>
                             </TooltipTrigger>
@@ -178,7 +178,7 @@ export default function DepartmentsTable() {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <span className="font-medium cursor-help truncate">
-                                    {limited.join(", ")}
+                                    {teachers.length > 0 ? limited.join(", ") : "-"}
                                     {names.length > 2 && "..."}
                                 </span>
                             </TooltipTrigger>

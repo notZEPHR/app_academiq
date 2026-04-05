@@ -6,7 +6,7 @@ import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 import {announcement} from "@/drizzle/schema/announcement-schema";
 
 export const DELETE = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -41,10 +41,10 @@ export const DELETE = async (
                 )
                 .returning({name: announcement.name})
 
-            const name = announcementRes.name;
-            if (!name) {
+            if (!announcementRes) {
                 throw new Error("Announcement not found")
             }
+            const name = announcementRes.name;
 
             await tx
                 .insert(recentActivity)

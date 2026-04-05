@@ -5,11 +5,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {OrganizationSwitcher} from "@/components/organization-switcher";
 import {useOrgStore} from "@/lib/store/organization-store";
 
-interface SidebarBrandingProps {
-    className?: string;
-}
-
-export function SidebarBranding({className}: SidebarBrandingProps) {
+export function SidebarBranding() {
     const [mounted, setMounted] = React.useState(false);
 
     const isLoading = useOrgStore((state) => state.isLoading)

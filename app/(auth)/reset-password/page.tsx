@@ -1,9 +1,8 @@
-import React from "react";
 import ResetPasswordForm from "./_components/reset-password-form";
 import {requireNoAuth} from "@/lib/server/user-authentication";
 
 const ResetPassword = async (props: PageProps<"/reset-password">) => {
-    const session = await requireNoAuth()
+    await requireNoAuth()
 
     const one = await props.searchParams;
     const token = one.token as string;

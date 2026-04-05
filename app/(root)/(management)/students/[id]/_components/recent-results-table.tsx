@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import React, {useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -46,7 +46,7 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    const [selectedResult, setSelectedResult] = useState<string | null>(null);
+    const [_selectedResult, setSelectedResult] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
 
     const tableState = useMemo(
@@ -120,7 +120,7 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
         },
         {
             id: "actions",
-            cell: ({row}) => {
+            cell: () => {
                 const results = "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf";
 
                 return (
@@ -290,10 +290,6 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
                             )}{" "}
                             of {table.getFilteredRowModel().rows.length} entries
                         </p>
-                        <div>
-                            <span>Position: 5</span>
-                            <span>Average Grade: A</span>
-                        </div>
                         <div className="flex items-center gap-1">
                             <Button
                                 variant="outline"

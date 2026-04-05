@@ -1,4 +1,3 @@
-import React from 'react'
 import {Building2, CircleUserRound, Key, Settings, ShieldBan} from "lucide-react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";

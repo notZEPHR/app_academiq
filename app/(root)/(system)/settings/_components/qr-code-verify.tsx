@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useState} from "react";
+import {useState} from "react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
 import {Input} from "@/components/ui/input";
 import {TwoFactorSchema} from "@/lib/formSchemas";

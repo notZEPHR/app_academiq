@@ -100,11 +100,11 @@ export const POST = async (req: Request) => {
                 })
                 .returning({id: student.id})
 
-            const studentId = newStudent.id;
 
-            if (!studentId) {
+            if (!newStudent) {
                 throw new Error("Failed to create student")
             }
+            const studentId = newStudent.id;
 
             // Update the application table
             await tx
@@ -127,6 +127,10 @@ export const POST = async (req: Request) => {
                         address: item.guardian.address,
                     })
                         .returning({id: guardian.id})
+
+                    if (!insertedGuardian) {
+                        throw new Error("Failed to insert guardian")
+                    }
 
                     return {
                         guardianId: insertedGuardian.id,

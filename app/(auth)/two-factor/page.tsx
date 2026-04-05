@@ -1,9 +1,8 @@
-import React from 'react'
 import {requireNoAuth} from "@/lib/server/user-authentication";
 import TwoFactorForm from "@/app/(auth)/_components/two-factor-form";
 
 const TwoFactorAuth = async () => {
-    const session = await requireNoAuth()
+    await requireNoAuth()
 
     return (
         <main className="">

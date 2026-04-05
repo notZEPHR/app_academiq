@@ -13,7 +13,7 @@ import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
 import {subject} from "@/drizzle/schema/subject-schema";
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

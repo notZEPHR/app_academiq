@@ -1,44 +1,25 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {uploadFinanceRecordSchema} from "@/lib/formSchemas";
 import z from "zod";
-import {Controller, useForm} from "react-hook-form";
+import {useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {cn} from "@/lib/utils";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
-import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Input} from "@/components/ui/input";
+import {FieldGroup, FieldSet} from "@/components/ui/field";
 import {Button} from "@/components/ui/button";
 import CustomLoader from "@/components/custom-loader";
 import {CheckCircle2} from "lucide-react";
+import {SelectField} from "@/app/(root)/(resources)/finance/_components/select-field";
+import {SalarySection} from "@/app/(root)/(resources)/finance/_components/salary-section";
+import {ExpenseSection} from "@/app/(root)/(resources)/finance/_components/expense-section";
+import {FeeSection} from "@/app/(root)/(resources)/finance/_components/fee-section";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {addRecord} from "@/lib/actions/user-actions";
 
-type formSchema = z.infer<typeof uploadFinanceRecordSchema>
-
-type FinanceRecordField = keyof formSchema
-
-const inputFields: {
-    name: FinanceRecordField,
-    label: string,
-    type: string,
-    placeholder: string,
-}[] = [
-    {name: "name", label: "Name", type: "text", placeholder: "Enter name"},
-    {name: "amount", label: "Amount", type: "text", placeholder: "Enter amount"},
-    {name: "date", label: "Date", type: "date", placeholder: "Add Date"},
-];
-
-const types = [
-    {name: "Salary", value: "salary"},
-    {name: "Expense", value: "expense"},
-    {name: "Fee", value: "fee"},
-]
-
-const categories = [
-    {name: "Teaching Staff", value: "teaching"},
-    {name: "Non-Teaching Staff", value: "non-teaching"},
-]
+export type FormSchema = z.infer<typeof uploadFinanceRecordSchema>
 
 interface RecordFormProps {
     className?: string;
@@ -48,43 +29,91 @@ interface RecordFormProps {
 const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) => {
     const [isComplete, setIsComplete] = useState(false);
 
-    const classes = ["7A", "7B", "7C"];
+    const getDefaultValues = (type: string): FormSchema => {
+        switch (type) {
+            case "salary":
+                return {
+                    type: "salary",
+                    category: "",
+                    name: "",
+                    amount: "",
+                    date: "",
+                };
 
-    const defaultValues: formSchema = {
-        type: "",
-        category: "",
-        name: "",
-        class: "",
-        amount: "",
-        date: "",
-        status: "unpaid",
-    };
+            case "expense":
+                return {
+                    type: "expense",
+                    name: "",
+                    amount: "",
+                    date: "",
+                    receipt: null
+                };
 
+            case "fee":
+                return {
+                    type: "fee",
+                    class: "",
+                    name: "",
+                    amount: "",
+                    date: "",
+                    receipt: null
+                };
+
+            default:
+                return {
+                    type: "salary",
+                    category: "",
+                    name: "",
+                    amount: "",
+                    date: "",
+                }
+        }
+    }
 
     // Setup form with the current step schema
-    const form = useForm<formSchema>({
+    const {control, reset, handleSubmit, setValue, clearErrors} = useForm<FormSchema>({
         resolver: zodResolver(uploadFinanceRecordSchema),
-        defaultValues,
+        defaultValues: getDefaultValues("salary"),
     });
 
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const selectedType = form.watch("type");
+    const selectedType = useWatch({control, name: "type"});
+    const selectedCategory = useWatch({control, name: "category"});
+    const selectedClass = useWatch({control, name: "class"})
 
-    const {isSubmitting} = form.formState;
+    useEffect(() => {
+        if (selectedType && selectedType !== "salary") {
+            reset(getDefaultValues(selectedType));
+        }
+        clearErrors()
+    }, [selectedType, reset, clearErrors]);
+
+    const queryClient = useQueryClient()
+    const {mutate, isPending} = useMutation({
+        mutationKey: ["record", selectedType],
+        mutationFn: addRecord,
+        onSuccess: () => {
+            setIsComplete(true)
+            onCompleteChange?.(true);
+            toast.success("Record added!")
+            queryClient.invalidateQueries({queryKey: ["records"]})
+            queryClient.invalidateQueries({queryKey: ["total-revenue"]})
+        },
+        onError: (error: any) => {
+            console.error(error)
+            toast.error(error.message || "Failed to add teacher");
+        }
+    })
 
     // Form Submission
-    const onSubmit = (data: formSchema) => {
-        setTimeout(() => {
-            setIsComplete(true);
-            onCompleteChange?.(true);
-        }, 1000);
+    const onSubmit = (data: FormSchema) => {
+        mutate(data)
     };
 
     // Reset all steps and form data
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset(defaultValues);
+        reset(getDefaultValues("salary"));
     }
 
     return (
@@ -100,184 +129,47 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
                             transition={{duration: 0.3}}
                         >
                             <form
-                                onSubmit={form.handleSubmit(onSubmit)}
+                                onSubmit={handleSubmit(onSubmit)}
                                 className="space-y-4"
                             >
                                 <FieldGroup>
                                     <FieldSet>
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <div className="space-y-2">
-                                                <Controller
+                                                <SelectField
                                                     name="type"
-                                                    control={form.control}
-                                                    render={({field, fieldState}) => (
-                                                        <Field data-invalid={fieldState.invalid}>
-                                                            <FieldLabel>Record Type</FieldLabel>
-                                                            <Select
-                                                                name={field.name}
-                                                                value={field.value}
-                                                                onValueChange={field.onChange}
-                                                            >
-                                                                <SelectTrigger id="type-trigger" className="w-full">
-                                                                    <SelectValue placeholder="Choose record type"/>
-                                                                </SelectTrigger>
-                                                                <SelectContent>
-                                                                    {types.map((t) => (
-                                                                        <SelectItem key={t.value}
-                                                                                    value={t.value}>{t.name}</SelectItem>
-                                                                    ))}
-                                                                </SelectContent>
-                                                            </Select>
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id="type-error"
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
-                                                                />
-                                                            )}
-                                                        </Field>
-                                                    )}
+                                                    label="Record Type"
+                                                    control={control}
+                                                    options={[
+                                                        {label: "Salary", value: "salary"},
+                                                        {label: "Expense", value: "expense"},
+                                                        {label: "Fee", value: "fee"},
+                                                    ]}
+                                                    placeholder="Choose record type"
+                                                    disabled={isPending}
                                                 />
                                             </div>
 
                                             {selectedType === "salary" && (
-                                                <div className="space-y-2">
-                                                    <Controller
-                                                        name="category"
-                                                        control={form.control}
-                                                        render={({field, fieldState}) => (
-                                                            <Field data-invalid={fieldState.invalid}>
-                                                                <FieldLabel>Staff Category</FieldLabel>
-                                                                <Select
-                                                                    name={field.name}
-                                                                    value={field.value}
-                                                                    onValueChange={field.onChange}
-                                                                >
-                                                                    <SelectTrigger id="category-trigger"
-                                                                                   className="w-full">
-                                                                        <SelectValue placeholder="Choose staff"/>
-                                                                    </SelectTrigger>
-                                                                    <SelectContent>
-                                                                        {categories.map((c) => (
-                                                                            <SelectItem key={c.value}
-                                                                                        value={c.value}>{c.name}</SelectItem>
-                                                                        ))}
-                                                                    </SelectContent>
-                                                                </Select>
-                                                                {fieldState.invalid && (
-                                                                    <FieldError
-                                                                        id="category-error"
-                                                                        errors={[fieldState.error]}
-                                                                        className="form-error"
-                                                                    />
-                                                                )}
-                                                            </Field>
-                                                        )}
-                                                    />
-                                                </div>
+                                                <SalarySection
+                                                    control={control}
+                                                    selectedCategory={selectedCategory}
+                                                    setValue={setValue}
+                                                    disabled={isPending}
+                                                />
                                             )}
 
-                                            {selectedType === "" ? null : inputFields.map((i) => (
-                                                <div key={i.name} className="space-y-2">
-                                                    <Controller
-                                                        name={i.name}
-                                                        control={form.control}
-                                                        render={({field, fieldState}) => (
-                                                            <Field data-invalid={fieldState.invalid}>
-                                                                <FieldLabel>{i.label}</FieldLabel>
-                                                                <Input
-                                                                    {...field}
-                                                                    id={i.name}
-                                                                    type={i.type}
-                                                                    placeholder={i.placeholder}
-                                                                    aria-invalid={fieldState.invalid}
-                                                                    aria-describedby={
-                                                                        fieldState.invalid ? `${i.name}-error` : undefined
-                                                                    }
-                                                                />
-                                                                {fieldState.invalid && (
-                                                                    <FieldError
-                                                                        id={`${i.name}-error`}
-                                                                        errors={[fieldState.error]}
-                                                                        className="form-error"
-                                                                    />
-                                                                )}
-                                                            </Field>
-                                                        )}
-                                                    />
-                                                </div>
-                                            ))}
+                                            {selectedType === "expense" && (
+                                                <ExpenseSection control={control} disabled={isPending}/>
+                                            )}
 
                                             {selectedType === "fee" && (
-                                                <>
-                                                    <div className="space-y-2">
-                                                        <Controller
-                                                            name="class"
-                                                            control={form.control}
-                                                            render={({field, fieldState}) => (
-                                                                <Field data-invalid={fieldState.invalid}>
-                                                                    <FieldLabel>Class</FieldLabel>
-                                                                    <Select
-                                                                        name={field.name}
-                                                                        value={field.value}
-                                                                        onValueChange={field.onChange}
-                                                                    >
-                                                                        <SelectTrigger id="class-trigger"
-                                                                                       className="w-full">
-                                                                            <SelectValue placeholder="Choose class"/>
-                                                                        </SelectTrigger>
-                                                                        <SelectContent>
-                                                                            {classes.map((cls, index) => (
-                                                                                <SelectItem key={index}
-                                                                                            value={cls}>{cls}</SelectItem>
-                                                                            ))}
-                                                                        </SelectContent>
-                                                                    </Select>
-                                                                    {fieldState.invalid && (
-                                                                        <FieldError
-                                                                            id="class-error"
-                                                                            errors={[fieldState.error]}
-                                                                            className="form-error"
-                                                                        />
-                                                                    )}
-                                                                </Field>
-                                                            )}
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Controller
-                                                            name="status"
-                                                            control={form.control}
-                                                            render={({field, fieldState}) => (
-                                                                <Field data-invalid={fieldState.invalid}>
-                                                                    <FieldLabel>Fee Payment Status</FieldLabel>
-                                                                    <Select
-                                                                        name={field.name}
-                                                                        value={field.value}
-                                                                        onValueChange={field.onChange}
-                                                                    >
-                                                                        <SelectTrigger id="status-trigger"
-                                                                                       className="w-full">
-                                                                            <SelectValue placeholder="Choose status"/>
-                                                                        </SelectTrigger>
-                                                                        <SelectContent>
-                                                                            <SelectItem value="paid">Paid</SelectItem>
-                                                                            <SelectItem value="unpaid">Not
-                                                                                Paid</SelectItem>
-                                                                        </SelectContent>
-                                                                    </Select>
-                                                                    {fieldState.invalid && (
-                                                                        <FieldError
-                                                                            id="status-error"
-                                                                            errors={[fieldState.error]}
-                                                                            className="form-error"
-                                                                        />
-                                                                    )}
-                                                                </Field>
-                                                            )}
-                                                        />
-                                                    </div>
-                                                </>
+                                                <FeeSection
+                                                    control={control}
+                                                    selectedClass={selectedClass}
+                                                    setValue={setValue}
+                                                    disabled={isPending}
+                                                />
                                             )}
                                         </div>
                                     </FieldSet>
@@ -285,8 +177,8 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
 
                                 <div className="flex justify-between pt-4">
                                     <Button className="cursor-pointer" type="submit"
-                                            disabled={isSubmitting || selectedType === ""}>
-                                        {isSubmitting ? (
+                                            disabled={isPending}>
+                                        {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
                                             </>

@@ -61,7 +61,7 @@ const formatNida = (nida: string) => {
     return parts.join("-");
 };
 
-export default function AddTeacherForm() {
+export default function AddTeacherForm({departmentId}: { departmentId?: string }) {
     const [step, setStep] = useState(0);
     const [isComplete, setIsComplete] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string>("");
@@ -83,7 +83,7 @@ export default function AddTeacherForm() {
             region: "",
             zipCode: "",
             hireDate: "",
-            departmentId: "",
+            departmentId: departmentId ? departmentId : "",
             resume: null,
         },
     });
@@ -103,6 +103,8 @@ export default function AddTeacherForm() {
         mutationKey: ['add-teacher'],
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['teachers']});
+            queryClient.invalidateQueries({queryKey: ['departments']});
+            queryClient.invalidateQueries({queryKey: ['departments-teachers']});
             setStep(0);
             reset();
             setIsComplete(true);
@@ -169,7 +171,7 @@ export default function AddTeacherForm() {
     const onFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (step < steps.length - 1) {
-            trigger(steps[step].fields as FieldName[]).then((valid) => {
+            trigger(steps[step]?.fields as FieldName[]).then((valid) => {
                 if (valid) setStep(step + 1);
             });
         } else {
@@ -242,9 +244,9 @@ export default function AddTeacherForm() {
                             className="max-w-5xl"
                         >
                             <div className="mb-6">
-                                <h2 className="text-xl font-bold">{steps[step].title}</h2>
+                                <h2 className="text-xl font-bold">{steps[step]?.title}</h2>
                                 <p className="text-sm text-muted-foreground">
-                                    {steps[step].description}
+                                    {steps[step]?.description}
                                 </p>
                             </div>
 
@@ -704,6 +706,7 @@ export default function AddTeacherForm() {
                                                                 id="hireDate"
                                                                 {...field}
                                                                 type="date"
+                                                                disabled={isPending}
                                                                 className="form-input"
                                                                 placeholder=" "
                                                                 aria-invalid={fieldState.invalid}
@@ -743,6 +746,7 @@ export default function AddTeacherForm() {
                                                                 name={field.name}
                                                                 value={field.value ?? ""}
                                                                 onValueChange={field.onChange}
+                                                                disabled={isPending || !!departmentId}
                                                             >
                                                                 <SelectTrigger
                                                                     id="department-id-trigger"
@@ -755,6 +759,10 @@ export default function AddTeacherForm() {
                                                                     {loadingDepartments ? (
                                                                         <SelectItem disabled value="loading">
                                                                             Loading...
+                                                                        </SelectItem>
+                                                                    ) : departments.length === 0 ? (
+                                                                        <SelectItem disabled value="none">
+                                                                            No departments found
                                                                         </SelectItem>
                                                                     ) : (
                                                                         departments?.map((d) => (
@@ -797,6 +805,7 @@ export default function AddTeacherForm() {
                                                                 type="file"
                                                                 accept="application/pdf"
                                                                 ref={resumeInputRef}
+                                                                disabled={isPending}
                                                                 className={`${field.value ? "form-input" : ""}`}
                                                                 onChange={(e) =>
                                                                     handleResumeChange(e, field.onChange)
@@ -826,7 +835,7 @@ export default function AddTeacherForm() {
                                         type="button"
                                         variant="outline"
                                         onClick={handlePrevStep}
-                                        disabled={step === 0}
+                                        disabled={step === 0 || isPending}
                                         className={cn(step === 0 && "invisible")}
                                     >
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back

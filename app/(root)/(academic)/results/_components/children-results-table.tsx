@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -39,7 +39,7 @@ const data: Result[] = [
         position: "3",
         exam: "Midterm",
         score: "88%",
-        grade: "A",
+        grade: "a",
     },
     {
         id: "2",
@@ -49,7 +49,7 @@ const data: Result[] = [
         position: "15",
         exam: "Annual",
         score: "68%",
-        grade: "C",
+        grade: "c",
     },
 ];
 

@@ -1,21 +1,21 @@
-import React from 'react'
 import {Card} from "@/components/ui/card";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Button} from "@/components/ui/button";
-import {ChevronLeft, ChevronRight} from "lucide-react";
+import {Calendar, ChevronLeft, ChevronRight} from "lucide-react";
 
 const Loading = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <div>
+                <div className="space-y-2">
                     <h1 className="text-3xl font-bold tracking-tight">Attendance</h1>
-                    <p className="text-muted-foreground">
-                        Track and manage student attendance
-                    </p>
+                    <Skeleton className="h-4 w-[250px]"/>
                 </div>
-                <Skeleton className="h-10 w-40"/>
+                <Button disabled>
+                    <Calendar className="h-4 w-4"/>
+                    <span className="action-btn">Mark Attendance</span>
+                </Button>
             </div>
             <Card>
                 <div className="w-full space-y-4 p-4">

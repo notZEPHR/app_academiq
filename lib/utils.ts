@@ -1,7 +1,6 @@
 import {type ClassValue, clsx} from "clsx";
 import {twMerge} from "tailwind-merge";
 import {Role, ROLES} from "@/lib/sidebar-data";
-import {UAParser} from "ua-parser-js";
 import {SMS_ERROR_MAP} from "@/lib/sms-error-map";
 import {Message} from "@/types/utils";
 
@@ -16,6 +15,7 @@ export const isRole = (value: unknown): value is Role => {
 export const isHardRefresh = () => {
     if (typeof window === "undefined") return false;
     const [nav] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    if (!nav) return false
     return nav.type === "reload"
 }
 
@@ -104,11 +104,11 @@ export const getAvatarFallback = (names: string[]) => {
             .split(/\s+/)
             .filter(Boolean)
             .slice(0, 2)
-            .map((p) => p[0].toUpperCase())
+            .map((p) => p[0]?.toUpperCase())
             .join("");
     }
 
-    const primary = getInitials(names[0]) || "?";
+    const primary = getInitials(names[0] ?? "") || "?";
     const extraCount = names.length - 1;
 
     return extraCount > 0 ? `${primary}+${extraCount}` : primary;
@@ -162,6 +162,7 @@ export const formatTime = (time?: string) => {
     if (!time) return;
 
     const [hours, minutes] = time.split(":").map(Number);
+    if (!hours || !minutes) return
     const period = hours >= 12 ? "PM" : "AM";
     const formattedHours = hours % 12 || 12;
 
@@ -186,7 +187,7 @@ type FormatDateOptions = {
     timeStyle?: Intl.DateTimeFormatOptions["timeStyle"];
 }
 
-export const formatDate = (date: Date, options?: FormatDateOptions) => {
+export const formatDate = (date: Date | null, options?: FormatDateOptions) => {
     if (!date) return "-";
 
     const {timeStyle} = options ?? {};
@@ -295,6 +296,7 @@ export const formatEventTime = (time: string) => {
     if (!time) return "";
 
     const [hours, minutes] = time.split(":").map(Number);
+    if (!hours || !minutes) return "";
     const date = new Date();
     date.setHours(hours, minutes);
 
@@ -386,4 +388,25 @@ export const normalizePhoneNumber = (phoneNumber: string) => {
 
 export const getSmsErrorMessage = (code: number) => {
     return SMS_ERROR_MAP[code] || "An error occurred. Please try again.";
+}
+
+export const formatFileSize = (size: number) => {
+    const KB = 1024;
+    const MB = KB * 1024;
+
+    if (size < MB) {
+        const kb = size / KB;
+        return `${Number.isInteger(kb) ? kb : kb.toFixed(1)}KB`
+    }
+
+    const mb = size / MB
+    return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}MB`
+}
+
+export const formatAmount = (value?: number | string) => {
+    if (!value) return "";
+    const amount = typeof value === "string" ? Number(value.replace(/,/g, "")) : value;
+
+    if (isNaN(amount)) return "";
+    return amount.toLocaleString("en-US")
 }

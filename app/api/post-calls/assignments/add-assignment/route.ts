@@ -49,10 +49,10 @@ export const POST = async (req: Request) => {
                 .values(newAssignment)
                 .returning({id: assignment.id})
 
-            const assignmentId = assignmentRes.id;
-            if (!assignmentId) {
+            if (!assignmentRes) {
                 throw new Error("Failed to insert assignment")
             }
+            const assignmentId = assignmentRes.id;
 
 
             for (const classId of classes) {

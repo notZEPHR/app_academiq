@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {updatePasswordSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
@@ -16,8 +16,6 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {updateUserPassword} from "@/lib/actions/user-actions";
 
 type formSchema = z.infer<typeof updatePasswordSchema>
-
-type PasswordUpdateFields = keyof formSchema;
 
 type PasswordFields =
     | "currentPassword"

@@ -5,9 +5,9 @@ import {
     ExamStatus,
     FeeStatus,
     Grades,
-    Message,
     NoteType,
     Priority,
+    ResourceType,
     Status,
 } from "@/types/utils";
 
@@ -242,6 +242,32 @@ export const feeStatusConfig: Record<
     },
 };
 
+export const resourceTypeConfig: Record<
+    ResourceType,
+    { label: string; className: string }
+> = {
+    pdf: {
+        label: "Pdf",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+    image: {
+        label: "Image",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    docs: {
+        label: "Word",
+        className:
+            "bg-blue-500/15 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+    },
+    excel: {
+        label: "Excel",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+};
+
 export const lineData = [
     {year: "2020", averageScore: 62, passRate: 68, enrollment: 120},
     {year: "2021", averageScore: 65, passRate: 72, enrollment: 100},
@@ -314,42 +340,6 @@ export const classTeacher = [
     {class: "7D", teacher: "Mrs.Catherine Mbugani"},
 ];
 
-export const initialMessages: Message[] = [
-    {
-        id: "1",
-        receiver: ["Sarah Williams"],
-        sender: "Me",
-        title: "Regarding John's Performance",
-        preview: "Regarding John's performance...",
-        body: "I wanted to discuss John's recent performance in class. He has shown significant improvement in mathematics, but I've noticed some challenges with his science assignments. I think it would be beneficial to schedule a meeting to discuss how we can support him better.",
-        time: "2 hours ago",
-        isRead: false,
-        type: 'sent',
-    },
-    {
-        id: "2",
-        receiver: ["Me"],
-        sender: "Jane Smith",
-        title: "Thank You for the Update",
-        preview: "Thank you for the update",
-        body: "Thank you for the update regarding my daughter's progress. I appreciate the detailed feedback and will make sure to review the suggestions you provided. Please let me know if there's anything else I should be aware of.",
-        time: "5 hours ago",
-        isRead: true,
-        type: 'received',
-    },
-    {
-        id: "3",
-        receiver: ["Me"],
-        sender: "Michael Brown",
-        title: "Meeting Scheduled",
-        preview: "Meeting scheduled for tomorrow",
-        body: "I wanted to confirm that our meeting is scheduled for tomorrow at 3:00 PM in the main office. Please bring the quarterly reports we discussed. Looking forward to our conversation.",
-        time: "1 day ago",
-        isRead: false,
-        type: 'received',
-    },
-];
-
 export const days = [
     "monday",
     "tuesday",
@@ -358,4 +348,9 @@ export const days = [
     "friday"
 ]
 
-export const resourceTypes = ["PDF", "Image", "Other"];
+export const resourceTypes = [
+    {label: "PDF", value: "pdf"},
+    {label: "Image", value: "image"},
+    {label: "Word Document", value: "docs"},
+    {label: "Excel", value: "excel"},
+];

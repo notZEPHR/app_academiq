@@ -6,7 +6,7 @@ import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 
 export const GET = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();

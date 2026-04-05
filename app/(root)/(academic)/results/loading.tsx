@@ -1,22 +1,22 @@
-import React from 'react'
 import {Card} from "@/components/ui/card";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
-import {ChevronLeft, ChevronRight} from "lucide-react";
+import {ChevronLeft, ChevronRight, Plus} from "lucide-react";
 
 const Loading = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <div>
+                <div className="space-y-2">
                     <h1 className="text-3xl font-bold tracking-tight">Results</h1>
-                    <p className="text-muted-foreground">
-                        View examination results
-                    </p>
+                    <Skeleton className="h-4 w-[250px]"/>
                 </div>
-                <Skeleton className="h-10 w-40"/>
+                <Button disabled>
+                    <Plus className="h-4 w-4"/>
+                    <span className="action-btn">Upload Results</span>
+                </Button>
             </div>
             <Card>
                 <div className="w-full space-y-4 p-4">
@@ -37,10 +37,13 @@ const Loading = () => {
                             </Select>
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                        <Input
-                            placeholder="Search..."
-                            className="h-8 w-full sm:w-64"
-                        />
+                        <div className="flex item-center gap-2 sm:gap-4">
+                            <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                            <Input
+                                placeholder="Search..."
+                                className="h-8 w-full sm:w-64"
+                            />
+                        </div>
                     </div>
                     <Skeleton className="h-[500px] w-full"/>
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

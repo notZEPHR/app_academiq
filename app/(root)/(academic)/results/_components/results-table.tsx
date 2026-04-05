@@ -41,6 +41,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {getAllClasses, getClassResults} from "@/lib/actions/db-queries";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {archiveResults} from "@/lib/actions/user-actions";
+import {Skeleton} from "@/components/ui/skeleton";
 
 const ResultsPreview = dynamic(() => import("./results-preview"));
 
@@ -81,7 +82,7 @@ export default function ResultsTable() {
 
     React.useEffect(() => {
         if (allClasses?.length) {
-            setSelectedClassId(allClasses[0].id);
+            setSelectedClassId(allClasses[0]?.id);
         }
     }, [allClasses]);
 
@@ -327,20 +328,17 @@ export default function ResultsTable() {
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
                         <div className="flex items-center gap-2 sm:gap-4">
-                            <Input
-                                placeholder="Search..."
-                                value={globalFilter}
-                                onChange={(e) => setGlobalFilter(e.target.value)}
-                                className="h-8 w-full sm:w-64"
-                            />
-                            {classes.length > 0 && (
+                            {loadingClasses ? (
+                                <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                            ) : (
                                 <Select
                                     value={selectedClassId ?? ""}
                                     onValueChange={setSelectedClassId}
-                                    disabled={loadingClasses || allClasses?.length === 0}
+                                    disabled={allClasses?.length === 0}
                                 >
-                                    <SelectTrigger className="h-8 w-fit px-4 space-x-2">
-                                        <SelectValue placeholder="Select Class"/>
+                                    <SelectTrigger className="h-9 w-fit px-4 space-x-2">
+                                        <SelectValue
+                                            placeholder={allClasses?.length ? "Select Class" : "No Classes Found"}/>
                                     </SelectTrigger>
                                     <SelectContent>
                                         {loadingClasses ? (
@@ -357,6 +355,12 @@ export default function ResultsTable() {
                                     </SelectContent>
                                 </Select>
                             )}
+                            <Input
+                                placeholder="Search..."
+                                value={globalFilter}
+                                onChange={(e) => setGlobalFilter(e.target.value)}
+                                className="h-8 w-full sm:w-64"
+                            />
                         </div>
                     </div>
 
@@ -379,7 +383,7 @@ export default function ResultsTable() {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {(loadingClasses || !selectedClassId || loadingClassResults) ? (
+                                {(loadingClasses || loadingClassResults) ? (
                                     Array.from({length: 5}).map((_, i) => (
                                         <TableRow key={i}>
                                             <TableCell colSpan={columns.length}>

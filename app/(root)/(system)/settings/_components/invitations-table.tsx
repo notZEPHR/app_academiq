@@ -1,7 +1,7 @@
 "use client";
 
 import {Card, CardDescription, CardTitle} from "@/components/ui/card";
-import React, {useState} from "react";
+import {useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -25,7 +25,6 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
-import {useRouter} from "next/navigation";
 import {Organization} from "better-auth/client";
 import SendInvitationForm from "./send-invitation-form";
 import {
@@ -60,7 +59,6 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
     const [isFormComplete, setIsFormComplete] = useState(false);
     // const [loading, setLoading] = useState(false);
     const [action, setAction] = useState<"accept" | "reject" | "cancel" | null>(null);
-    const router = useRouter();
 
     const role = useAuthStore((state) => state.user?.userRole)
 
@@ -173,8 +171,6 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
             id: "actions",
             cell: ({row}) => {
                 const invitationId = row.original.id;
-                const organizationId = row.original.organizationId
-
                 return (
                     <AlertDialog>
                         <TooltipProvider>

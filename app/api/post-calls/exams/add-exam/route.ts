@@ -51,6 +51,9 @@ export const POST = async (req: Request) => {
                 })
                 .returning({id: exam.id})
 
+            if (!newExam) {
+                throw new Error("Failed to insert exam")
+            }
             const examId = newExam.id;
 
             // Insert class-exam

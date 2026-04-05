@@ -1,7 +1,6 @@
 'use client'
 
 import {motion, Variants} from "framer-motion"
-import React from 'react'
 
 const svgVariants: Variants = {
     hidden: {opacity: 0},

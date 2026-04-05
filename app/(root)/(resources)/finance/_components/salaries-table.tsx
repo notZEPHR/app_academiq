@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import {useMemo, useState} from 'react'
 import {
     ColumnDef,
     flexRender,
@@ -18,40 +18,46 @@ import {Salary} from "@/types/utils";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {Card} from "@/components/ui/card";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {useQuery} from "@tanstack/react-query";
+import {getSalaryRecordsByCategory} from "@/lib/actions/db-queries";
+import {Input} from "@/components/ui/input";
+import {TableSkeleton} from "@/components/global-skeletons";
+import {capitalizeFirstLetter, formatAmount, formatDate} from "@/lib/utils";
 
-// const ReceiptPreview = dynamic(() => import("../../_components/preview"));
-
-type SalariesTable = Salary
-
-interface SalariesTableProps {
-    data: Salary[]
-}
-
-const SalariesTable = ({data}: SalariesTableProps) => {
+const SalariesTable = () => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    const [selectedRecord, setSelectedRecord] = useState<string | null>(null);
-    const [open, setOpen] = useState(false);
-    const [pendingAction, setPendingAction] = useState<{
-        id: string;
-        type: string;
-    } | null>(null);
+    const [selectedCategory, setSelectedCategory] = useState<string>("teaching")
 
     const categories = ["teaching", "non-Teaching"]
 
-    const handleAction = (salary: string, salaryId: string, actionType = "view") => {
-        setPendingAction({id: salaryId, type: actionType});
-        setSelectedRecord(salary);
-        setOpen(true)
-        setTimeout(() => {
-            setPendingAction(null);
-        }, 1000);
-    };
+    const {data: salaryRecord, isLoading: loadingSalaryRecords} = useQuery({
+        queryKey: ["salary-record", selectedCategory],
+        queryFn: ({queryKey}) => {
+            const category = queryKey[1];
+            if (!category || typeof category !== "string") return Promise.resolve([]);
+            return getSalaryRecordsByCategory(category)
+        },
+        enabled: !!selectedCategory,
+        staleTime: 24 * 60 * 60 * 1000,
+    })
 
-    const isRecordBusy = (salaryId: string) => pendingAction?.id === salaryId;
+    const tableData = useMemo(
+        () => salaryRecord ?? [],
+        [salaryRecord]
+    )
 
-    const columns: ColumnDef<SalariesTable>[] = [
+    const tableState = useMemo(
+        () => ({
+            sorting,
+            rowSelection,
+            globalFilter,
+        }),
+        [sorting, rowSelection, globalFilter]
+    )
+
+    const columns: ColumnDef<Salary>[] = useMemo(() => [
         {
             id: "select",
             header: ({table}) => (
@@ -77,30 +83,42 @@ const SalariesTable = ({data}: SalariesTableProps) => {
         {
             accessorKey: "name",
             header: "Name",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("name")}</span>
-            ),
+            cell: ({row}) => {
+                const name = row.getValue("name") as string
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(name)}</span>
+                )
+            },
         },
         {
             accessorKey: "category",
             header: "Staff Type",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("category")}</span>
-            ),
+            cell: ({row}) => {
+                const category = row.getValue("category") as string
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(category)}</span>
+                )
+            },
         },
         {
             accessorKey: "amount",
             header: "Amount",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("amount")}</span>
-            ),
+            cell: ({row}) => {
+                const amount = row.getValue("amount") as number
+                return (
+                    <span className="font-medium">{formatAmount(amount)}</span>
+                )
+            },
         },
         {
-            accessorKey: "date",
+            accessorKey: "paymentDate",
             header: "Payment Date",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("date")}</span>
-            ),
+            cell: ({row}) => {
+                const paymentDate = new Date(row.getValue("paymentDate"))
+                return (
+                    <span className="font-medium">{formatDate(paymentDate)}</span>
+                )
+            },
         },
         // {
         //     id: "actions",
@@ -134,11 +152,11 @@ const SalariesTable = ({data}: SalariesTableProps) => {
         //         );
         //     },
         // },
-    ];
+    ], []);
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data,
+        data: tableData,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -148,11 +166,7 @@ const SalariesTable = ({data}: SalariesTableProps) => {
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: "includesString",
-        state: {
-            sorting,
-            rowSelection,
-            globalFilter,
-        },
+        state: tableState,
         initialState: {
             pagination: {pageSize: 5},
         },
@@ -199,18 +213,30 @@ const SalariesTable = ({data}: SalariesTableProps) => {
                             </Select>
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                        <Select>
-                            <SelectTrigger className="h-8 w-fit px-4 space-x-2">
-                                <SelectValue placeholder="Select staff"/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {categories.map((c, index) => (
-                                    <SelectItem key={index} value={c}>
-                                        {c.charAt(0).toUpperCase() + c.slice(1)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="flex gap-4">
+                            <Select
+                                value={selectedCategory ?? ""}
+                                onValueChange={setSelectedCategory}
+                                disabled={loadingSalaryRecords}
+                            >
+                                <SelectTrigger className="h-8 w-fit px-4 space-x-2">
+                                    <SelectValue placeholder="Select staff"/>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {categories.map((c, index) => (
+                                        <SelectItem key={index} value={c}>
+                                            {c.charAt(0).toUpperCase() + c.slice(1)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Input
+                                placeholder="Search..."
+                                value={globalFilter}
+                                onChange={(e) => setGlobalFilter(e.target.value)}
+                                className="h-8 w-full sm:w-64"
+                            />
+                        </div>
                     </div>
 
                     <div className="rounded-lg border">
@@ -232,7 +258,15 @@ const SalariesTable = ({data}: SalariesTableProps) => {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {loadingSalaryRecords ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}

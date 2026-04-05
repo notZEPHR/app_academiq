@@ -1,11 +1,10 @@
 "use client";
 
-import React from "react";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Button} from "@/components/ui/button";
-import {BookOpen, Info, Layers3, Users2} from "lucide-react";
+import {BookOpen, Info, Layers3, Plus, Users2} from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -17,12 +16,16 @@ import {
 import AddClassForm from "@/app/(root)/(management)/classes/_components/add-class-form";
 import {Department} from "@/types/utils";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import AddSubjectForm from "@/app/(root)/(academic)/subjects/_components/add-subject-form";
+import {useState} from "react";
+import AddTeacherForm from "@/app/(root)/(management)/teachers/_components/add-teacher-form";
 
 type DepartmentTabsProps = {
     department: Department;
 }
 
 export function DepartmentTabs({department}: DepartmentTabsProps) {
+    const [isFormComplete, setIsFormComplete] = useState(false);
 
     return (
         <Tabs defaultValue="overview" className="w-full">
@@ -81,20 +84,31 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2">
                         <CardTitle>Subjects in {capitalizeFirstLetter(department.name)}</CardTitle>
-                        <Dialog>
+                        <Dialog onOpenChange={(open) => {
+                            if (!open) {
+                                setIsFormComplete(false);
+                            }
+                        }}>
                             <DialogTrigger asChild>
-                                <Button size="sm" variant="default" className="cursor-not-allowed" disabled>
-                                    Add Subject
+                                <Button className="cursor-pointer">
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Add Subject</span>
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-lg p-6 max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Add Subject</DialogTitle>
-                                    <DialogDescription>
-                                        Add a new subject to the {department.name} department.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                {/*<AddSubjectForm departmentName={department.name}/>*/}
+                            <DialogContent className="rounded-lg max-w-3xl">
+                                {!isFormComplete && (
+                                    <DialogHeader className="px-6">
+                                        <DialogTitle className="text-3xl">Add Subject</DialogTitle>
+                                        <DialogDescription>
+                                            Add subjects to your organization. Assign classes and teachers
+                                            associated with it.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                )}
+                                <AddSubjectForm
+                                    departmentId={department.id}
+                                    onCompleteChange={setIsFormComplete}
+                                />
                             </DialogContent>
                         </Dialog>
                     </CardHeader>
@@ -125,7 +139,7 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                                         <TableRow>
                                             <TableCell
                                                 colSpan={2}
-                                                className="text-sm text-muted-foreground"
+                                                className="text-sm text-muted-foreground text-center"
                                             >
                                                 No subjects assigned to this department.
                                             </TableCell>
@@ -142,20 +156,31 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2">
                         <CardTitle>Classes in {capitalizeFirstLetter(department.name)}</CardTitle>
-                        <Dialog>
+                        <Dialog onOpenChange={(open) => {
+                            if (!open) {
+                                setIsFormComplete(false);
+                            }
+                        }}>
                             <DialogTrigger asChild>
-                                <Button size="sm" variant="default" className="cursor-not-allowed" disabled>
-                                    Add Class
+                                <Button className="cursor-pointer">
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Add Class</span>
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-lg p-4 max-w-lg">
-                                <DialogHeader className="px-2 pt-2">
-                                    <DialogTitle>Add Class</DialogTitle>
-                                    <DialogDescription>
-                                        Create a new class and link it to the appropriate department and teacher.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <AddClassForm className="shadow-none bg-transparent"/>
+                            <DialogContent className="rounded-lg p-4">
+                                {!isFormComplete && (
+                                    <DialogHeader className="px-6 pt-6">
+                                        <DialogTitle className="text-3xl">Add Class</DialogTitle>
+                                        <DialogDescription>
+                                            Create a new class and add a class teacher and students
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                )}
+                                <AddClassForm
+                                    departmentId={department.id}
+                                    className="shadow-none bg-transparent"
+                                    onCompleteChange={setIsFormComplete}
+                                />
                             </DialogContent>
                         </Dialog>
                     </CardHeader>
@@ -186,7 +211,7 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                                         <TableRow>
                                             <TableCell
                                                 colSpan={2}
-                                                className="text-sm text-muted-foreground"
+                                                className="text-sm text-muted-foreground text-center"
                                             >
                                                 No classes linked to this department.
                                             </TableCell>
@@ -205,18 +230,17 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                         <CardTitle>Teachers in {capitalizeFirstLetter(department.name)}</CardTitle>
                         <Dialog>
                             <DialogTrigger asChild>
-                                <Button size="sm" variant="default" className="cursor-not-allowed" disabled>
-                                    Add Teacher
+                                <Button className="cursor-pointer">
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Add Teacher</span>
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-lg p-4 max-w-2xl">
-                                <DialogHeader className="px-2 pt-2">
-                                    <DialogTitle>Add Teacher</DialogTitle>
-                                    <DialogDescription>
-                                        Register a new teacher and assign them to this department.
-                                    </DialogDescription>
+                            <DialogContent className="max-w-3xl rounded-lg p-4">
+                                <DialogHeader>
+                                    <DialogTitle></DialogTitle>
+                                    <DialogDescription></DialogDescription>
                                 </DialogHeader>
-                                {/*<AddTeacherForm className="shadow-none bg-transparent"/>*/}
+                                <AddTeacherForm departmentId={department.id}/>
                             </DialogContent>
                         </Dialog>
                     </CardHeader>
@@ -247,7 +271,7 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                                         <TableRow>
                                             <TableCell
                                                 colSpan={2}
-                                                className="text-sm text-muted-foreground"
+                                                className="text-sm text-muted-foreground text-center"
                                             >
                                                 No teachers assigned to this department.
                                             </TableCell>

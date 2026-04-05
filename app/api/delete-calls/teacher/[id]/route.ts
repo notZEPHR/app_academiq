@@ -9,7 +9,7 @@ import {user} from "@/drizzle/schema/auth-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const DELETE = async (
-    req: NextRequest,
+    _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
     const session = await apiAuthentication();
@@ -44,7 +44,7 @@ export const DELETE = async (
         return NextResponse.json({error: "Teacher not found"}, {status: 400})
     }
 
-    const userId = teacherData[0].id
+    const userId = teacherData[0]?.id
 
     if (!userId) {
         return NextResponse.json({error: "User ID not found"}, {status: 400})
@@ -62,12 +62,12 @@ export const DELETE = async (
         return NextResponse.json({error: "User not found"}, {status: 400})
     }
 
-    const name = userData[0].name;
+    const name = userData[0]?.name;
     if (!name) {
         return NextResponse.json({error: "User name not found"})
     }
 
-    const imgUrl = userData[0].image;
+    const imgUrl = userData[0]?.image;
 
     if (!imgUrl) {
         return NextResponse.json({success: true})
