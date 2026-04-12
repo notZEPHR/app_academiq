@@ -29,9 +29,9 @@ const InfoCards = ({type, heading, data}: InfoCardProps) => {
                 <CardContent>
                     <div className={cn("space-y-4", type === "actions" && "flex flex-col")}>
                         {hasData ? (
-                            data.map((item) => (
+                            data.map((item, index) => (
                                 type === "activities" || type === "events" ? (
-                                    <div key={item.id} className="flex items-center gap-4">
+                                    <div key={`${item.title}-${index}`} className="flex items-center gap-4">
                                         {type === "activities" && (
                                             <div className="relative flex h-2 w-2">
                                                 <Badge
@@ -53,7 +53,7 @@ const InfoCards = ({type, heading, data}: InfoCardProps) => {
                                     </div>
                                 ) : (
                                     <Link
-                                        key={item.title}
+                                        key={item.link}
                                         href={item.link as Route}
                                         className="w-full text-left text-sm hover:text-primary"
                                     >

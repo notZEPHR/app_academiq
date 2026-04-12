@@ -1,13 +1,13 @@
-import AddClassWrapper from "./_components/add-class-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
 import ClassCardsWrapper from "./_components/class-cards-wrapper";
+import AddClass from "./_components/add-class";
 
 export default async function ClassesPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const user_role = session.user.userRole as Role
+    const user_role = role as Role
     if (user_role === "user" || user_role === null) unauthorized()
 
     return (
@@ -22,7 +22,7 @@ export default async function ClassesPage() {
                     </p>
                 </div>
                 {user_role === "admin" && (
-                    <AddClassWrapper/>
+                    <AddClass/>
                 )}
             </div>
             <ClassCardsWrapper user_role={user_role}/>

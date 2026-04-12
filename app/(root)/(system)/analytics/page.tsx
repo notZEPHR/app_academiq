@@ -1,13 +1,13 @@
-import AnalyticsChartWrapper from "./_components/analytics-chart-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import AnalyticsChartWrapper from "@/app/(root)/(system)/analytics/_components/analytics-chart-wrapper";
 
 export default async function AnalyticsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
     return (
         <div className="space-y-6">
@@ -18,10 +18,32 @@ export default async function AnalyticsPage() {
                 </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <AnalyticsChartWrapper
-                    className="contents"
-                />
+            <div>
+                <AnalyticsChartWrapper/>
+                {/*<AnalyticsCharts*/}
+                {/*    type="bar-chart"*/}
+                {/*    title="Student & Teacher Growth"*/}
+                {/*    description="Monthly enrollment trends"*/}
+                {/*    barData={barData}*/}
+                {/*/>*/}
+                {/*<AnalyticsCharts*/}
+                {/*    type="pie-chart"*/}
+                {/*    title="Student Status Distribution"*/}
+                {/*    description="Active vs Inactive students"*/}
+                {/*    pieData={pieData}*/}
+                {/*/>*/}
+                {/*<AnalyticsCharts*/}
+                {/*    type="stacked-bar-chart"*/}
+                {/*    title="Student NECTA Performance"*/}
+                {/*    description="Yearly comparison"*/}
+                {/*    stackedBarData={stackedBarData}*/}
+                {/*/>*/}
+                {/*<AnalyticsCharts*/}
+                {/*    type="line-chart"*/}
+                {/*    title="School Yearly Performance"*/}
+                {/*    description="As per National Standards"*/}
+                {/*    lineData={lineData}*/}
+                {/*/>*/}
             </div>
         </div>
     );

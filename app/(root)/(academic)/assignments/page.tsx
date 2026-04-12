@@ -1,13 +1,13 @@
-import AddAssignmentWrapper from "./_components/add-assignment-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import AssignmentCardsWrapper from "@/app/(root)/(academic)/assignments/_components/assignment-cards-wrapper";
+import AssignmentCardsWrapper from "./_components/assignment-cards-wrapper";
+import AddAssignment from "./_components/add-assignment";
 
 export default async function AssignmentsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const user_role = session.user.userRole as Role
+    const user_role = role as Role
     if (user_role === "user" || user_role === null) unauthorized()
 
     return (
@@ -24,7 +24,7 @@ export default async function AssignmentsPage() {
                     </p>
                 </div>
                 {(user_role === "admin" || user_role === "teacher") && (
-                    <AddAssignmentWrapper/>
+                    <AddAssignment/>
                 )}
             </div>
             <AssignmentCardsWrapper user_role={user_role}/>

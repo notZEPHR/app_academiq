@@ -5,7 +5,7 @@ import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2, Info} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
@@ -14,11 +14,12 @@ import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {getAllClasses} from "@/lib/actions/db-queries";
+import {getDepartmentClasses} from "@/lib/actions/db-queries";
 import {toast} from "sonner";
 import {Textarea} from "@/components/ui/textarea";
 import {addExam} from "@/lib/actions/user-actions";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 
 
 type formSchema = z.infer<typeof addExamSchema>
@@ -33,6 +34,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
 
     const defaultValues: formSchema = {
         name: "",
+        departmentId: "",
         classes: [],
         date: "",
         startTime: "",
@@ -41,25 +43,42 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
     };
 
     // Setup form with the current step schema
-    const {handleSubmit, reset, control} = useForm<formSchema>({
+    const {handleSubmit, reset, control, setValue} = useForm<formSchema>({
         resolver: zodResolver(addExamSchema),
         defaultValues,
     });
 
     const watchStartTime = useWatch({control, name: "startTime"})
     const queryClient = useQueryClient();
-    const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
-        queryFn: getAllClasses,
-        staleTime: 7 * 24 * 60 * 60 * 1000,
+    // const {data: allClasses, isLoading: loadingClasses} = useQuery({
+    //     queryKey: ['all-classes'],
+    //     queryFn: getAllClasses,
+    //     staleTime: 7 * 24 * 60 * 60 * 1000,
+    // })
+
+    const {data: departmentClasses, isLoading: loadingDepartments} = useQuery({
+        queryKey: ['department-classes'],
+        queryFn: getDepartmentClasses,
+        staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
-    const classes = allClasses?.map((cls) => {
+    const departments = departmentClasses?.map((dep) => {
         return {
-            label: cls.name,
-            value: cls.id,
+            label: dep.name,
+            value: dep.id,
         }
     }) || []
+
+    const selectedDepartment = useWatch({control, name: "departmentId"})
+
+    const classes = departmentClasses
+        ?.filter((d) => d.id === selectedDepartment)
+        ?.flatMap((d) => {
+            return d.classes.map((cls) => ({
+                label: cls.name,
+                value: cls.id,
+            }))
+        })
 
     const {mutate, isPending} = useMutation({
         mutationFn: addExam,
@@ -89,7 +108,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
     }
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
+        <div className={cn("w-full max-h-[60vh] overflow-y-auto mx-auto p-6 rounded-lg bg-card/40", className)}>
             {!isComplete ? (
                 <>
                     {/* Form */}
@@ -166,6 +185,53 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                         />
 
                                         <Controller
+                                            name="departmentId"
+                                            control={control}
+                                            render={({field, fieldState}) => (
+                                                <div className="flex flex-col gap-2 sm:col-span-2">
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel>Department</FieldLabel>
+                                                        <Select
+                                                            value={field.value ?? ""}
+                                                            onValueChange={(value) => {
+                                                                field.onChange(value)
+                                                                setValue("classes", [])
+                                                            }}
+                                                            disabled={isPending}
+                                                        >
+                                                            <SelectTrigger>
+                                                                <SelectValue placeholder="Select department"/>
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {loadingDepartments ? (
+                                                                    <SelectItem disabled value="loading">
+                                                                        Loading...
+                                                                    </SelectItem>
+                                                                ) : departments.length === 0 ? (
+                                                                    <SelectItem disabled value="none">
+                                                                        No department found
+                                                                    </SelectItem>
+                                                                ) : (
+                                                                    departments.map((d) => (
+                                                                        <SelectItem key={d.value}
+                                                                                    value={d.value}>{capitalizeFirstLetter(d.label)}</SelectItem>
+                                                                    ))
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.invalid && (
+                                                            <FieldError
+                                                                id="name-error"
+                                                                errors={[fieldState.error]}
+                                                                className="form-error"
+                                                            />
+                                                        )}
+                                                    </Field>
+                                                </div>
+                                            )}
+                                        />
+
+                                        <Controller
                                             name="classes"
                                             control={control}
                                             render={({field, fieldState}) => (
@@ -177,8 +243,8 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                                             options={classes}
                                                             onChange={(val) => field.onChange(val)}
                                                             type="classes"
-                                                            disabled={isPending}
-                                                            loading={loadingClasses}
+                                                            disabled={isPending || !selectedDepartment}
+                                                            loading={loadingDepartments}
                                                         />
                                                         {fieldState.invalid && (
                                                             <FieldError

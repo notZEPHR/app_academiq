@@ -1,5 +1,7 @@
 import {Card, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {Skeleton} from "@/components/ui/skeleton";
+import {Button} from "@/components/ui/button";
+import {Edit} from "lucide-react";
 
 const Loading = () => {
     return (
@@ -7,12 +9,12 @@ const Loading = () => {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Timetable</h1>
-                    <p className="text-muted-foreground">
-                        View class timetables
-                    </p>
+                    <Skeleton className="h-4 w-[250px]"/>
                 </div>
                 <div className="flex gap-2">
-                    <Skeleton className="h-10 w-10"/>
+                    <Button variant="outline" disabled>
+                        <Edit className="h-4 w-4"/>
+                    </Button>
                     <Skeleton className="h-10 w-40"/>
                 </div>
             </div>

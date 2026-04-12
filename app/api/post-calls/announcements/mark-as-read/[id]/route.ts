@@ -47,7 +47,7 @@ export const POST = async (
 
         return NextResponse.json({success: true});
     } catch (error: any) {
-        console.error("Error updating assignment:", error);
-        return NextResponse.json({success: false, error: "Failed to update assignment"}, {status: 500});
+        console.error("Error updating announcement:", error);
+        return NextResponse.json({success: false, error: "Failed to update announcement"}, {status: 500});
     }
 }

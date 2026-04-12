@@ -19,16 +19,12 @@ import {
 } from "@/components/ui/sidebar";
 import {getSidebarData, Role} from "@/lib/sidebar-data";
 import {Route} from "next";
-import {authClient} from "@/lib/auth/auth-client";
-import {isRole} from "@/lib/utils";
 import {useQuery} from "@tanstack/react-query";
 import {getUnreadCounts} from "@/lib/actions/db-queries";
 
-export function AppSidebar() {
+export function AppSidebar({user_role}: { user_role: Role }) {
     const pathname = usePathname();
     const {isMobile, setOpenMobile} = useSidebar();
-    const role = authClient.useSession().data?.user.userRole;
-    const user_role: Role = isRole(role) ? role : "user"
 
     const {data: unreadCounts} = useQuery({
         queryKey: ["unread-counts"],

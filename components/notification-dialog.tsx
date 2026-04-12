@@ -5,7 +5,13 @@ import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import NotificationItems from "@/components/notification-items";
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
-import {useNotificationStore} from "@/lib/store/notifications-store";
+import {Skeleton} from "@/components/ui/skeleton";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Notification} from "@/types/utils";
+import {toast} from "sonner";
+import {clearAllNotifications, markAllNotificationsAsRead} from "@/lib/actions/user-actions";
+import {getAllNotifications} from "@/lib/actions/db-queries";
+import {useState} from "react";
 
 interface NotificationDialogProps {
     isOpen: boolean;
@@ -13,19 +19,74 @@ interface NotificationDialogProps {
 }
 
 const NotificationDialog = ({isOpen, setIsOpen}: NotificationDialogProps) => {
-    const notifications = useNotificationStore((state) => state.notifications);
-    const filter = useNotificationStore((state) => state.filter);
-    const setFilter = useNotificationStore((state) => state.setFilter);
-    const markAllAsRead = useNotificationStore((state) => state.markAllAsRead);
-    const clearAll = useNotificationStore((state) => state.clearAll);
+    const [filter, setFilter] = useState<"all" | "unread">("all")
+    // const notifications = useNotificationStore((state) => state.notifications);
+    // const loading = useNotificationStore((state) => state.loading);
+    // const setFilter = useNotificationStore((state) => state.setFilter);
+    // const clearAll = useNotificationStore((state) => state.clearAll);
 
+    const {data: notifications, isLoading: loadingNotification} = useQuery({
+        queryKey: ["notifications"],
+        queryFn: getAllNotifications,
+        staleTime: 24 * 60 * 60 * 1000,
+    })
 
-    const unreadCount = notifications.filter((n) => !n.read).length;
+    const unreadCount = notifications ? notifications.filter((n) => !n.read).length : 0
 
     const visibleNotifications =
         filter === "unread"
-            ? notifications.filter((n) => !n.read)
+            ? notifications?.filter((n) => !n.read)
             : notifications;
+
+    const queryClient = useQueryClient();
+    const {mutate: markAllAsRead} = useMutation({
+        mutationKey: ["mark-all-as-read"],
+        mutationFn: markAllNotificationsAsRead,
+        onMutate: async () => {
+            await queryClient.cancelQueries({queryKey: ["notifications"]});
+            const previous = queryClient.getQueryData<Notification[]>(["notifications"]);
+            queryClient.setQueryData<Notification[]>(["notifications"], (old) =>
+                old?.map((n) => ({...n, read: true})),
+            );
+            return {previous};
+        },
+        onError: (error, _variables, context) => {
+            console.error(error)
+            if (context?.previous) {
+                queryClient.setQueryData(["notifications"], context?.previous)
+            }
+            toast.error(error.message || "Failed to mark notifications as read.")
+        }
+    })
+
+    const {mutate: clearAll} = useMutation({
+        mutationKey: ["clear-all-notifications"],
+        mutationFn: clearAllNotifications,
+        onMutate: async () => {
+            await queryClient.cancelQueries({queryKey: ["notifications"]});
+            const previous = queryClient.getQueryData<Notification[]>(["notifications"]);
+            queryClient.setQueryData<Notification[]>(["notifications"], []);
+            return {previous};
+        },
+        onError: (error, _variables, context) => {
+            console.error(error)
+            if (context?.previous) {
+                queryClient.setQueryData(["notifications"], context?.previous)
+            }
+            toast.error(error.message || "Failed to clear notifications.")
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: ["notifications"]});
+        },
+    })
+
+    const handleClearAll = () => {
+        clearAll()
+    }
+
+    const handleMarkAsRead = () => {
+        markAllAsRead()
+    }
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -75,6 +136,7 @@ const NotificationDialog = ({isOpen, setIsOpen}: NotificationDialogProps) => {
                         onClick={() =>
                             setFilter(filter === "unread" ? "all" : "unread")
                         }
+                        disabled={loadingNotification}
                     >
                         <Filter className="h-4 w-4"/>
                         {filter === "unread" ? "All" : "Unread"}
@@ -85,7 +147,8 @@ const NotificationDialog = ({isOpen, setIsOpen}: NotificationDialogProps) => {
                             variant="outline"
                             size="lg"
                             className="cursor-pointer"
-                            onClick={markAllAsRead}
+                            onClick={handleMarkAsRead}
+                            disabled={loadingNotification}
                         >
                             <CheckCheck className="h-4 w-4"/>
                             Mark all as read
@@ -98,8 +161,8 @@ const NotificationDialog = ({isOpen, setIsOpen}: NotificationDialogProps) => {
                                 variant="ghost"
                                 size="lg"
                                 className="cursor-pointer"
-                                onClick={clearAll}
-                                disabled={notifications.length === 0}
+                                onClick={handleClearAll}
+                                disabled={loadingNotification || notifications?.length === 0}
                             >
                                 <Ban className="h-4 w-4"/>
 
@@ -110,26 +173,36 @@ const NotificationDialog = ({isOpen, setIsOpen}: NotificationDialogProps) => {
                 </div>
 
                 <div className="p-4">
-                    {notifications.length === 0 ? (
+                    {loadingNotification ? (
                         <div className="flex flex-col items-center justify-center gap-2 h-96">
-                            <BellRing className="h-20 w-20 p-0"/>
-                            <h1 className="text-2xl font-bold">No notifications</h1>
-                            <p>New notifications will appear here.</p>
-                        </div>
-                    ) : visibleNotifications.length === 0 && filter === "unread" ? (
-                        <div className="flex flex-col items-center justify-center gap-2 h-96">
-                            <BellRing className="h-20 w-20 p-0"/>
-                            <h1 className="text-2xl font-bold">All caught up!</h1>
-                            <p>You have no unread notifications.</p>
+                            {
+                                Array.from({length: 2}).map((_, index) => (
+                                    <Skeleton key={index} className="h-[200px] w-full"/>
+                                ))
+                            }
                         </div>
                     ) : (
-                        <ScrollArea className="flex flex-col gap-10 h-96">
-                            {visibleNotifications.map((notification) => (
-                                <div key={notification.id} className="p-2">
-                                    <NotificationItems notification={notification}/>
-                                </div>
-                            ))}
-                        </ScrollArea>
+                        notifications?.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center gap-2 h-96">
+                                <BellRing className="h-20 w-20 p-0"/>
+                                <h1 className="text-2xl font-bold">No notifications</h1>
+                                <p>New notifications will appear here.</p>
+                            </div>
+                        ) : visibleNotifications?.length === 0 && filter === "unread" ? (
+                            <div className="flex flex-col items-center justify-center gap-2 h-96">
+                                <BellRing className="h-20 w-20 p-0"/>
+                                <h1 className="text-2xl font-bold">All caught up!</h1>
+                                <p>You have no unread notifications.</p>
+                            </div>
+                        ) : (
+                            <ScrollArea className="flex flex-col gap-10 h-96">
+                                {visibleNotifications?.map((notification) => (
+                                    <div key={notification.id} className="p-2">
+                                        <NotificationItems notification={notification}/>
+                                    </div>
+                                ))}
+                            </ScrollArea>
+                        )
                     )}
                 </div>
             </PopoverContent>

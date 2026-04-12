@@ -18,12 +18,6 @@ export const GET = async () => {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
     }
 
-    const role = session.user.userRole
-
-    if (!role) {
-        return NextResponse.json({success: false, error: "User role not found"}, {status: 400})
-    }
-
     const res = await db
         .select({
             id: subject.id,

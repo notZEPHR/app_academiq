@@ -25,7 +25,6 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
-import {Organization} from "better-auth/client";
 import SendInvitationForm from "./send-invitation-form";
 import {
     AlertDialog,
@@ -43,26 +42,63 @@ import {toast} from "sonner";
 import {Invitation} from "@/types/utils";
 import {useAuthStore} from "@/lib/store/auth-store";
 import CustomLoader from "@/components/custom-loader";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {acceptUserInvitation, cancelUserInvitation, rejectUserInvitation} from "@/lib/actions/user-actions";
+import {getActiveUserRole, getUserInvitations} from "@/lib/actions/db-queries";
+import {TableSkeleton} from "@/components/global-skeletons";
+import {Role} from "@/lib/sidebar-data";
+import {isRole} from "@/lib/utils";
 
-interface InvitationData {
-    organizations?: Organization[]
-    data?: Invitation[]
-    total?: number,
+interface ActiveOrganization {
+    id: string
+    name: string
+    slug: string
+    createdAt: Date
+    logo?: string | null | undefined
+    metadata?: any
+    email: string
+    address: string
+    region: string
+    invitations: Invitation[]
 }
 
-export default function InvitationsTable({organizations, data, total}: InvitationData) {
+export default function InvitationsTable({activeOrganization}: { activeOrganization: ActiveOrganization | null }) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
-    // const [loading, setLoading] = useState(false);
     const [action, setAction] = useState<"accept" | "reject" | "cancel" | null>(null);
 
-    const role = useAuthStore((state) => state.user?.userRole)
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     const queryClient = useQueryClient();
+    const {data: invitations = [], isLoading: invitationsLoading} = useQuery({
+        queryKey: ["invitations"],
+        queryFn: getUserInvitations,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+        enabled: user_role === "admin"
+    })
+
+    const userInvites = invitations?.filter(
+        invitation => invitation.status === "pending"
+    )
+
+    const pendingInvitations = activeOrganization?.invitations?.filter(
+        invite => invite.status === "pending"
+    )
+    const totalInvites = pendingInvitations?.length ?? 0
+    const totalUserInvites = userInvites?.length ?? 0
+
+    const data = user_role === "admin" ? pendingInvitations : userInvites
+    const total = user_role === "admin" ? totalInvites : totalUserInvites
 
     const {mutate: cancelInvitation, isPending: cancelingInvitation} = useMutation({
         mutationFn: (invitationId: string) => cancelUserInvitation({invitationId}),
@@ -175,7 +211,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                     <AlertDialog>
                         <TooltipProvider>
                             <div className="flex gap-1 justify-evenly">
-                                {role !== "admin" && (
+                                {user_role !== "admin" && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <Button
@@ -210,15 +246,15 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                                             </Button>
                                         </AlertDialogTrigger>
                                     </TooltipTrigger>
-                                    <TooltipContent>{role === "admin" ? "Cancel" : "Reject"}</TooltipContent>
+                                    <TooltipContent>{user_role === "admin" ? "Cancel" : "Reject"}</TooltipContent>
                                 </Tooltip>
                             </div>
                         </TooltipProvider>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>{role === "admin" ? "Cancel Invitation" : "Reject Invitation"}</AlertDialogTitle>
+                                <AlertDialogTitle>{user_role === "admin" ? "Cancel Invitation" : "Reject Invitation"}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    {role === "admin"
+                                    {user_role === "admin"
                                         ? "Are you sure you want to cancel this invitation? This action\n" +
                                         "                                    cannot be undone."
                                         : "Are you sure you want to reject this invitation? This action\n" +
@@ -228,17 +264,17 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                             <AlertDialogFooter>
                                 <AlertDialogCancel
                                     className="cursor-pointer"
-                                    disabled={cancelingInvitation || rejectingInvitation}>{role === "admin" ? "Cancel" : "Reject"}</AlertDialogCancel>
+                                    disabled={cancelingInvitation || rejectingInvitation}>{user_role === "admin" ? "Cancel" : "Reject"}</AlertDialogCancel>
                                 <Button
                                     onClick={() =>
-                                        role === "admin"
+                                        user_role === "admin"
                                             ? handleCancelInvitation({invitationId})
                                             : handleRejectInvitation({invitationId})
                                     }
                                     className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                     disabled={isAction}
                                 >
-                                    {role === "admin"
+                                    {user_role === "admin"
                                         ? cancelingInvitation
                                             ? (
                                                 <>
@@ -301,7 +337,7 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                         </CardTitle>
                         <CardDescription className="text-sm">All your organization subscriptions</CardDescription>
                     </div>
-                    {role === "admin" && (
+                    {user_role === "admin" && (
                         <Dialog
                             onOpenChange={(open) => {
                                 if (!open) {
@@ -325,7 +361,6 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                                     </DialogHeader>
                                 )}
                                 <SendInvitationForm
-                                    organizations={organizations}
                                     className="shadow-none bg-transparent"
                                     onCompleteChange={setIsFormComplete}
                                 />
@@ -381,7 +416,15 @@ export default function InvitationsTable({organizations, data, total}: Invitatio
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {invitationsLoading ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}

@@ -404,7 +404,7 @@ export const formatFileSize = (size: number) => {
 }
 
 export const formatAmount = (value?: number | string) => {
-    if (!value) return "";
+    if (!value) return 0;
     const amount = typeof value === "string" ? Number(value.replace(/,/g, "")) : value;
 
     if (isNaN(amount)) return "";

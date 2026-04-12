@@ -24,13 +24,21 @@ import {Role} from "@/lib/sidebar-data";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {getFirstAndLastName, isRole} from "@/lib/utils";
 import {User} from "@/types/utils";
+import {useQuery} from "@tanstack/react-query";
+import {getActiveUserRole} from "@/lib/actions/db-queries";
 
 
 export function DashboardHeader() {
     const [open, setOpen] = useState(false);
-    const session = authClient.useSession();
-    const user = session.data?.user
-    const role = user?.userRole
+    const {data} = authClient.useSession();
+    const user = data?.user
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", data?.user?.id],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!data,
+    })
     const user_role: Role = isRole(role) ? role : "user"
 
     const name = getFirstAndLastName(user?.name);
@@ -44,10 +52,10 @@ export function DashboardHeader() {
     }, [user, setUser]);
 
     useEffect(() => {
-        if (!session.data) {
+        if (!data) {
             setActiveOrg(null)
         }
-    }, [session.data, setActiveOrg]);
+    }, [data, setActiveOrg]);
 
     const router = useRouter();
 

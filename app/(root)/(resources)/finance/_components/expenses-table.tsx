@@ -22,11 +22,12 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {Input} from "@/components/ui/input";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {useQuery} from "@tanstack/react-query";
-import {getExpenseRecords, getReceiptByKey} from "@/lib/actions/db-queries";
+import {getActiveUserRole, getExpenseRecords, getReceiptByKey} from "@/lib/actions/db-queries";
 import {useAuthStore} from "@/lib/store/auth-store";
-import {capitalizeFirstLetter, formatAmount, formatDate} from "@/lib/utils";
+import {capitalizeFirstLetter, formatAmount, formatDate, isRole} from "@/lib/utils";
 import CustomLoader from "@/components/custom-loader";
 import {TableSkeleton} from "@/components/global-skeletons";
+import {Role} from "@/lib/sidebar-data";
 
 const ExpensesTable = () => {
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -39,8 +40,16 @@ const ExpensesTable = () => {
         type: string;
     } | null>(null);
 
-    const role = useAuthStore((state) => state.user?.userRole)
-    const isAllowed = role === "admin" || role === "accountant"
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
+    const isAllowed = user_role === "admin" || user_role === "accountant"
 
     const {data: expenseRecord = [], isLoading: loadingExpenseRecords} = useQuery({
         queryKey: ["expense-record"],

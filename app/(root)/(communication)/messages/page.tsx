@@ -1,16 +1,16 @@
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import SendMessageWrapper from "./_components/send-message-wrapper";
 import MessageBlock from "./_components/message-block";
+import SendMessage from "./_components/send-message";
 
 
 export default async function MessagesPage() {
-    const session = await requireAuth()
+    const {session, role} = await requireAuth()
     const userId = session.user.id
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
     return (
         <div className="space-y-4 sm:space-y-6">
@@ -28,7 +28,7 @@ export default async function MessagesPage() {
                     </p>
                 </div>
                 {role === "admin" && (
-                    <SendMessageWrapper/>
+                    <SendMessage/>
                 )}
             </div>
             <div className="grid gap-4 lg:grid-cols-3">

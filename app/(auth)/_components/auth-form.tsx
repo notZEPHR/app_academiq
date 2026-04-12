@@ -38,6 +38,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
         () => pathname?.includes("/sign-up"),
         [pathname]
     );
+
     const [isActive, setIsActive] = useState(initialActive); // controls panel slide
     // Prevent initial flicker when landing on sign-up by disabling animations on first paint
     const [isInitializing, setIsInitializing] = useState(true);
@@ -54,7 +55,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
             email: "",
             password: "",
             gender: undefined,
-            user_role: "admin",
+            user_role: null,
         },
     });
 
@@ -87,7 +88,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 toast.info("Email OTP has been sent, check your inbox");
                 router.refresh();
                 setTimeout(() => {
-                    router.push(`/otp?email=${values.email}`);
+                    router.push(`/otp?email=${values.email}&redirectTo=${redirectTo || "/"}`);
                 }, 500)
             }
         })
@@ -106,9 +107,9 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 toast.success("Welcome back to Academiq");
                 setTimeout(() => {
                     if (redirectTo) {
-                        router.push(redirectTo as Route);
+                        router.push(`/api/post-auth?redirectTo=${redirectTo}` as Route);
                     } else {
-                        router.push("/");
+                        router.push("/api/post-auth" as Route);
                     }
                 }, 500)
             }
@@ -120,7 +121,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
         try {
             await authClient.signIn.social({
                 provider,
-                callbackURL: "/"
+                callbackURL: "/api/post-auth",
             }, {
                 onError: (error) => {
                     toast.error(error.error.message || "An unexpected error occurred.");

@@ -20,7 +20,9 @@ import {
     Expense,
     Fee,
     Grade,
+    Invitation,
     Message,
+    Notification,
     PerformanceData,
     Period,
     RecentActivityData,
@@ -31,6 +33,8 @@ import {
     Staff,
     StudentGuardian,
     StudentInfo,
+    StudentStatusDistribution,
+    StudentTeacherGrowth,
     Subject,
     Teacher,
     TeacherInfo,
@@ -41,6 +45,9 @@ import {
     UserSummary
 } from "@/types/utils";
 import {authClient} from "@/lib/auth/auth-client";
+import {Organization} from "better-auth/client";
+import {Account} from "better-auth";
+import {Role} from "@/lib/sidebar-data";
 
 type ClassAttendance = {
     id: string;
@@ -60,7 +67,7 @@ export const getAllUserSessions = async () => {
     const {data: sessions} = await authClient.listSessions()
     return sessions ?? []
 }
-export const getUserAccounts = async () => {
+export const getUserAccounts = async (): Promise<Account[]> => {
     const {data: accounts} = await authClient.listAccounts()
     return accounts ?? []
 }
@@ -68,11 +75,11 @@ export const getUserPasskeys = async () => {
     const {data: passkeys} = await authClient.passkey.listUserPasskeys()
     return passkeys ?? []
 }
-export const getUserOrganizations = async () => {
+export const getUserOrganizations = async (): Promise<Organization[]> => {
     const {data: organizations} = await authClient.organization.list()
     return organizations ?? []
 }
-export const getUserInvitations = async () => {
+export const getUserInvitations = async (): Promise<Invitation[]> => {
     const {data: invitations} = await authClient.organization.listUserInvitations()
     return invitations ?? []
 }
@@ -88,6 +95,19 @@ export const getUsersByRole = async (role: string): Promise<UserSummary[]> => {
 
     const {res} = await response.json();
     return Array.isArray(res) ? res : [];
+}
+export const getActiveUserRole = async (): Promise<Role> => {
+    const response = await fetch("/api/get-calls/users/active-user-role", {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res
 }
 
 // Application Content
@@ -814,6 +834,22 @@ export const getReceiptByKey = async (key: string) => {
     return await response.json();
 }
 
+// Notification Content
+export const getAllNotifications = async (): Promise<Notification[]> => {
+    const response = await fetch('/api/get-calls/notifications/all-notifications', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+
+    if (!response.ok) {
+        throw new Error(response.statusText || "An unexpected error occurred")
+    }
+
+    const {res} = await response.json()
+    return res
+}
+
 // Role Based Content
 export const getTotalRevenue = async () => {
     const response = await fetch('/api/get-calls/finances/revenue', {
@@ -924,4 +960,33 @@ export const getUpcomingEvents = async (): Promise<UpcomingEventsData[]> => {
     const {res} = await response.json();
 
     return Array.isArray(res) ? res : [];
+}
+
+export const getBarData = async (): Promise<StudentTeacherGrowth[]> => {
+    const response = await fetch("/api/get-calls/charts/student-teacher-growth", {
+        method: "GET",
+        credentials: "include"
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const data = await response.json()
+
+    return Array.isArray(data) ? data : [];
+}
+export const getStudentStatusData = async (): Promise<StudentStatusDistribution[]> => {
+    const response = await fetch('/api/get-calls/charts/student-status-distribution', {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const data = await response.json();
+
+    return Array.isArray(data) ? data : [];
 }

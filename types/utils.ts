@@ -1,5 +1,4 @@
 import {statusConfig, teacherStatusConfig} from "@/constants/utils";
-import {Role} from "@/lib/sidebar-data";
 import {InvitationStatus} from "better-auth/client";
 import React from "react";
 
@@ -57,7 +56,6 @@ export interface User {
     email: string;
     phone?: string | null;
     gender: Gender;
-    userRole: Role;
     avatar?: string | null;
 }
 
@@ -71,7 +69,6 @@ export interface UserIdentity {
     image?: string | null | undefined
     gender: Gender
     phone?: string | null | undefined
-    userRole?: string | null | undefined
     banned: boolean | null | undefined
     role?: string | null | undefined
     banReason?: string | null | undefined
@@ -318,7 +315,7 @@ export type Payment = Fee & {
 
 export type Notification = {
     id: string;
-    type: "announcementSchema" | "message";
+    type: "announcement" | "message";
     title: string;
     description?: string;
     href?: string;
@@ -379,6 +376,18 @@ export type AdminStats = {
 export type EnrollmentData = {
     name: string;
     students: number;
+}
+
+export type StudentTeacherGrowth = {
+    name: string;
+    students: number;
+    teachers: number;
+}
+
+export type StudentStatusDistribution = {
+    name: string;
+    value: number;
+    color: string;
 }
 
 export type RevenueData = {

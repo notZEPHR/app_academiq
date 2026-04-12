@@ -20,7 +20,7 @@ export const GET = async () => {
                     .select({
                         month: sql<string>`date_trunc
                         (
-                        ${revenue.paymentDate},
+                        ${revenue.createdAt},
                         'Month'
                         )`,
                         totalRevenue: sql<number>`sum(
@@ -31,7 +31,7 @@ export const GET = async () => {
                     .where(eq(revenue.organizationId, organizationId))
                     .groupBy(sql`date_trunc
                     (
-                    ${revenue.paymentDate},
+                    ${revenue.createdAt},
                     'Month'
                     )`)
 

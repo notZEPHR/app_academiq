@@ -19,41 +19,21 @@ import {UserIdentity} from "@/types/utils";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 
-type ProfileField = keyof formSchema;
-
-type InputType = "text" | "tel" | "file" | "select";
-
-const inputFields: {
-    name: ProfileField,
-    label: string,
-    type: InputType,
-    placeholder: string,
-}[] = [
-    {
-        name: "name",
-        label: "Full Name",
-        type: "text",
-        placeholder: "Enter full name",
-    },
-    {name: "email", label: "Email", type: "text", placeholder: "Enter Email"},
-    {
-        name: "phone",
-        label: "Phone Number",
-        type: "tel",
-        placeholder: "Enter Phone Number",
-    },
-    {
-        name: "gender",
-        label: "Gender",
-        type: "text",
-        placeholder: "Choose Gender",
-    },
-    {name: "photo", label: "Profile Photo", type: "file", placeholder: ""},
-];
-
 interface ProfileFormProps {
     className?: string;
     user: UserIdentity | null;
+}
+
+const convertPhoneNumber = (phoneNumber?: string | null) => {
+    if (!phoneNumber) {
+        throw new Error("Phone number is required");
+    }
+
+    if (phoneNumber.startsWith('255') && phoneNumber.length === 12) {
+        return "0" + phoneNumber.slice(3);
+    }
+
+    throw new Error("Invalid phone number format");
 }
 
 const ProfileForm = ({className, user}: ProfileFormProps) => {
@@ -63,7 +43,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
     const defaultValues: Omit<formSchema, "photo"> = {
         name: user?.name ?? "",
         email: user?.email ?? "",
-        phone: user?.phone ?? null,
+        phone: convertPhoneNumber(user?.phone) ?? null,
         gender: user?.gender ?? undefined,
     };
 
@@ -86,7 +66,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
             form.reset({
                 name: user.name ?? "",
                 email: user.email ?? "",
-                phone: user.phone ?? null,
+                phone: convertPhoneNumber(user?.phone) ?? null,
                 gender: user.gender ?? undefined,
             })
         }
@@ -150,92 +130,180 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FieldGroup>
                     <FieldSet>
-                        {inputFields.map((i) => (
-                            <div key={i.name} className="space-y-2">
-                                <Controller
-                                    name={i.name}
-                                    control={form.control}
-                                    render={({field, fieldState}) => (
-                                        <Field data-invalid={fieldState.invalid}>
-                                            <FieldLabel>{i.label}</FieldLabel>
-                                            {i.name === "photo" ? (
-                                                <>
-                                                    <Input
-                                                        id="photo"
-                                                        type="file"
-                                                        ref={fileInputRef}
-                                                        onChange={(e) =>
-                                                            handleImageChange(e, field.onChange)
-                                                        }
-                                                        aria-invalid={fieldState.invalid}
-                                                        aria-describedby={
-                                                            fieldState.invalid ? "photo-error" : undefined
-                                                        }
-                                                    />
+                        <div className="space-y-2">
+                            <Controller
+                                name="name"
+                                control={form.control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Full Name</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="name"
+                                            placeholder="Enter full name"
+                                            value={field.value ?? ""}
+                                            disabled={isPending || removingImage}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "name-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="name-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Controller
+                                name="email"
+                                control={form.control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Email</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="email"
+                                            type="email"
+                                            placeholder="Enter Email"
+                                            value={field.value ?? ""}
+                                            disabled={isPending || removingImage}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "email-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="email-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Controller
+                                name="phone"
+                                control={form.control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Phone Number</FieldLabel>
+                                        <Input
+                                            {...field}
+                                            id="phone"
+                                            type="tel"
+                                            placeholder="Enter Phone Number"
+                                            value={field.value ?? ""}
+                                            disabled={isPending || removingImage}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "phone-error" : undefined
+                                            }
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="phone-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Controller
+                                name="gender"
+                                control={form.control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Gender</FieldLabel>
+                                        <Select
+                                            name={field.name}
+                                            value={field.value as string | undefined}
+                                            disabled={isPending || removingImage}
+                                            onValueChange={(value) => {
+                                                field.onChange(value);
+                                            }}
+                                        >
+                                            <SelectTrigger
+                                                id="gender-trigger"
+                                                aria-invalid={fieldState.invalid}
+                                            >
+                                                <SelectValue placeholder="Choose Gender"/>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="male">Male</SelectItem>
+                                                <SelectItem value="female">Female</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="gender-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Controller
+                                name="photo"
+                                control={form.control}
+                                render={({field, fieldState}) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel>Profile Photo</FieldLabel>
+                                        <Input
+                                            id="photo"
+                                            type="file"
+                                            ref={fileInputRef}
+                                            onChange={(e) =>
+                                                handleImageChange(e, field.onChange)
+                                            }
+                                            disabled={isPending || removingImage}
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={
+                                                fieldState.invalid ? "photo-error" : undefined
+                                            }
+                                        />
 
-                                                    {previewUrl && (
-                                                        <FileUploader
-                                                            previewUrl={previewUrl}
-                                                            onRemove={() => {
-                                                                form.setValue("photo", null)
-                                                                if (fileInputRef.current) {
-                                                                    fileInputRef.current.value = ""
-                                                                }
-                                                                if (previewUrl.startsWith("blob:")) {
-                                                                    URL.revokeObjectURL(previewUrl);
-                                                                }
-                                                                setPreviewUrl("");
-                                                                handleRemoveImage()
-                                                            }}
-                                                        />
-                                                    )}
-                                                </>
-                                            ) : (
-                                                i.name === "gender" ? (
-                                                    <Select
-                                                        name={field.name}
-                                                        value={field.value as string | undefined}
-                                                        onValueChange={(value) => {
-                                                            field.onChange(value);
-                                                        }}
-                                                    >
-                                                        <SelectTrigger
-                                                            id={`${i.name}-trigger`}
-                                                            aria-invalid={fieldState.invalid}
-                                                        >
-                                                            <SelectValue placeholder={i.placeholder}/>
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="male">Male</SelectItem>
-                                                            <SelectItem value="female">Female</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                ) : (
-                                                    <Input
-                                                        {...field}
-                                                        id={i.name}
-                                                        type={i.type}
-                                                        placeholder={i.placeholder}
-                                                        value={typeof field.value === "string" ? field.value : ""}
-                                                        aria-invalid={fieldState.invalid}
-                                                        aria-describedby={
-                                                            fieldState.invalid ? `${i.name}-error` : undefined
-                                                        }
-                                                    />
-                                                )
-                                            )}
-                                            {fieldState.invalid && (
-                                                <FieldError
-                                                    id={`${i.name}-error`}
-                                                    errors={[fieldState.error]}
-                                                    className="form-error"
-                                                />
-                                            )}
-                                        </Field>
-                                    )}
-                                />
-                            </div>
-                        ))}
+                                        {previewUrl && (
+                                            <FileUploader
+                                                previewUrl={previewUrl}
+                                                onRemove={() => {
+                                                    form.setValue("photo", null)
+                                                    if (fileInputRef.current) {
+                                                        fileInputRef.current.value = ""
+                                                    }
+                                                    if (previewUrl.startsWith("blob:")) {
+                                                        URL.revokeObjectURL(previewUrl);
+                                                    }
+                                                    setPreviewUrl("");
+                                                    handleRemoveImage()
+                                                }}
+                                            />
+                                        )}
+                                        {fieldState.invalid && (
+                                            <FieldError
+                                                id="photo-error"
+                                                errors={[fieldState.error]}
+                                                className="form-error"
+                                            />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
                     </FieldSet>
                 </FieldGroup>
 

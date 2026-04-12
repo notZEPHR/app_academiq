@@ -9,8 +9,13 @@ import {userMessage} from "@/drizzle/schema/user-message-schema";
 import {member, organization, user} from "@/drizzle/schema/auth-schema";
 import {and, eq, inArray} from "drizzle-orm";
 import {capitalizeFirstLetter, getSmsErrorMessage} from "@/lib/utils";
+import {notification} from "@/drizzle/schema/notification-schema";
+import {userNotification} from "@/drizzle/schema/user-notification-schema";
 
 type NewMessage = typeof message.$inferInsert;
+type NewUserMessage = typeof userMessage.$inferInsert;
+type NewNotification = typeof notification.$inferInsert;
+type NewUserNotification = typeof userNotification.$inferInsert
 
 export const POST = async (req: Request) => {
     const session = await apiAuthentication();
@@ -85,16 +90,43 @@ export const POST = async (req: Request) => {
                 throw new Error("User details unavailable")
             }
 
+            const newUserMessage: NewUserMessage[] = userRes.map((user) => ({
+                messageId,
+                userId: user.id,
+                phone: user.phone?.trim(),
+                notificationStatus: (user.phone?.trim() && user.phone.trim().length === 12) ? "pending" : "failed" as "pending" | "sent" | "failed"
+            }))
             await tx
                 .insert(userMessage)
-                .values(
-                    userRes.map((user) => ({
-                        messageId,
-                        userId: user.id,
-                        phone: user.phone?.trim(),
-                        notificationStatus: (user.phone?.trim() && user.phone.trim().length === 12) ? "pending" : "failed" as "pending" | "sent" | "failed"
-                    }))
-                )
+                .values(newUserMessage)
+
+
+            // Send Notification
+            const newNotification: NewNotification = {
+                organizationId,
+                type: "announcement",
+                title: "New Announcement",
+                description: "There is a new announcement",
+                href: "/messages",
+            }
+            const [notificationRes] = await tx
+                .insert(notification)
+                .values(newNotification)
+                .returning({id: notification.id})
+
+            if (!notificationRes) {
+                throw new Error("Failed to insert notification")
+            }
+            const notificationId = notificationRes.id
+
+            const newUserNotification: NewUserNotification[] = userRes.map((user) => ({
+                notificationId,
+                userId: user.id,
+            }))
+
+            await tx
+                .insert(userNotification)
+                .values(newUserNotification)
 
             await tx.insert(recentActivity).values({
                 organizationId,

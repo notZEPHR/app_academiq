@@ -27,7 +27,10 @@ import {
 } from "@/components/ui/dialog";
 import AddOrganizationForm from "@/app/onboarding/_components/add-organization-form";
 import {useAuthStore} from "@/lib/store/auth-store";
-import {capitalizeFirstLetter} from "@/lib/utils";
+import {capitalizeFirstLetter, isRole} from "@/lib/utils";
+import {useQuery} from "@tanstack/react-query";
+import {getActiveUserRole} from "@/lib/actions/db-queries";
+import {Role} from "@/lib/sidebar-data";
 
 interface Organization {
     id: string
@@ -50,7 +53,15 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
     // const [loading, setLoading] = useState(false)
     // const router = useRouter();
 
-    const role = useAuthStore((state) => state.user?.userRole)
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     // const handleRemoveMember = (id: string) => {
     //     setLoading(true);
@@ -199,7 +210,7 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
                         </CardTitle>
                         <CardDescription className="text-sm">All your organization subscriptions</CardDescription>
                     </div>
-                    {role === "admin" && (
+                    {user_role === "admin" && (
                         <Dialog>
                             <DialogTrigger asChild>
                                 <Button className="cursor-pointer">

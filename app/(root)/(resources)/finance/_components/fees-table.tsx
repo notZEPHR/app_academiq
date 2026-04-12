@@ -23,11 +23,12 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {useQuery} from "@tanstack/react-query";
-import {getAllClasses, getClassFeeRecords, getReceiptByKey} from "@/lib/actions/db-queries";
+import {getActiveUserRole, getAllClasses, getClassFeeRecords, getReceiptByKey} from "@/lib/actions/db-queries";
 import {TableSkeleton} from "@/components/global-skeletons";
-import {capitalizeFirstLetter, formatAmount, formatDate} from "@/lib/utils";
+import {capitalizeFirstLetter, formatAmount, formatDate, isRole} from "@/lib/utils";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Input} from "@/components/ui/input";
+import {Role} from "@/lib/sidebar-data";
 
 // function StatusBadge({status}: { status: FeeStatus }) {
 //     const config = feeStatusConfig[status];
@@ -50,8 +51,16 @@ const FeesTable = () => {
         type: string;
     } | null>(null);
 
-    const role = useAuthStore((state) => state.user?.userRole)
-    const isAllowed = role === "admin" || role === "accountant"
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
+    const isAllowed = user_role === "admin" || user_role === "accountant"
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
         queryKey: ["all-classes"],

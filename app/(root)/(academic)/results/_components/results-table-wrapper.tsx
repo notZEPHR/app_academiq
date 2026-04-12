@@ -15,7 +15,6 @@ const ResultsTableWrapper = ({user_role}: ResultTableWrapperProps) => {
         <div>
             {user_role === "admin" || user_role === "teacher" || user_role === "secretary" ? (
                 <ResultsTable/>
-
             ) : (
                 <ChildrenResultsTable/>
             )}

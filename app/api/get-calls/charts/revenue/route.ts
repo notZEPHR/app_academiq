@@ -16,7 +16,7 @@ export const GET = async () => {
         .select({
             month: sql<string>`date_trunc
             ('month',
-            ${revenue.paymentDate}
+            ${revenue.createdAt}
             )`,
             count: sql<number>`count(*)`
         })
@@ -24,11 +24,11 @@ export const GET = async () => {
         .where(eq(revenue.organizationId, organizationId))
         .groupBy(sql`date_trunc
         ('month',
-        ${revenue.paymentDate}
+        ${revenue.createdAt}
         )`)
         .orderBy(sql`date_trunc
         ('month',
-        ${revenue.paymentDate}
+        ${revenue.createdAt}
         )`)
 
     return NextResponse.json({success: true, res})

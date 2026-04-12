@@ -31,7 +31,7 @@ export const GET = async () => {
             .where(
                 and(
                     eq(member.organizationId, organizationId),
-                    ne(user.userRole, "teacher")
+                    ne(member.userRole, "teacher")
                 )
             )
 

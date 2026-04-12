@@ -1,0 +1,103 @@
+import {NextRequest, NextResponse} from "next/server";
+import {auth} from "@/lib/auth/auth";
+import {headers} from "next/headers";
+import {db} from "@/drizzle";
+import {invitedUser} from "@/drizzle/schema/invited-user-schema";
+import {and, eq} from "drizzle-orm";
+import {invitation, member} from "@/drizzle/schema/auth-schema";
+
+type UpdatedMember = Partial<typeof member.$inferInsert>
+
+export const GET = async (req: NextRequest) => {
+    const session = await auth.api.getSession({
+        headers: await headers()
+    })
+
+    const {searchParams} = new URL(req.url);
+    const invitationId = searchParams.get("invitationId")
+
+    if (!session) {
+        if (invitationId) {
+            return NextResponse.redirect(new URL(`/sign-in?${searchParams.toString()}`, req.url))
+        }
+
+        return NextResponse.redirect(new URL("/sign-in", req.url))
+    }
+    const userId = session.user.id
+    const email = session.user.email
+
+    try {
+        if (invitationId) {
+            const [invite] = await db
+                .select()
+                .from(invitation)
+                .where(eq(invitation.id, invitationId))
+                .limit(1)
+
+            if (!invite) {
+                throw new Error("Invitation not found")
+            }
+
+            if (invite.email !== email) {
+                throw new Error("Invitation does not belong to this user")
+            }
+
+            if (invite.expiresAt && new Date(invite.expiresAt) < new Date()) {
+                throw new Error("Invitation has expired")
+            }
+
+            const data = await auth.api.acceptInvitation({
+                body: {invitationId: invitationId},
+                headers: await headers(),
+            })
+
+            if (!data?.member?.userId) {
+                throw new Error("Invitation not accepted")
+            }
+
+            const [inviteRes] = await db
+                .select({
+                    organizationId: invitedUser.organizationId,
+                    userRole: invitedUser.userRole,
+                })
+                .from(invitedUser)
+                .where(eq(invitedUser.invitationId, invitationId))
+
+            if (!inviteRes) {
+                throw new Error("Invitation not found")
+            }
+            const userRole = inviteRes.userRole
+            const organizationId = inviteRes.organizationId
+
+            const updatedMember: UpdatedMember = {
+                userRole,
+            }
+
+            await db
+                .update(member)
+                .set(updatedMember)
+                .where(
+                    and(
+                        eq(member.organizationId, organizationId),
+                        eq(member.userId, userId),
+                    )
+                )
+
+            return NextResponse.redirect(new URL("/", req.url))
+        }
+
+        const memberships = await db
+            .select()
+            .from(member)
+            .where(eq(member.userId, userId))
+
+        if (memberships.length === 0) {
+            return NextResponse.redirect(new URL("/onboarding", req.url))
+        }
+
+        return NextResponse.redirect(new URL("/", req.url))
+    } catch (error) {
+        console.error(error)
+        return NextResponse.redirect(new URL("/sign-in", req.url))
+    }
+}

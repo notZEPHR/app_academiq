@@ -8,7 +8,6 @@ export const user = pgTable("user", {
     email: text("email").notNull().unique(),
     gender: text("gender"),
     phone: text("phone"),
-    userRole: text("user_role").default("admin"),
     emailVerified: boolean("email_verified").default(false).notNull(),
     image: text("image"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -103,12 +102,14 @@ export const member = pgTable("member", {
         userId: text("user_id")
             .notNull()
             .references(() => user.id, {onDelete: "cascade"}),
+        userRole: text("user_role"),
         role: text("role").default("member").notNull(),
         createdAt: timestamp("created_at").notNull(),
     },
     (table) => [
         index("member_organizationId_idx").on(table.organizationId),
         index("member_userId_idx").on(table.userId),
+        index("member_userRole_idx").on(table.userRole),
         uniqueIndex("member_user_org_unique").on(
             table.userId,
             table.organizationId

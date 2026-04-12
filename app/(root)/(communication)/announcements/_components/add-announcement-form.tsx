@@ -5,7 +5,7 @@ import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {z} from "zod";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {capitalizeFirstLetter, cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn, isRole} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {CheckCircle2} from "lucide-react";
 import {Field, FieldError, FieldGroup, FieldLabel, FieldSet,} from "@/components/ui/field";
@@ -16,9 +16,11 @@ import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {categories} from "@/constants/utils";
 import {Priority, UnreadCounts} from "@/types/utils";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {addAnnouncement} from "@/lib/actions/user-actions";
+import {getActiveUserRole} from "@/lib/actions/db-queries";
+import {Role} from "@/lib/sidebar-data";
 import {useAuthStore} from "@/lib/store/auth-store";
 
 
@@ -41,7 +43,15 @@ interface AnnouncementFormProps {
 
 export default function AddAnnouncementForm({className, onCompleteChange}: AnnouncementFormProps) {
     const [isComplete, setIsComplete] = useState(false);
-    const role = useAuthStore((s) => s.user)?.userRole
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const userRole: Role = isRole(role) ? role : "user"
 
     const defaultValues: FormSchema = {
         name: "",
@@ -80,7 +90,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
             toast.success("Announcement added successfully!");
             const roles = newAnnouncement.roles
 
-            const isVisibleToUser = !roles || roles.includes(role)
+            const isVisibleToUser = !roles || roles.includes(userRole)
             if (isVisibleToUser) {
                 queryClient.setQueryData<UnreadCounts>(['unread-counts'], (old) => {
                     if (!old) return old;

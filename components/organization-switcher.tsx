@@ -5,12 +5,15 @@ import {Check, ChevronsUpDown} from "lucide-react";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,} from "@/components/ui/dropdown-menu";
 import {SidebarMenu, SidebarMenuButton, SidebarMenuItem,} from "@/components/ui/sidebar";
 import Image from "next/image";
-import {capitalizeFirstLetter, cn} from "@/lib/utils";
+import {capitalizeFirstLetter, cn, isRole} from "@/lib/utils";
 import {authClient} from "@/lib/auth/auth-client";
 import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
 import {toast} from "sonner";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {useQuery} from "@tanstack/react-query";
+import {getActiveUserRole} from "@/lib/actions/db-queries";
+import {Role} from "@/lib/sidebar-data";
 
 type Organization = {
     id: string;
@@ -28,12 +31,20 @@ export function OrganizationSwitcher() {
 
     const setOrgLoading = useOrgStore((state) => state.setLoading);
 
-    const role = useAuthStore((state) => state.user?.userRole)
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     const derivedActiveOrg =
         activeOrganization?.name ??
         (organizations?.length ?
-                role === "admin"
+                user_role === "admin"
                     ? "Loading organization..."
                     : "Select Organization"
                 : "No organizations found."

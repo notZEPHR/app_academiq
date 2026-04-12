@@ -1,13 +1,13 @@
-import AddAnnouncementWrapper from "./_components/add-announcement-wrapper";
 import AnnouncementCardsWrapper from "./_components/announcement-cards-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import AddAnnouncement from "./_components/add-announcement";
 
 export default async function AnnouncementsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const user_role = session.user.userRole as Role
+    const user_role = role as Role
     if (user_role === "user" || user_role === null) unauthorized()
 
     return (
@@ -24,7 +24,7 @@ export default async function AnnouncementsPage() {
                     </p>
                 </div>
                 {user_role === "admin" && (
-                    <AddAnnouncementWrapper/>
+                    <AddAnnouncement/>
                 )}
             </div>
             <AnnouncementCardsWrapper user_role={user_role}/>

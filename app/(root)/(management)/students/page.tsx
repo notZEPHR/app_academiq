@@ -1,19 +1,19 @@
-import StudentsTableWrapper from "./_components/students-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {forbidden} from "next/navigation";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import StudentsTable from "./_components/students-table";
 
 export default async function StudentsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
-    if ((role !== "admin" && role !== "secretary" && role !== "teacher")) forbidden()
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
+    if ((user_role !== "admin" && user_role !== "secretary" && user_role !== "teacher")) forbidden()
 
     return (
         <main>
-            <StudentsTableWrapper/>
+            <StudentsTable/>
         </main>
     );
 }

@@ -1,15 +1,15 @@
 import {requireAuth} from "@/lib/server/user-authentication";
-import ScheduleWrapper from "./_components/schedule-wrapper";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import Scheduletable from "./_components/schedule-table";
 
 export default async function TimetablePage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
     return (
-        <ScheduleWrapper/>
+        <Scheduletable/>
     );
 }

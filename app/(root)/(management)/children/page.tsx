@@ -4,10 +4,10 @@ import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
 
 const ChildrenPage = async () => {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
     // Fetch the child ID from the database using the parent ID
     const children = [

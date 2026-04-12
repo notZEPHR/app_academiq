@@ -1,17 +1,17 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {and, eq, isNull, or, sql} from "drizzle-orm";
+import {and, eq, or, sql} from "drizzle-orm";
 import {announcement} from "@/drizzle/schema/announcement-schema";
 import {userAnnouncement} from "@/drizzle/schema/user-announcement-schema";
 import {message} from "@/drizzle/schema/message-schema";
 import {userMessage} from "@/drizzle/schema/user-message-schema";
+import {member} from "@/drizzle/schema/auth-schema";
 
 export const GET = async () => {
     const session = await apiAuthentication();
     const organizationId = session.session.activeOrganizationId
     const userId = session.session.userId
-    const role = session.user.userRole
 
     if (!organizationId) {
         return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
@@ -26,6 +26,13 @@ export const GET = async () => {
             count: sql<number>`count(*)`
         })
         .from(announcement)
+        .innerJoin(
+            member,
+            and(
+                eq(member.organizationId, organizationId),
+                eq(member.userId, userId)
+            )
+        )
         .leftJoin(
             userAnnouncement,
             and(
@@ -36,13 +43,21 @@ export const GET = async () => {
         .where(
             and(
                 eq(announcement.organizationId, organizationId),
-                role === "admin"
-                    ? sql`true`
-                    : sql`(${announcement.roles} IS NULL OR ${announcement.roles} && ARRAY[${role}])`,
                 or(
-                    isNull(userAnnouncement.userId),
-                    eq(userAnnouncement.isRead, false)
+                    sql`${member.userRole}
+                    = 'admin'`,
+                    sql`(${announcement.roles} IS NULL)`,
+                    sql`${member.userRole}
+                    = ANY(
+                    ${announcement.roles}
+                    )`
+                ),
+                sql`COALESCE(
+                ${userAnnouncement.isRead},
+                false
                 )
+                =
+                false`
             )
         )
 

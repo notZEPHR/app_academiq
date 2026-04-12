@@ -7,12 +7,13 @@ const OTPPage = async (props: PageProps<"/otp">) => {
 
     const url = await props.searchParams;
     const email = url.email as string;
+    const redirectTo = url.redirectTo as string;
 
     return (
         <main className="auth-form">
             <div className="otp-container flex items-center justify-center p-6">
                 <div className="w-full max-w-xs">
-                    <OTPForm email={email}/>
+                    <OTPForm email={email} redirectTo={redirectTo}/>
                 </div>
             </div>
         </main>

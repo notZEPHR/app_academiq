@@ -8,6 +8,7 @@ import Link from "next/link";
 import {Notification} from "@/types/utils";
 import {useNotificationStore} from "@/lib/store/notifications-store";
 import {Route} from "next";
+import {formatTimeAgo} from "@/lib/utils";
 
 interface NotificationItemProps {
     notification: Notification;
@@ -38,7 +39,7 @@ const NotificationItems = ({notification, className}: NotificationItemProps) => 
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-muted-foreground"/>
-                            <span className="text-sm">{notification.createdAt}</span>
+                            <span className="text-sm">{formatTimeAgo(notification.createdAt)}</span>
                         </div>
                         <Button
                             variant="ghost"

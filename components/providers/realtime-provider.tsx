@@ -41,9 +41,24 @@ const RealtimeProvider = ({children}: { children: React.ReactNode }) => {
                 }
             )
             .subscribe()
+
+        const notificationChannel = supabaseClient
+            .channel("user_notification-realtime")
+            .on("postgres_changes", {
+                    event: "INSERT",
+                    schema: "public",
+                    table: "user_notification",
+                },
+                (payload) => {
+                    console.log("The payload is:", payload)
+                    queryClient.invalidateQueries({queryKey: ["notifications"]});
+                }
+            )
+            .subscribe()
         return () => {
             supabaseClient.removeChannel(messageChannel)
             supabaseClient.removeChannel(announcementChannel)
+            supabaseClient.removeChannel(notificationChannel)
         };
     }, [userId, queryClient])
     return (

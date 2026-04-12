@@ -12,6 +12,8 @@ import {authClient} from "@/lib/auth/auth-client";
 import {isHardRefresh, isRole} from "@/lib/utils";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {DashboardSkeleton} from "@/components/global-skeletons";
+import {useQuery} from "@tanstack/react-query";
+import {getActiveUserRole} from "@/lib/actions/db-queries";
 
 const RoleContext = createContext<Role | null>(null);
 
@@ -29,6 +31,17 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
 const DashboardComponent = () => {
     const [mounted, setMounted] = useState(false);
     const [_showFullPageLoader, setShowFullPageLoader] = useState(false);
+
+    const isOrgLoading = useOrgStore((state) => state.isLoading);
+    const {data, isPending} = authClient.useSession()
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", data?.user?.id],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!data,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     React.useEffect(() => {
         setMounted(true)
@@ -48,8 +61,6 @@ const DashboardComponent = () => {
     //     return () => clearTimeout(timer)
     // }, []);
 
-    const isOrgLoading = useOrgStore((state) => state.isLoading);
-    const {data, isPending} = authClient.useSession()
 
     // if (showFullPageLoader) {
     //     return (
@@ -66,13 +77,11 @@ const DashboardComponent = () => {
     if (!data) return (
         <div>No Data found. Please refresh your browser or try again later</div>
     )
-    const user = data.user;
-    const role: Role = isRole(user.userRole) ? user.userRole : "user"
 
-    const DashboardByRole = DASHBOARD_BY_ROLE[role]
+    const DashboardByRole = DASHBOARD_BY_ROLE[user_role]
 
     return (
-        <RoleContext.Provider value={role}>
+        <RoleContext.Provider value={user_role}>
             <DashboardByRole/>
         </RoleContext.Provider>
     )

@@ -211,7 +211,7 @@ function SubjectsTab({id}: { id: string }) {
                                         <TableCell>{capitalizeFirstLetter(s.name)}</TableCell>
                                         <TableCell>
                                             {Array.isArray(s.classes)
-                                                ? s.classes.map(capitalizeFirstLetter).join(", ")
+                                                ? s.classes.map((cls) => capitalizeFirstLetter(cls.name)).join(", ")
                                                 : capitalizeFirstLetter(s.classes)
                                             }
                                         </TableCell>

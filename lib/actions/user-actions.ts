@@ -3,12 +3,18 @@ import {Application, ApplicationGuardian, AttendanceStatus, Grade, NoteType} fro
 import {z} from "zod";
 import {PasskeySchema, twoFactorAuthSchema, updatePasswordSchema} from "@/lib/formSchemas";
 import {normalizePhoneNumber} from "@/lib/utils";
+import {Role} from "@/lib/sidebar-data";
 
 type updatePasswordInput = z.infer<typeof updatePasswordSchema>
 type addPasskey = z.infer<typeof PasskeySchema>
 type twoFactorAuth = z.infer<typeof twoFactorAuthSchema>
 
 
+type UserInvite = {
+    userOrganizationId: string;
+    email: string;
+    user_role: Role;
+}
 export const updateUserPassword = async ({data}: { data: updatePasswordInput }) => {
     const {confirmPassword, ...payload} = data;
     const {data: newUser, error} = await authClient.changePassword({...payload})
@@ -63,6 +69,22 @@ export const revokeOtherSessions = async () => {
     }
 
     return status
+}
+export const sendUserInvitation = async (values: UserInvite) => {
+    const response = await fetch("/api/post-calls/invitations/insert-user-invite", {
+        method: "POST",
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(values),
+    })
+
+    const resData = await response.json()
+
+    if (!response.ok) {
+        console.error(resData.error)
+        throw new Error(resData.error)
+    }
+
+    return resData
 }
 export const cancelUserInvitation = async ({invitationId}: { invitationId: string }) => {
     const {
@@ -1104,4 +1126,28 @@ export const addRecord = async (data: Record) => {
     }
 
     return resData
+}
+
+
+export const markAllNotificationsAsRead = async () => {
+    const res = await fetch("api/patch-calls/notifications/mark-all-as-read", {
+        method: 'PATCH',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to mark notifications as read')
+    }
+
+    return true
+}
+export const clearAllNotifications = async () => {
+    const res = await fetch("api/patch-calls/notifications/clear-all-notifications", {
+        method: 'PATCH',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to clear notifications')
+    }
+
+    return true
 }

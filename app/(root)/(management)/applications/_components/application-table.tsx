@@ -64,7 +64,7 @@ function StatusBadge({status}: { status: ApplicationStatus }) {
     );
 }
 
-export default function AdmissionTable() {
+export default function ApplicationTable() {
     const [sorting, setSorting] = React.useState<SortingState>([]);
     const [rowSelection, setRowSelection] = React.useState({});
     const [globalFilter, setGlobalFilter] = React.useState("");

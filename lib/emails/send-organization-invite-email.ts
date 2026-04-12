@@ -14,7 +14,7 @@ export const sendOrganizationInviteEmail = async ({
                                                       invitation
                                                   }: OrganizationInviteData) => {
 
-    const invitationUrl = `${process.env.BASE_URL}/settings?invite=true&tab=organizations&invitation=${invitation.id}`;
+    const invitationUrl = `${process.env.BASE_URL}/api/post-auth?invitationId=${invitation.id}`;
 
     await sendEmail({
         to: email,
@@ -26,7 +26,6 @@ export const sendOrganizationInviteEmail = async ({
           <p>Hello,</p>
           
           <p>
-<!--            <strong>${inviter.name}</strong> has invited you to join <strong>${organization.name}</strong>.-->
             You have been invited to join <strong>${organization.name}</strong>.
           </p>
         

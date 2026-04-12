@@ -1,13 +1,13 @@
-import AddExamWrapper from "./_components/add-exam-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import ExamCardsWrapper from "@/app/(root)/(academic)/exams/_components/exam-cards-wrapper";
+import ExamCardsWrapper from "./_components/exam-cards-wrapper";
+import AddExam from "./_components/add-exam";
 
 export default async function ExamsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const user_role = session.user.userRole as Role
+    const user_role = role as Role
     if (user_role === "user" || user_role === null) unauthorized()
 
     return (
@@ -24,7 +24,7 @@ export default async function ExamsPage() {
                     </p>
                 </div>
                 {(user_role === "admin" || user_role === "secretary") && (
-                    <AddExamWrapper/>
+                    <AddExam/>
                 )}
             </div>
             <ExamCardsWrapper user_role={user_role}/>

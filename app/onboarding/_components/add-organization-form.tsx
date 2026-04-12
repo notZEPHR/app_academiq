@@ -21,12 +21,13 @@ import {addGrades} from "@/lib/actions/user-actions";
 import {Grade} from "@/types/utils";
 
 // Combine all schemas for the final form data
-const formSchema = z.object({
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const FormSchema = z.object({
     ...organizationInfoSchema.shape,
     gradeScale: gradeScaleSchema,
 });
 
-type FormData = z.infer<typeof formSchema>;
+type FormData = z.infer<typeof FormSchema>;
 
 interface MultiStepFormProps {
     className?: string;
@@ -85,7 +86,7 @@ export default function AddOrganizationForm({
     };
 
     // Setup form with the current step schema
-    const form = useForm<z.infer<typeof currentStepSchema>>({
+    const {control, handleSubmit, register, formState, reset} = useForm<z.infer<typeof currentStepSchema>>({
         resolver: zodResolver(currentStepSchema),
         defaultValues: {
             ...defaultValues,
@@ -93,10 +94,10 @@ export default function AddOrganizationForm({
         },
     });
 
-    const {isSubmitting} = form.formState;
+    const {isSubmitting} = formState;
 
     const gradeScaleArray = useFieldArray({
-        control: form.control,
+        control,
         name: "gradeScale",
     })
 
@@ -120,7 +121,7 @@ export default function AddOrganizationForm({
         if (step < steps.length - 1) {
             setStep(step + 1);
             // Reset form with the updated data for the next step
-            form.reset(updatedData);
+            reset(updatedData);
         } else {
             // Final step submission
             const slug = orgName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -156,7 +157,6 @@ export default function AddOrganizationForm({
                             if (pathname.startsWith("/onboarding")) {
                                 setTimeout(() => {
                                     router.push("/");
-                                    ;
                                 }, 1500)
                             } else {
                                 router.push("/")
@@ -242,7 +242,7 @@ export default function AddOrganizationForm({
                             </div>
 
                             <form
-                                onSubmit={form.handleSubmit(handleNextStep)}
+                                onSubmit={handleSubmit(handleNextStep)}
                                 className="space-y-4"
                             >
                                 <FieldGroup>
@@ -253,13 +253,14 @@ export default function AddOrganizationForm({
                                                     <Controller
                                                         key={f.name}
                                                         name={f.name as any}
-                                                        control={form.control}
+                                                        control={control}
                                                         render={({field, fieldState}) => (
                                                             <Field data-invalid={fieldState.invalid}>
                                                                 <FieldLabel>{f.label}</FieldLabel>
                                                                 <Input
                                                                     {...field}
                                                                     type={f.type}
+                                                                    disabled={isSubmitting}
                                                                 />
                                                             </Field>
                                                         )}
@@ -284,24 +285,26 @@ export default function AddOrganizationForm({
                                                         {gradeScaleArray.fields.map((field, index) => (
                                                             <TableRow key={field.id} className="border-t">
                                                                 <TableCell className="p-2">
-                                                                    <Input {...form.register(`gradeScale.${index}.letterGrade`)} />
+                                                                    <Input {...register(`gradeScale.${index}.letterGrade`)} />
                                                                 </TableCell>
 
                                                                 <TableCell className="p-2">
                                                                     <Input
                                                                         type="number"
-                                                                        {...form.register(`gradeScale.${index}.minScore`, {
+                                                                        {...register(`gradeScale.${index}.minScore`, {
                                                                             valueAsNumber: true,
                                                                         })}
+                                                                        disabled={isSubmitting}
                                                                     />
                                                                 </TableCell>
 
                                                                 <TableCell className="p-2">
                                                                     <Input
                                                                         type="number"
-                                                                        {...form.register(`gradeScale.${index}.maxScore`, {
+                                                                        {...register(`gradeScale.${index}.maxScore`, {
                                                                             valueAsNumber: true,
                                                                         })}
+                                                                        disabled={isSubmitting}
                                                                     />
                                                                 </TableCell>
 
@@ -311,6 +314,7 @@ export default function AddOrganizationForm({
                                                                         variant="ghost"
                                                                         className="hover:bg-destructive hover:text-white cursor-pointer"
                                                                         onClick={() => gradeScaleArray.remove(index)}
+                                                                        disabled={isSubmitting}
                                                                     >
                                                                         <Trash2/>
                                                                     </Button>
@@ -331,6 +335,7 @@ export default function AddOrganizationForm({
                                                             maxScore: 100
                                                         })
                                                     }
+                                                    disabled={isSubmitting}
                                                 >
                                                     + Add grade
                                                 </Button>
@@ -344,7 +349,7 @@ export default function AddOrganizationForm({
                                         type="button"
                                         variant="outline"
                                         onClick={handlePrevStep}
-                                        disabled={step === 0}
+                                        disabled={step === 0 || isSubmitting}
                                         className={cn(step === 0 && "invisible")}
                                     >
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
@@ -385,7 +390,6 @@ export default function AddOrganizationForm({
                     <p className="text-muted-foreground mb-6">
                         Thank you for completing the form.
                     </p>
-                    {/*<Button className="cursor-pointer" onClick={resetAll}>Start Over</Button>*/}
                 </MotionDiv>
             )}
         </div>

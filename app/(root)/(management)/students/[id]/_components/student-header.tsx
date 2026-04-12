@@ -5,12 +5,15 @@ import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
 import {Separator} from "@/components/ui/separator";
 import {Cake, CalendarDays, Edit3, IdCard, Mars, Send, User2, Venus,} from "lucide-react";
-import {calculateAge, capitalizeFirstLetter, cn, formatDate} from "@/lib/utils";
+import {calculateAge, capitalizeFirstLetter, cn, formatDate, isRole} from "@/lib/utils";
 import Link from "next/link";
 import {useStudentStore} from "@/lib/store/student-store";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {statusConfig} from "@/constants/utils";
 import {Badge} from "@/components/ui/badge";
+import {useQuery} from "@tanstack/react-query";
+import {getActiveUserRole} from "@/lib/actions/db-queries";
+import {Role} from "@/lib/sidebar-data";
 
 function initials(name: string) {
     const parts = name.trim().split(/\s+/);
@@ -25,7 +28,15 @@ export function StudentHeader() {
     const student = useStudentStore((state) => state.data)
     const status = student ? statusConfig[student.status] : null;
     const openDialog = useStudentStore((state) => state.openDialog)
-    const role = useAuthStore((state) => state.user?.userRole)
+    const userId = useAuthStore((state) => state.user?.id)
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     return (
         <Card className="overflow-hidden">
@@ -66,7 +77,7 @@ export function StudentHeader() {
                             </div>
                         </div>
                     </div>
-                    {role === "admin" && (
+                    {user_role === "admin" && (
                         <div className="flex items-center gap-2">
                             <Button variant="outline" className="gap-2" asChild>
                                 <Link href="/messages" aria-label="Notify student">

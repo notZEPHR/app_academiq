@@ -9,9 +9,13 @@ import {member, organization, user} from "@/drizzle/schema/auth-schema";
 import {eq, inArray} from "drizzle-orm";
 import {userAnnouncement} from "@/drizzle/schema/user-announcement-schema";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {notification} from "@/drizzle/schema/notification-schema";
+import {userNotification} from "@/drizzle/schema/user-notification-schema";
 
 type NewAnnouncement = typeof announcement.$inferInsert;
 type NewUserAnnouncement = typeof userAnnouncement.$inferInsert;
+type NewNotification = typeof notification.$inferInsert;
+type NewUserNotification = typeof userNotification.$inferInsert;
 
 export const POST = async (req: Request) => {
     const session = await apiAuthentication();
@@ -70,6 +74,23 @@ export const POST = async (req: Request) => {
             }
             const announcementId = announcementRes.id;
 
+            const newNotification: NewNotification = {
+                organizationId,
+                type: "announcement",
+                title: "New Announcement",
+                description: "There is a new announcement",
+                href: "/announcements",
+            }
+            const [notificationRes] = await tx
+                .insert(notification)
+                .values(newNotification)
+                .returning({id: notification.id})
+
+            if (!notificationRes) {
+                throw new Error("Failed to insert notification")
+            }
+            const notificationId = notificationRes.id
+
             let recipients;
 
             if (audienceType === "all") {
@@ -88,7 +109,8 @@ export const POST = async (req: Request) => {
                         phone: user.phone
                     })
                     .from(user)
-                    .where(inArray(user.userRole, roles as string[]))
+                    .innerJoin(member, eq(member.userId, user.id))
+                    .where(inArray(member.userRole, roles as string[]))
             }
 
             const newUserAnnouncement: NewUserAnnouncement[] = recipients.map((recipient) => ({
@@ -96,11 +118,20 @@ export const POST = async (req: Request) => {
                 userId: recipient.id,
                 isRead: false,
             }))
+            const newUserNotification: NewUserNotification[] = recipients.map((recipient) => ({
+                notificationId,
+                userId: recipient.id,
+            }))
 
             if (newUserAnnouncement.length > 0) {
                 await tx
                     .insert(userAnnouncement)
                     .values(newUserAnnouncement)
+            }
+            if (newUserNotification.length > 0) {
+                await tx
+                    .insert(userNotification)
+                    .values(newUserNotification)
             }
 
             await tx

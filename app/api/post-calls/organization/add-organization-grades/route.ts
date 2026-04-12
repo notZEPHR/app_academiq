@@ -3,6 +3,10 @@ import {db} from "@/drizzle";
 import {grades} from "@/drizzle/schema/grade-schema";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
+import {member} from "@/drizzle/schema/auth-schema";
+import {and, eq} from "drizzle-orm";
+
+type updatedMember = Partial<typeof member.$inferInsert>
 
 export const POST = async (req: NextRequest) => {
     const session = await apiAuthentication();
@@ -34,6 +38,19 @@ export const POST = async (req: NextRequest) => {
                     points,
                 });
             }
+
+            const updatedMember: updatedMember = {
+                userRole: "admin",
+            }
+            await tx
+                .update(member)
+                .set(updatedMember)
+                .where(
+                    and(
+                        eq(member.organizationId, organizationId),
+                        eq(member.userId, userId)
+                    )
+                )
 
             await tx.insert(recentActivity).values({
                 organizationId,

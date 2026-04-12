@@ -13,14 +13,16 @@ import {z} from "zod";
 import {emailOTPSchema} from "@/lib/formSchemas";
 import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
+import {Route} from "next";
 
 type formSchema = z.infer<typeof emailOTPSchema>
 
 export function OTPForm({
                             email,
+                            redirectTo,
                             className,
                             ...props
-                        }: React.ComponentProps<"div"> & { email: string }) {
+                        }: React.ComponentProps<"div"> & { email: string, redirectTo: string }) {
     const {push} = useRouter();
     const [timeToNextResend, setTimeToNextResend] = useState(30);
     const interval = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -51,17 +53,17 @@ export function OTPForm({
         };
     }, []);
 
-    const form = useForm<formSchema>({
+    const {control, handleSubmit, formState} = useForm<formSchema>({
         resolver: zodResolver(emailOTPSchema),
         defaultValues: {
             otp: ""
         }
     })
 
-    const {isSubmitting} = form.formState;
+    const {isSubmitting} = formState;
 
     const otp = useWatch({
-        control: form.control,
+        control,
         name: "otp",
     })
     const isOtpCompleted = otp?.length === 6;
@@ -76,14 +78,14 @@ export function OTPForm({
             },
             onSuccess: () => {
                 toast.success("Email Verified")
-                push("/")
+                push(`/api/post-auth?redirectTo=${redirectTo}` as Route)
             }
         })
     }
 
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
+            <form onSubmit={handleSubmit(onSubmit)}>
                 <FieldGroup>
                     <div className="flex flex-col items-center gap-1 text-center">
                         <h1 className="text-2xl font-bold">Enter verification code</h1>
@@ -94,7 +96,7 @@ export function OTPForm({
                     <FieldSet>
                         <Controller
                             name="otp"
-                            control={form.control}
+                            control={control}
                             render={({field, fieldState}) => (
                                 <Field>
                                     <FieldLabel htmlFor="otp" className="sr-only">

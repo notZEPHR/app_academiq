@@ -38,7 +38,7 @@ export const GET = async (
         .where(
             and(
                 eq(member.organizationId, organizationId),
-                eq(user.userRole, role)
+                eq(member.userRole, role)
             )
         )
 

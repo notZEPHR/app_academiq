@@ -15,7 +15,7 @@ export const SignUpSchema = z.object({
         .enum(["male", "female"]),
     user_role: z
         .enum(["admin", "teacher", "parent", "accountant", "secretary"])
-        .default("admin"),
+        .nullable()
 });
 
 export const SignInSchema = z.object({
@@ -58,27 +58,13 @@ export const PasskeySchema = z.object({
         .transform(v => v.toLowerCase()),
 })
 
-export const AddUserSchema = z.object({
-    name: z
+export const AddInviteSchema = z.object({
+    userOrganizationId: z
         .string()
-        .min(2, "Name must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
+        .min(1, "Please select an Organization"),
     email: z
         .email("Invalid email address")
         .transform(v => v.toLowerCase()),
-    password: z
-        .string()
-        .min(6, "Password must be at least 6 characters"),
-    gender: z
-        .enum(["male", "female"]),
-    phone: z
-        .string()
-        .regex(/^\d{10}$/, "Phone number must be 10 digits")
-    ,
-    organizationId: z
-        .string()
-        .min(1, "Please select an Organization")
-    ,
     user_role: z
         .enum(["admin", "teacher", "parent", "accountant", "secretary"])
 });
@@ -512,6 +498,9 @@ export const addExamSchema = z.object({
         .string()
         .min(2, "Name must be at least 2 characters")
         .transform(v => v.toLowerCase()),
+    departmentId: z
+        .string()
+        .min(1, "Please select a department"),
     classes: z
         .array(z.string())
         .min(1, "Please select at least one class"),

@@ -9,14 +9,23 @@ import {
     teacherQuickActions
 } from "@/constants/utils";
 import {useQuery} from "@tanstack/react-query";
-import {getUpcomingEvents, getUserRecentActivities} from "@/lib/actions/db-queries";
+import {getActiveUserRole, getUpcomingEvents, getUserRecentActivities} from "@/lib/actions/db-queries";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useAuthStore} from "@/lib/store/auth-store";
-import {formatEventDate, formatEventTime} from "@/lib/utils";
+import {formatEventDate, formatEventTime, isRole} from "@/lib/utils";
+import {Role} from "@/lib/sidebar-data";
 
 const InfoCardWrapper = () => {
 
-    const role = useAuthStore((state) => state.user)?.userRole
+    const userId = useAuthStore((state) => state.user)?.id
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     const {data: recentActivities, isPending: loadingRecentActivities} = useQuery({
         queryKey: ['recent-activities'],
@@ -62,12 +71,14 @@ const InfoCardWrapper = () => {
                     data={events}
                 />
             )}
-            {role === "admin" && (<InfoCards type="actions" heading="Quick Actions" data={adminQuickActions}/>)}
-            {role === "teacher" && (<InfoCards type="actions" heading="Quick Actions" data={teacherQuickActions}/>)}
-            {role === "parent" && (<InfoCards type="actions" heading="Quick Actions" data={parentQuickActions}/>)}
-            {role === "accountant" && (
+            {user_role === "admin" && (<InfoCards type="actions" heading="Quick Actions" data={adminQuickActions}/>)}
+            {user_role === "teacher" && (
+                <InfoCards type="actions" heading="Quick Actions" data={teacherQuickActions}/>)}
+            {user_role === "parent" && (<InfoCards type="actions" heading="Quick Actions" data={parentQuickActions}/>)}
+            {user_role === "accountant" && (
                 <InfoCards type="actions" heading="Quick Actions" data={accountantQuickActions}/>)}
-            {role === "secretary" && (<InfoCards type="actions" heading="Quick Actions" data={secretaryQuickActions}/>)}
+            {user_role === "secretary" && (
+                <InfoCards type="actions" heading="Quick Actions" data={secretaryQuickActions}/>)}
         </div>
     )
 }

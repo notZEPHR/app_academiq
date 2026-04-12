@@ -1,20 +1,20 @@
-import SubjectsTableWrapper from "./_components/subjects-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {forbidden} from "next/navigation";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import SubjectsTable from "./_components/subjects-table";
 
 export default async function SubjectsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const role = session.user.userRole as Role
-    if (role === "user" || role === null) unauthorized()
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
-    if ((role == "accountant")) forbidden()
+    if ((user_role == "accountant")) forbidden()
 
     return (
         <main>
-            <SubjectsTableWrapper/>
+            <SubjectsTable/>
         </main>
     );
 }

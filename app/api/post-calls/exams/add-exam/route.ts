@@ -31,13 +31,13 @@ export const POST = async (req: Request) => {
         return NextResponse.json({success: false, error: "Invalid exam time"}, {status: 400})
     }
 
-    const {name, date, classes, startTime, endTime, description} = parsed.data
+    const {name, date, departmentId, classes, startTime, endTime, description} = parsed.data
 
     const normalizeTime = (time: string) => {
         return time.length === 5 ? `${time}:00` : time;
     }
 
-    if (!name || !date || !startTime || !endTime || !classes.length) {
+    if (!name || !date || !departmentId || !startTime || !endTime || !classes.length) {
         return NextResponse.json({success: false, error: "Missing required fields"}, {status: 400})
     }
 
@@ -47,6 +47,7 @@ export const POST = async (req: Request) => {
                 .values({
                     name,
                     organizationId,
+                    departmentId,
                     description: description ? description : "",
                 })
                 .returning({id: exam.id})

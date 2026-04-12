@@ -1,22 +1,27 @@
 'use client'
 
 import dynamic from "next/dynamic";
-import {barData, lineData, pieData, stackedBarData} from "@/constants/utils";
+import {lineData, pieData, stackedBarData} from "@/constants/utils";
+import {useQuery} from "@tanstack/react-query";
+import {getBarData} from "@/lib/actions/db-queries";
 
 const AnalyticsCharts = dynamic(() => import("./analytics-charts"), {ssr: false});
 
-interface WrapperProps {
-    className?: string;
-}
+const AnalyticsChartWrapper = () => {
+    const {data: barData = [], isLoading: loadingBarData} = useQuery({
+        queryKey: ['student-teacher-growth'],
+        queryFn: getBarData,
+        staleTime: Infinity,
+    })
 
-const AnalyticsChartWrapper = ({className}: WrapperProps) => {
     return (
-        <div className={className}>
+        <div className="grid gap-4 md:grid-cols-2">
             <AnalyticsCharts
                 type="bar-chart"
                 title="Student & Teacher Growth"
                 description="Monthly enrollment trends"
                 barData={barData}
+                loading={loadingBarData}
             />
             <AnalyticsCharts
                 type="pie-chart"

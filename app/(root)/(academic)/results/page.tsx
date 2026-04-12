@@ -1,17 +1,22 @@
-import ResultsTableWrapper from "./_components/results-table-wrapper";
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
+import ResultsTable from "./_components/results-table";
+import ChildrenResultsTable from "./_components/children-results-table";
 
 export default async function ResultsPage() {
-    const session = await requireAuth()
+    const {role} = await requireAuth()
 
-    const user_role = session.user.userRole as Role
+    const user_role = role as Role
     if (user_role === "user" || user_role === null) unauthorized()
 
     return (
-        <ResultsTableWrapper
-            user_role={user_role}
-        />
+        <div>
+            {user_role === "admin" || user_role === "teacher" || user_role === "secretary" ? (
+                <ResultsTable/>
+            ) : (
+                <ChildrenResultsTable/>
+            )}
+        </div>
     );
 }

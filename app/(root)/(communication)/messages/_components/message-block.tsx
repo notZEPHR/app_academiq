@@ -6,16 +6,23 @@ import {Search} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage} from "@/components/ui/avatar";
 import {useMessageStore} from "@/lib/store/message-store";
-import {capitalizeFirstLetter, formatReceiver, formattedInbox, formatTimeAgo, getAvatarFallback} from "@/lib/utils";
+import {
+    capitalizeFirstLetter,
+    formatReceiver,
+    formattedInbox,
+    formatTimeAgo,
+    getAvatarFallback,
+    isRole
+} from "@/lib/utils";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
-import {getReceivedMessages, getSentMessages} from "@/lib/actions/db-queries";
-import {useAuthStore} from "@/lib/store/auth-store";
+import {getActiveUserRole, getReceivedMessages, getSentMessages} from "@/lib/actions/db-queries";
 import MessageList from "@/app/(root)/(communication)/messages/_components/message-list";
 import {ReceivedMessageSkeleton, SentMessageSkeleton} from "@/components/global-skeletons";
 import {Message, UnreadCounts} from "@/types/utils";
 import {toast} from "sonner";
 import {markMessageAsRead} from "@/lib/actions/user-actions";
+import {Role} from "@/lib/sidebar-data";
 
 type InboxMessage = ReturnType<typeof formattedInbox>[number]
 
@@ -29,7 +36,15 @@ const MessageBlock = ({userId}: { userId: string }) => {
         return () => clearInterval(interval);
     }, [])
 
-    const isAdmin = useAuthStore((state) => state.user)?.userRole === "admin"
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
+
+    const isAdmin = user_role === "admin"
     const selectedMessage = useMessageStore((state) => state.selectedMessage)
     const setSelectedMessage = useMessageStore((state) => state.setSelectedMessage)
 

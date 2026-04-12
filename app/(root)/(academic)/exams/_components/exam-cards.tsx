@@ -24,7 +24,6 @@ import {examStatusConfig} from "@/constants/utils";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {postponeExam, removeExam} from "@/lib/actions/user-actions";
-import CustomLoader from "@/components/custom-loader";
 
 interface ExamCardProps {
     examItem: Exam;
@@ -295,7 +294,8 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="cursor-pointer" disabled={deletingExam}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel className="cursor-pointer"
+                                           disabled={postponingExam}>Cancel</AlertDialogCancel>
                         <Button
                             onClick={handlePostpone}
                             disabled={postponingExam}
@@ -324,14 +324,7 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                             disabled={deletingExam}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                         >
-                            {deletingExam ? (
-                                <>
-                                    <CustomLoader className="h-4 w-4"/>
-                                    &nbsp;Deleting...
-                                </>
-                            ) : (
-                                "Delete"
-                            )}
+                            Delete
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

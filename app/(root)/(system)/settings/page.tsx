@@ -2,6 +2,7 @@ import SettingsTabs from "./_components/settings-tabs";
 import {requireAuth} from "@/lib/server/user-authentication";
 import unauthorized from "@/app/unauthorized";
 import {UserIdentity} from "@/types/utils";
+import {Role} from "@/lib/sidebar-data";
 
 export default async function SettingsPage(props: PageProps<"/settings">) {
 
@@ -10,12 +11,12 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     const tab = Array.isArray(tabParam) ? tabParam[0] : (tabParam ?? "profile")
     const query = new URLSearchParams(url as Record<string, string>).toString()
 
-    const session = await requireAuth(`/settings?${query}`)
+    const {session, role} = await requireAuth(`/settings?${query}`)
+
+    const user_role = role as Role
+    if (user_role === "user" || user_role === null) unauthorized()
 
     const user = session.user
-    const {userRole} = user as UserIdentity;
-
-    if (userRole === "user" || userRole === null) unauthorized()
 
     const currentSessionId = session.session.id
     const isTwoFactorEnabled = user.twoFactorEnabled;

@@ -2,39 +2,54 @@
 
 import StatsCards from "./stats-cards";
 import {useQuery} from "@tanstack/react-query";
-import {getClassCount, getStudentCount, getTeacherCount, getTotalRevenue} from "@/lib/actions/db-queries";
+import {
+    getActiveUserRole,
+    getClassCount,
+    getStudentCount,
+    getTeacherCount,
+    getTotalRevenue
+} from "@/lib/actions/db-queries";
 import {BookOpen, DollarSign, GraduationCap, Users} from "lucide-react";
 import {Skeleton} from "@/components/ui/skeleton";
-import {formatAmount} from "@/lib/utils";
+import {formatAmount, isRole} from "@/lib/utils";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {Role} from "@/lib/sidebar-data";
 
 const StatsCardWrapper = () => {
-    const role = useAuthStore((state) => state.user)?.userRole
+    const userId = useAuthStore((state) => state.user)?.id
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     // ADMIN DATA
     const {data: studentCount, isLoading: loadingStudentPending} = useQuery({
         queryKey: ['student-count'],
         queryFn: getStudentCount,
         staleTime: 60 * 1000,
-        enabled: role === "admin"
+        enabled: user_role === "admin"
     })
     const {data: teacherCount, isLoading: loadingTeacherCountPending} = useQuery({
         queryKey: ['teacher-count'],
         queryFn: getTeacherCount,
         staleTime: 60 * 1000,
-        enabled: role === "admin"
+        enabled: user_role === "admin"
     })
     const {data: totalRevenue, isLoading: loadingRevenuePending} = useQuery({
         queryKey: ['total-revenue'],
         queryFn: getTotalRevenue,
         staleTime: 60 * 1000,
-        enabled: role === "admin" || role === "accountant"
+        enabled: user_role === "admin" || user_role === "accountant"
     })
     const {data: classCount, isLoading: loadingClassPending} = useQuery({
         queryKey: ['class-count'],
         queryFn: getClassCount,
         staleTime: 60 * 1000,
-        enabled: role === "admin"
+        enabled: user_role === "admin"
     })
     const revenue = (formatAmount(totalRevenue ?? 0))
 
@@ -43,7 +58,7 @@ const StatsCardWrapper = () => {
     //     queryKey: ['students', id, 'class-student-count'],
     //     queryFn: () => getClassStudentCount(id),
     //     staleTime: 60 * 1000,
-    //     enabled: role === "teacher"
+    //     enabled: user_role === "teacher"
     // })
     //
     // const {data: teacherSubjects, isPending: loadingTeacherSubjects} = useQuery({
@@ -62,7 +77,7 @@ const StatsCardWrapper = () => {
     //     queryKey: ['class-count'],
     //     queryFn: getClassCount,
     //     staleTime: 60 * 1000,
-    //     enabled: role === "teacher"
+    //     enabled: user_role === "teacher"
     // })
 
     return (

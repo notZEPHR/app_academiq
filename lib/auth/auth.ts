@@ -65,10 +65,6 @@ export const auth = betterAuth({
             phone: {
                 type: "string",
                 required: false,
-            },
-            userRole: {
-                type: "string",
-                required: false,
             }
         }
     },
@@ -126,14 +122,24 @@ export const auth = betterAuth({
                             required: true
                         },
                     }
-                }
+                },
+                member: {
+                    additionalFields: {
+                        userRole: {
+                            type: "string",
+                            input: true,
+                            required: false
+                        },
+                    }
+                },
             },
-            sendInvitationEmail: async ({email, organization, inviter, invitation}) => {
+            // sendInvitationEmail: async ({email, organization, inviter, invitation}) => {
+            sendInvitationEmail: async (data) => {
                 await sendOrganizationInviteEmail({
-                    email,
-                    organization,
-                    inviter: inviter.user,
-                    invitation
+                    email: data.email,
+                    organization: data.organization,
+                    inviter: data.inviter.user,
+                    invitation: data.invitation,
                 })
             }
         }),

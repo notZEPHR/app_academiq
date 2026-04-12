@@ -17,16 +17,17 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import AddScheduleForm from "./add-schedule-form";
-import {useAuthStore} from "@/lib/store/auth-store";
 import CreatePeriodsForm from "./create-periods-form";
 import {useQuery} from "@tanstack/react-query";
-import {getAllClasses, getAllPeriods, getClassTimetable} from "@/lib/actions/db-queries";
+import {getActiveUserRole, getAllClasses, getAllPeriods, getClassTimetable} from "@/lib/actions/db-queries";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 import EditScheduleForm from "./edit-schedule-form";
-import {capitalizeFirstLetter, formatMonthYear, initials} from "@/lib/utils";
+import {capitalizeFirstLetter, formatMonthYear, initials, isRole} from "@/lib/utils";
 import {days} from "@/constants/utils";
 import {Skeleton} from "@/components/ui/skeleton";
 import EditPeriodsForm from "@/app/(root)/(academic)/timetable/_components/edit-periods-form";
+import {Role} from "@/lib/sidebar-data";
+import {useAuthStore} from "@/lib/store/auth-store";
 
 
 type TeacherInfo = {
@@ -38,13 +39,21 @@ type TeacherInfo = {
 
 
 const Scheduletable = () => {
-    const role = useAuthStore((state) => state.user?.userRole)
     const [isFormComplete, setIsFormComplete] = useState(false);
     const [isEditTimetableFormComplete, setIsEditTimetableFormComplete] = useState(false);
     const [isEditPeriodFormComplete, setIsEditPeriodFormComplete] = useState(false);
     const [openEditTimetable, setOpenEditTimetable] = useState(false);
     const [openEditPeriods, setOpenEditPeriods] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
+    const userId = useAuthStore((state) => state.user?.id);
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
         queryKey: ["all-classes"],
@@ -107,7 +116,7 @@ const Scheduletable = () => {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Timetable</h1>
                     <p className="text-muted-foreground">
-                        {role === "admin" ? (
+                        {user_role === "admin" ? (
                             "View and manage class schedules"
                         ) : (
                             "Stay updated with the class timetables"
