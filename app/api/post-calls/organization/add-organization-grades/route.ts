@@ -9,10 +9,7 @@ import {and, eq} from "drizzle-orm";
 type updatedMember = Partial<typeof member.$inferInsert>
 
 export const POST = async (req: NextRequest) => {
-    const session = await apiAuthentication();
-    if (session instanceof NextResponse) return session;
-
-    const userId = session.user.id
+    const {userId} = await apiAuthentication();
 
     try {
         const {gradeScale, organizationId} = await req.json();

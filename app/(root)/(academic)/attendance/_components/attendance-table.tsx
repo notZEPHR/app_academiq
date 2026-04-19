@@ -39,6 +39,7 @@ import AddAttendanceForm from "@/app/(root)/(academic)/attendance/_components/ad
 import {DatePicker} from "@/components/date-picker";
 import EditAttendanceForm from "@/app/(root)/(academic)/attendance/_components/edit-attendance-form";
 import {Skeleton} from "@/components/ui/skeleton";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type AttendanceRow = {
@@ -86,11 +87,12 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
     const [isEditFormComplete, setIsEditFormComplete] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
     const [selectedDate, setSelectedDate] = useState<string | undefined>();
+    const {isOnline} = useNetwork();
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
         queryKey: ["all-classes"],
         queryFn: getAllClasses,
-        staleTime: 7 * 24 * 60 * 1000,
+        staleTime: 24 * 60 * 60 * 1000,
     })
 
     const classes = useMemo(() => (allClasses ?? []).map((cls) => ({
@@ -196,7 +198,7 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
             cell: ({row}) => {
                 const name = row.getValue("studentName") as string;
                 return (
-                    <span className="font-medium">{capitalizeFirstLetter(name)}</span>
+                    <span className="font-medium truncate">{capitalizeFirstLetter(name)}</span>
                 );
             },
         },
@@ -318,9 +320,17 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                         >
                             <DialogTrigger asChild>
                                 <Button className="cursor-pointer"
-                                        disabled={loadingClasses || loadingClassAttendance || tableData.length > 0}>
-                                    <Calendar className="h-4 w-4"/>
-                                    <span className="action-btn">Mark Attendance</span>
+                                        disabled={loadingClasses || loadingClassAttendance || tableData.length > 0 || !isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Calendar className="h-4 w-4"/>
+                                            <span className="action-btn">Mark Attendance</span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
@@ -382,11 +392,11 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                 >
                     <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">
                         <DialogHeader>
-                            <DialogTitle>{`Note for ${capitalizeFirstLetter(noteRow?.studentName)}`}</DialogTitle>
+                            <DialogTitle>{`Note for ${capitalizeFirstLetter(noteRow?.studentName ?? "")}`}</DialogTitle>
                         </DialogHeader>
 
                         <Textarea
-                            value={noteRow?.note.text}
+                            value={noteRow?.note.text ?? ""}
                             className="min-h-[120px]"
                             readOnly
                         />
@@ -397,7 +407,7 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
                                 variant="outline"
                                 className="badge"
                             >
-                                Recorded by {capitalizeFirstLetter(noteRow?.note.teacher)}
+                                Recorded by {capitalizeFirstLetter(noteRow?.note.teacher ?? "")}
                             </Badge>
                         </div>
                     </DialogContent>

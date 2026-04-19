@@ -18,13 +18,10 @@ type Attendance = {
     } | null
 }[]
 
-export const POST = async (req: Request) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
+type NewAttendance = typeof attendanceSession.$inferInsert
 
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+export const POST = async (req: Request) => {
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -57,11 +54,10 @@ export const POST = async (req: Request) => {
             }
             const className = classRes.name;
 
-            type NewAttendance = typeof attendanceSession.$inferInsert
             const newAttendance: NewAttendance = {
                 organizationId,
                 classId,
-                teacherId: session.user.id,
+                teacherId: userId,
             }
             const [attendanceRes] = await tx
                 .insert(attendanceSession)
@@ -106,7 +102,7 @@ export const POST = async (req: Request) => {
             type Activity = typeof recentActivity.$inferInsert
             const newActivity: Activity = {
                 organizationId,
-                userId: session.session.userId,
+                userId,
                 title: `Marked attendance for class ${className}`,
                 type: "attendance.marked"
             }

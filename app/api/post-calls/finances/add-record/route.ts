@@ -1,7 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {auth} from "@/lib/auth/auth";
-import {headers} from "next/headers";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import crypto from "crypto";
@@ -14,6 +12,7 @@ import {expense} from "@/drizzle/schema/expense-schema";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {and, eq} from "drizzle-orm";
 import {revenue} from "@/drizzle/schema/revenue-schema";
+import {apiAuthentication} from "@/lib/server/api-authentication";
 
 type FeeRecord = typeof fee.$inferInsert;
 type SalaryRecord = typeof salary.$inferInsert;
@@ -21,20 +20,7 @@ type ExpenseRecord = typeof expense.$inferInsert;
 type RevenueRecord = typeof revenue.$inferInsert;
 
 export const POST = async (req: NextRequest) => {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    });
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const userId = session.user.id;
-
-    const organizationId = session.session.activeOrganizationId;
-    if (!organizationId) {
-        return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const formData = await req.formData()
 
@@ -145,6 +131,10 @@ export const POST = async (req: NextRequest) => {
                     if (!teacherRes) {
                         throw new Error("Teacher not found")
                     }
+                    if (!teacherRes.id) {
+                        throw new Error("Teacher id missing")
+                    }
+
                     staffId = teacherRes.id;
                 }
                 const salaryRecord: SalaryRecord = {
@@ -177,7 +167,7 @@ export const POST = async (req: NextRequest) => {
                 .insert(recentActivity)
                 .values({
                     organizationId,
-                    userId: session.user.id,
+                    userId,
                     title: `Added a ${validatedData.type} record`,
                     type: "record.added"
                 })

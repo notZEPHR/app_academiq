@@ -19,6 +19,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/compon
 import {Exam} from "@/types/utils";
 import {editExam} from "@/lib/actions/user-actions";
 import {useExamStore} from "@/lib/store/exam-store";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type formSchema = z.infer<typeof editExamSchema>
@@ -30,6 +31,7 @@ interface ExamFormProps {
 export default function EditExamForm({initialData}: ExamFormProps) {
     const open = useExamStore((s) => s.open)
     const closeDialog = useExamStore((s) => s.closeDialog)
+    const {isOnline} = useNetwork();
 
 
     // Setup form with the current step schema
@@ -95,7 +97,7 @@ export default function EditExamForm({initialData}: ExamFormProps) {
     };
 
     return (
-        <div className="w-full mx-auto p-6 rounded-lg bg-card/40">
+        <div className="w-full max-h-[60vh] overflow-y-auto mx-auto p-6 rounded-lg bg-card/40">
             <form
                 onSubmit={handleSubmit(onSubmit)}
                 className="space-y-4"
@@ -303,8 +305,12 @@ export default function EditExamForm({initialData}: ExamFormProps) {
                     >
                         Cancel
                     </Button>
-                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
-                        {isPending ? (
+                    <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : isPending ? (
                             <>
                                 <CustomLoader/>&nbsp;Submitting...
                             </>

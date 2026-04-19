@@ -20,14 +20,12 @@ type CreatedGuardianUser = {
     guardian: Guardian;
 }
 
+type NewStudent = typeof student.$inferInsert;
+type UpdatedApplication = Partial<typeof application.$inferInsert>;
+
 export const POST = async (req: Request) => {
     const headersList = await headers()
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -58,6 +56,7 @@ export const POST = async (req: Request) => {
                     }
                 }
                 const generatedPassword = crypto.randomBytes(12).toString("base64url");
+                console.log(`The generated guardian password for ${g.name} is: `, generatedPassword)
                 const user = await auth.api.createUser({
                     body: {
                         email: g.email,
@@ -83,38 +82,40 @@ export const POST = async (req: Request) => {
 
         await db.transaction(async (tx) => {
             // Insert to student table
-            const [newStudent] = await tx
+            const newStudent: NewStudent = {
+                organizationId,
+                classId: assignedClassId,
+                name,
+                dateOfBirth,
+                gender,
+                photo,
+                address,
+                city,
+                zipCode,
+                admissionNumber: applicationNumber,
+                status: "active",
+            }
+            const [newStudentRes] = await tx
                 .insert(student)
-                .values({
-                    organizationId,
-                    classId: assignedClassId,
-                    name,
-                    dateOfBirth,
-                    gender,
-                    photo,
-                    address,
-                    city,
-                    zipCode,
-                    admissionNumber: applicationNumber,
-                    status: "active",
-                })
+                .values(newStudent)
                 .returning({id: student.id})
 
 
-            if (!newStudent) {
+            if (!newStudentRes) {
                 throw new Error("Failed to create student")
             }
-            const studentId = newStudent.id;
+            const studentId = newStudentRes.id;
 
             // Update the application table
+            const updatedApplication: UpdatedApplication = {
+                status: "accepted",
+                studentId,
+                reviewedBy: userId,
+                reviewedOn: new Date(),
+            }
             await tx
                 .update(application)
-                .set({
-                    status: "accepted",
-                    studentId,
-                    reviewedBy: session.user.id,
-                    reviewedOn: new Date(),
-                })
+                .set(updatedApplication)
                 .where(eq(application.id, id))
 
             // Insert the guardians in the guardian table and user table
@@ -152,7 +153,7 @@ export const POST = async (req: Request) => {
                 .insert(recentActivity)
                 .values({
                     organizationId,
-                    userId: session.user.id,
+                    userId,
                     title: `Accepted ${name}'s application`,
                     type: "application.accepted"
                 })

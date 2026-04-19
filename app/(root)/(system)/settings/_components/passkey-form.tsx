@@ -25,6 +25,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {addUserPasskey, removeUserPasskey} from "@/lib/actions/user-actions";
 import {getUserPasskeys} from "@/lib/actions/db-queries";
 import {Skeleton} from "@/components/ui/skeleton";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type formSchema = z.infer<typeof PasskeySchema>
@@ -32,6 +33,7 @@ type formSchema = z.infer<typeof PasskeySchema>
 const PasskeyForm = () => {
     const [deletingId, setDeletingId] = useState<string | null>(null)
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: formSchema = {
         name: "",
@@ -136,7 +138,13 @@ const PasskeyForm = () => {
                 setIsDialogOpen(o)
             }}>
                 <DialogTrigger asChild>
-                    <Button className="cursor-pointer">New Passkey</Button>
+                    <Button className="cursor-pointer" disabled={!isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                You must be online to perform this action
+                            </p>
+                        ) : "New Passkey"}
+                    </Button>
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
@@ -180,9 +188,13 @@ const PasskeyForm = () => {
                             <Button
                                 className="auth-btn cursor-pointer w-full"
                                 type="submit"
-                                disabled={addingPasskey}
+                                disabled={addingPasskey || !isOnline}
                             >
-                                {addingPasskey ? (
+                                {!isOnline ? (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        You must be online to perform this action
+                                    </p>
+                                ) : addingPasskey ? (
                                     <>
                                         <CustomLoader className="h-4 w-4"/>
                                         &nbsp;Adding...

@@ -7,9 +7,11 @@ import {Building2, Edit3, GraduationCap, Layers3, Users2} from "lucide-react";
 import {useDepartmentStore} from "@/lib/store/department-store";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {Department} from "@/types/utils";
+import {useNetwork} from "@/components/providers/network-provider";
 
 export function DepartmentHeader({department}: { department: Department }) {
     const openDialog = useDepartmentStore((state) => state.openDialog)
+    const {isOnline} = useNetwork();
 
     return (
         <Card className="overflow-hidden">
@@ -24,7 +26,8 @@ export function DepartmentHeader({department}: { department: Department }) {
                         </div>
                         <p className="text-sm text-muted-foreground">
                             Head of Department:{" "}
-                            <span className="font-medium">{capitalizeFirstLetter(department?.head?.name)}</span>
+                            <span
+                                className="font-medium">{department?.head?.name ? capitalizeFirstLetter(department?.head?.name) : "Not-Assigned"}</span>
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -32,8 +35,17 @@ export function DepartmentHeader({department}: { department: Department }) {
                             className="gap-2 cursor-pointer"
                             onClick={openDialog}
                             aria-label="Edit department"
+                            disabled={!isOnline}
                         >
-                            <Edit3 className="h-4 w-4"/> Edit Department
+                            {!isOnline ? (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    Network error
+                                </p>
+                            ) : (
+                                <>
+                                    <Edit3 className="h-4 w-4"/> Edit Department
+                                </>
+                            )}
                         </Button>
                     </div>
                 </div>

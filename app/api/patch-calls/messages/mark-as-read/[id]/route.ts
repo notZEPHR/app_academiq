@@ -10,18 +10,8 @@ export const PATCH = async (
     _req: Request,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
+    const {userId} = await apiAuthentication();
 
-    // const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
     const {id: messageId} = await params;
 
     if (!messageId) {
@@ -29,7 +19,11 @@ export const PATCH = async (
     }
 
     try {
-        const markMessage: MarkMessage = {isRead: true}
+        const markMessage: MarkMessage = {
+            messageId,
+            userId,
+            isRead: true
+        }
         await db
             .update(userMessage)
             .set(markMessage)

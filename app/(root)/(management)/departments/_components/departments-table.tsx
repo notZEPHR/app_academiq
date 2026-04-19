@@ -47,6 +47,7 @@ import {capitalizeFirstLetter} from "@/lib/utils";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {removeDepartment} from "@/lib/actions/user-actions";
 import CustomLoader from "@/components/custom-loader";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type DepartmentRow = Department
@@ -59,6 +60,7 @@ export default function DepartmentsTable() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedDepartment, setSelectedDepartment] = useState<DepartmentRow | null>(null);
     const [pendingAction, setPendingAction] = useState<{ id: string, type: "delete" } | null>(null);
+    const {isOnline} = useNetwork();
 
     const queryClient = useQueryClient()
 
@@ -273,9 +275,17 @@ export default function DepartmentsTable() {
                     }
                 }}>
                     <DialogTrigger asChild>
-                        <Button className="cursor-pointer">
-                            <Plus className="h-4 w-4"/>
-                            <span className="action-btn">Add Department</span>
+                        <Button className="cursor-pointer" disabled={!isOnline}>
+                            {!isOnline ? (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    Network error
+                                </p>
+                            ) : (
+                                <>
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Add Department</span>
+                                </>
+                            )}
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="rounded-lg p-0 max-w-lg">

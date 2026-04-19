@@ -196,13 +196,20 @@ export const ClassSubjectsSkeleton = () => {
 export const ClassesSkeleton = () => {
     return (
         <div className="space-y-6">
-            {/*<div className="flex justify-between items-center">*/}
-            {/*    <div className="space-y-2">*/}
-            {/*        <h1 className="text-3xl font-bold tracking-tight">Classes</h1>*/}
-            {/*        <Skeleton className="h-[15px] w-60"/>*/}
-            {/*    </div>*/}
-            {/*    <Skeleton className="h-10 w-40"/>*/}
-            {/*</div>*/}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {
+                    Array.from({length: 4}).map((_, index) => (
+                        <Skeleton key={index} className="h-[200px] w-full"/>
+                    ))
+                }
+            </div>
+        </div>
+    )
+}
+
+export const ChildrenSkeleton = () => {
+    return (
+        <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {
                     Array.from({length: 4}).map((_, index) => (

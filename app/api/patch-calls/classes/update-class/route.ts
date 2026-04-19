@@ -7,14 +7,7 @@ import {and, eq} from "drizzle-orm";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const PATCH = async (req: Request) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
     const {data} = body

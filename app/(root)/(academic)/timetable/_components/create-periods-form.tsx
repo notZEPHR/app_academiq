@@ -15,6 +15,7 @@ import CustomLoader from "@/components/custom-loader";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {createPeriods} from "@/lib/actions/user-actions";
 import {toast} from "sonner";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof createPeriodsSchema>;
 
@@ -25,6 +26,7 @@ interface CreatePeriodsFormProps {
 
 export default function CreatePeriodsForm({className, onCompleteChange}: CreatePeriodsFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: FormSchema = {
         periods: [
@@ -189,9 +191,13 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                     <Button
                                         className="cursor-pointer"
                                         type="submit"
-                                        disabled={isPending}
+                                        disabled={isPending || !isOnline}
                                     >
-                                        {isPending ? (
+                                        {!isOnline ? (
+                                            <p className="text-xs text-yellow-600 font-medium">
+                                                Network error
+                                            </p>
+                                        ) : isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
                                             </>

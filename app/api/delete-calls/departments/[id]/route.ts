@@ -9,19 +9,7 @@ export const DELETE = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
+    const {userId, organizationId} = await apiAuthentication();
 
     const {id} = await params
 

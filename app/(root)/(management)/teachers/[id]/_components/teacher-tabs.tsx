@@ -140,7 +140,7 @@ function OverviewTab({teacher}: { teacher: TeacherInfo }) {
 
                         <InfoFx
                             label="Department Head"
-                            value={capitalizeFirstLetter(teacher?.headOfDept)}
+                            value={teacher?.headOfDept ? capitalizeFirstLetter(teacher?.headOfDept) : "Not-Assigned"}
                         />
                         <InfoFx
                             label="Classes"

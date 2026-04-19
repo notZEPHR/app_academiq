@@ -5,9 +5,11 @@ import {authClient} from "@/lib/auth/auth-client";
 import {toast} from "sonner";
 import {useState} from "react";
 import CustomLoader from "@/components/custom-loader";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const SetAccountPassword = ({email}: { email?: string }) => {
     const [loading, setLoading] = useState(false)
+    const {isOnline} = useNetwork();
     const handleSetPassword = () => {
         setLoading(true)
         if (!email) {
@@ -32,9 +34,13 @@ const SetAccountPassword = ({email}: { email?: string }) => {
         <Button
             onClick={handleSetPassword}
             className="cursor-pointer"
-            disabled={loading}
+            disabled={loading || !isOnline}
         >
-            {loading ? (
+            {!isOnline ? (
+                <p className="text-xs text-yellow-600 font-medium">
+                    You must be online to perform this action
+                </p>
+            ) : loading ? (
                 <>
                     <CustomLoader/>&nbsp;Requesting...
                 </>

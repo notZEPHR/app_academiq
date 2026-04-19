@@ -207,6 +207,14 @@
     corner-shape: squircle;
 }
 
+@utility offline-banner {
+    @apply fixed top-0 left-0 right-0 z-100 bg-yellow-500 text-yellow-950 py-1.5 px-4 flex items-center justify-center gap-2 text-sm font-medium animate-in slide-in-from-top duration-300 max-sm:text-center
+}
+
+@utility online-banner {
+    @apply fixed top-0 left-0 right-0 z-100 bg-emerald-500 text-emerald-950 py-1.5 px-4 flex items-center justify-center gap-2 text-sm font-medium animate-in slide-in-from-top duration-300 max-sm:text-center
+}
+
 
 /* Constrain inner form width for consistent alignment */
 .the-form {

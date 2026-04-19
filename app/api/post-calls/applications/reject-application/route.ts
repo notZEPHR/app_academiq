@@ -1,37 +1,29 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {auth} from "@/lib/auth/auth";
-import {headers} from "next/headers";
 import {application} from "@/drizzle/schema/application-schema";
 import {and, eq} from "drizzle-orm";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
+import {apiAuthentication} from "@/lib/server/api-authentication";
+
+type UpdatedApplication = Partial<typeof application.$inferInsert>;
 
 export const POST = async (req: NextRequest) => {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    });
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const organizationId = session.session.activeOrganizationId;
-    if (!organizationId) {
-        return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
     const {id} = body;
 
     try {
         await db.transaction(async (tx) => {
+            const updatedApplication: UpdatedApplication = {
+                status: "rejected",
+                reviewedBy: userId,
+                reviewedOn: new Date(),
+            }
+
             const [applicationRes] = await db
                 .update(application)
-                .set({
-                    status: "rejected",
-                    reviewedBy: session.user.id,
-                    reviewedOn: new Date(),
-                })
+                .set(updatedApplication)
                 .where(
                     and(
                         eq(application.id, id),
@@ -49,7 +41,7 @@ export const POST = async (req: NextRequest) => {
                 .insert(recentActivity)
                 .values({
                     organizationId,
-                    userId: session.user.id,
+                    userId,
                     title: `Rejected ${name}'s application`,
                     type: "application.rejected"
                 })

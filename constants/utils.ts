@@ -169,10 +169,7 @@ export const assignmentStatusConfig: Record<
     }
 };
 
-export const gradeStatusConfig: Record<
-    Grades,
-    { label: string; className: string }
-> = {
+export const gradeStatusConfig: Record<string, { label: string; className: string }> = {
     a: {
         label: "A",
         className:
@@ -198,6 +195,17 @@ export const gradeStatusConfig: Record<
         className:
             "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
     },
+};
+
+export const getGradeBadgeConfig = (grade: Grades | null | undefined) => {
+    const key = String(grade ?? "").trim().toLowerCase();
+    return (
+        gradeStatusConfig[key] ?? {
+            label: String(grade ?? "-").toUpperCase(),
+            className:
+                "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
+        }
+    );
 };
 
 export const priorityStatusConfig: Record<
@@ -302,6 +310,7 @@ export const adminQuickActions = [
     {title: "Add New Student", link: "/admissions"},
     {title: "Create Announcement", link: "/announcements"},
     {title: "Schedule Exam", link: "/exams"},
+    {title: "Send Message", link: "/messages"},
 ];
 
 export const teacherQuickActions = [
@@ -311,7 +320,7 @@ export const teacherQuickActions = [
 ];
 
 export const parentQuickActions = [
-    {title: "View Children", link: "/children"},
+    {title: "View ChildCards", link: "/children"},
     {title: "Check Timetable", link: "/timetable"},
     {title: "View Announcements", link: "/announcements"},
     {title: "View Messages", link: "/messages"},

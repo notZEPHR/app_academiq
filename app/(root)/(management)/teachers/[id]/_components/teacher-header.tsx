@@ -6,10 +6,11 @@ import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 import {Separator} from "@/components/ui/separator";
 import {Cake, Edit3, IdCard, Mail, MapPin, Mars, Phone, Send, Venus} from "lucide-react";
-import {calculateAge, capitalizeFirstLetter, cn, formatUserNida} from "@/lib/utils";
+import {calculateAge, capitalizeFirstLetter, cn, formatUserNida, revertPhoneNumber} from "@/lib/utils";
 import {statusConfig} from "@/constants/utils";
 import Link from "next/link";
 import {useTeacherStore} from "@/lib/store/teacher-store";
+import {useNetwork} from "@/components/providers/network-provider";
 
 function initials(name: string) {
     const parts = name.trim().split(/\s+/);
@@ -23,6 +24,7 @@ export function TeacherHeader() {
     const teacher = useTeacherStore((state) => state.data)
     const status = teacher ? statusConfig[teacher.status] : null;
     const openDialog = useTeacherStore((state) => state.openDialog)
+    const {isOnline} = useNetwork();
 
     return (
         <Card className="overflow-hidden">
@@ -52,7 +54,8 @@ export function TeacherHeader() {
                                 </span>
                                 <Separator orientation="vertical" className="h-4"/>
                                 <span className="inline-flex items-center gap-1">
-                                  <Phone className="h-4 w-4"/> {teacher?.phone}
+                                  <Phone
+                                      className="h-4 w-4"/> {teacher?.phone ? revertPhoneNumber(teacher?.phone) : "-"}
                                 </span>
                             </div>
                         </div>
@@ -67,8 +70,17 @@ export function TeacherHeader() {
                             className="gap-2 cursor-pointer"
                             onClick={openDialog}
                             aria-label="Edit teacher"
+                            disabled={!isOnline}
                         >
-                            <Edit3 className="h-4 w-4"/> Edit Teacher
+                            {!isOnline ? (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    Network error
+                                </p>
+                            ) : (
+                                <>
+                                    <Edit3 className="h-4 w-4"/> Edit Teacher
+                                </>
+                            )}
                         </Button>
                     </div>
                 </div>

@@ -11,18 +11,7 @@ import {resource} from "@/drizzle/schema/resource-schema";
 type NewResource = typeof resource.$inferInsert;
 
 export const POST = async (req: NextRequest) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    const userId = session.user.id
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User ID not found"}, {status: 400})
-    }
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const formData = await req.formData();
     const data = {
@@ -141,7 +130,7 @@ export const POST = async (req: NextRequest) => {
                 .insert(recentActivity)
                 .values({
                     organizationId,
-                    userId: session.session.userId,
+                    userId,
                     title: `Uploaded ${name} to the library`,
                     type: "resource.uploaded"
                 })

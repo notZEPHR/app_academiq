@@ -16,6 +16,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {editPeriods} from "@/lib/actions/user-actions";
 import {Period} from "@/types/utils";
 import {toast} from "sonner";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editPeriodsSchema>;
 
@@ -27,6 +28,7 @@ interface EditPeriodsFormProps {
 
 export default function EditPeriodsForm({periodData, className, onCompleteChange}: EditPeriodsFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: FormSchema = {
         periods: periodData.flat().map((p) => ({
@@ -205,9 +207,13 @@ export default function EditPeriodsForm({periodData, className, onCompleteChange
                                     <Button
                                         className="cursor-pointer"
                                         type="submit"
-                                        disabled={isPending}
+                                        disabled={isPending || !isOnline}
                                     >
-                                        {isPending ? (
+                                        {!isOnline ? (
+                                            <p className="text-xs text-yellow-600 font-medium">
+                                                Network error
+                                            </p>
+                                        ) : isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Updating...
                                             </>

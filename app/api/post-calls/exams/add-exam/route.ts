@@ -7,19 +7,11 @@ import {classExam} from "@/drizzle/schema/class-exam-schema";
 import {addExamSchema} from "@/lib/formSchemas";
 import {and, eq, gt, lt} from "drizzle-orm";
 
+type NewExam = typeof exam.$inferInsert
+type NewClassExam = typeof classExam.$inferInsert
+
 export const POST = async (req: Request) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -43,19 +35,21 @@ export const POST = async (req: Request) => {
 
     try {
         await db.transaction(async (tx) => {
-            const [newExam] = await tx.insert(exam)
-                .values({
-                    name,
-                    organizationId,
-                    departmentId,
-                    description: description ? description : "",
-                })
+            const newExam: NewExam = {
+                name,
+                organizationId,
+                departmentId,
+                description: description ? description : "",
+            }
+            const [newExamRes] = await tx
+                .insert(exam)
+                .values(newExam)
                 .returning({id: exam.id})
 
-            if (!newExam) {
+            if (!newExamRes) {
                 throw new Error("Failed to insert exam")
             }
-            const examId = newExam.id;
+            const examId = newExamRes.id;
 
             // Insert class-exam
             for (const classId of classes) {
@@ -71,17 +65,18 @@ export const POST = async (req: Request) => {
                 if (conflict) {
                     throw new Error("Exam time conflicts with another exam")
                 }
-
-                await tx
-                    .insert(classExam)
-                    .values({
-                        classId,
-                        examId,
-                        date,
-                        startTime,
-                        endTime,
-                    });
             }
+
+            const newClassExam: NewClassExam[] = classes.map((classId) => ({
+                classId,
+                examId,
+                date,
+                startTime,
+                endTime,
+            }))
+            await tx
+                .insert(classExam)
+                .values(newClassExam);
 
             await tx
                 .insert(recentActivity)

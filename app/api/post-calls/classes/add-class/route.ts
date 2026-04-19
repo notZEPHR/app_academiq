@@ -5,19 +5,11 @@ import {classes} from "@/drizzle/schema/class-schema";
 import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
+type NewClass = typeof classes.$inferInsert;
+type NewTeacherClass = typeof teacherClass.$inferInsert;
+
 export const POST = async (req: Request) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
     const {data} = body
@@ -30,29 +22,30 @@ export const POST = async (req: Request) => {
     try {
         await db.transaction(async (tx) => {
             // Insert to classes table
-            const [newClass] = await tx.insert(classes)
-                .values({
-                    organizationId,
-                    departmentId,
-                    name,
-
-                })
+            const newClass: NewClass = {
+                organizationId,
+                departmentId,
+                name,
+            }
+            const [newClassRes] = await tx.insert(classes)
+                .values(newClass)
                 .returning({id: classes.id})
 
-            if (!newClass) {
+            if (!newClassRes) {
                 throw new Error("Failed to insert class")
             }
 
-            const classId = newClass.id;
+            const classId = newClassRes.id;
 
             // Insert to teachers-class table
+            const newTeacherClass: NewTeacherClass = {
+                teacherId,
+                classId,
+                isClassHead: true
+            }
             await tx
                 .insert(teacherClass)
-                .values({
-                    teacherId,
-                    classId,
-                    isClassHead: true
-                })
+                .values(newTeacherClass)
 
             await tx
                 .insert(recentActivity)

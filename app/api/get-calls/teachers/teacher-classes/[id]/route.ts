@@ -1,7 +1,7 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {eq} from "drizzle-orm";
+import {and, eq} from "drizzle-orm";
 import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 
@@ -9,12 +9,7 @@ export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: teacherId} = await params;
 
@@ -30,7 +25,12 @@ export const GET = async (
             })
             .from(teacherClass)
             .innerJoin(classes, eq(classes.id, teacherClass.classId))
-            .where(eq(teacherClass.teacherId, teacherId))
+            .where(
+                and(
+                    eq(classes.organizationId, organizationId),
+                    eq(teacherClass.teacherId, teacherId),
+                )
+            )
         return NextResponse.json(res)
     } catch (error: any) {
         console.error(error)

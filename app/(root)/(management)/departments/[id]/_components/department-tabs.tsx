@@ -19,6 +19,7 @@ import {capitalizeFirstLetter} from "@/lib/utils";
 import AddSubjectForm from "@/app/(root)/(academic)/subjects/_components/add-subject-form";
 import {useState} from "react";
 import AddTeacherForm from "@/app/(root)/(management)/teachers/_components/add-teacher-form";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type DepartmentTabsProps = {
     department: Department;
@@ -26,6 +27,7 @@ type DepartmentTabsProps = {
 
 export function DepartmentTabs({department}: DepartmentTabsProps) {
     const [isFormComplete, setIsFormComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     return (
         <Tabs defaultValue="overview" className="w-full">
@@ -90,9 +92,17 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                             }
                         }}>
                             <DialogTrigger asChild>
-                                <Button className="cursor-pointer">
-                                    <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">Add Subject</span>
+                                <Button className="cursor-pointer" disabled={!isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Plus className="h-4 w-4"/>
+                                            <span className="action-btn">Add Subject</span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="rounded-lg max-w-3xl">
@@ -162,9 +172,17 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                             }
                         }}>
                             <DialogTrigger asChild>
-                                <Button className="cursor-pointer">
-                                    <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">Add Class</span>
+                                <Button className="cursor-pointer" disabled={!isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Plus className="h-4 w-4"/>
+                                            <span className="action-btn">Add Class</span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="rounded-lg p-4">
@@ -230,9 +248,17 @@ export function DepartmentTabs({department}: DepartmentTabsProps) {
                         <CardTitle>Teachers in {capitalizeFirstLetter(department.name)}</CardTitle>
                         <Dialog>
                             <DialogTrigger asChild>
-                                <Button className="cursor-pointer">
-                                    <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">Add Teacher</span>
+                                <Button className="cursor-pointer" disabled={!isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Plus className="h-4 w-4"/>
+                                            <span className="action-btn">Add Teacher</span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-3xl rounded-lg p-4">

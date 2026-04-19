@@ -12,12 +12,7 @@ export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: classId} = await params;
 

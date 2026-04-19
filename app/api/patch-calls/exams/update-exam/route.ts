@@ -7,19 +7,10 @@ import {classExam} from "@/drizzle/schema/class-exam-schema";
 import {editExamSchema} from "@/lib/formSchemas";
 import {and, eq, gt, inArray, lt} from "drizzle-orm";
 
+type UpdatedExam = Partial<typeof exam.$inferInsert>;
+
 export const PATCH = async (req: Request) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -43,12 +34,13 @@ export const PATCH = async (req: Request) => {
 
     try {
         await db.transaction(async (tx) => {
+            const updatedExam: UpdatedExam = {
+                name,
+                description: description ? description : "",
+                status: null
+            }
             await tx.update(exam)
-                .set({
-                    name,
-                    description: description ? description : "",
-                    status: null
-                })
+                .set(updatedExam)
                 .where(
                     and(
                         eq(exam.organizationId, organizationId),

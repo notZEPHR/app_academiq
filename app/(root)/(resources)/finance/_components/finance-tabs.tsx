@@ -93,59 +93,61 @@ const OverviewTab = ({isAllowed}: { isAllowed: boolean }) => {
 
     return (
         <div className="space-y-8">
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Revenue (Tshs)</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground"/>
-                    </CardHeader>
-                    <CardContent>
-                        {loadingTotalRevenue ? (
-                            <Skeleton className="h-5 w-[150px]"/>
-                        ) : (
-                            <div className="text-2xl font-bold">{formatAmount(totalRevenue)}</div>
-                        )}
-                        {/*<p className="text-xs text-muted-foreground">*/}
-                        {/*    +18% from last month*/}
-                        {/*</p>*/}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">
-                            Total Expenses (Tshs)
-                        </CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground"/>
-                    </CardHeader>
-                    <CardContent>
-                        {loadingTotalExpenses ? (
-                            <Skeleton className="h-5 w-[150px]"/>
-                        ) : (
-                            <div className="text-2xl font-bold">{formatAmount(totalExpenses)}</div>
-                        )}
-                        {/*<p className="text-xs text-muted-foreground">*/}
-                        {/*    12 pending transactions*/}
-                        {/*</p>*/}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">
-                            {`${difference > 0
-                                ? "Profit"
-                                : difference < 0
-                                    ? "Loss"
-                                    : "Profit/Loss"
-                            } (Tshs)`}
-                        </CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground"/>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{difference}</div>
-                        {/*<p className="text-xs text-muted-foreground">3 overdue payments</p>*/}
-                    </CardContent>
-                </Card>
-            </div>
+            {isAllowed && (
+                <div className="grid gap-4 md:grid-cols-3">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Revenue (Tshs)</CardTitle>
+                            <DollarSign className="h-4 w-4 text-muted-foreground"/>
+                        </CardHeader>
+                        <CardContent>
+                            {loadingTotalRevenue ? (
+                                <Skeleton className="h-5 w-[150px]"/>
+                            ) : (
+                                <div className="text-2xl font-bold">{formatAmount(totalRevenue)}</div>
+                            )}
+                            {/*<p className="text-xs text-muted-foreground">*/}
+                            {/*    +18% from last month*/}
+                            {/*</p>*/}
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">
+                                Total Expenses (Tshs)
+                            </CardTitle>
+                            <DollarSign className="h-4 w-4 text-muted-foreground"/>
+                        </CardHeader>
+                        <CardContent>
+                            {loadingTotalExpenses ? (
+                                <Skeleton className="h-5 w-[150px]"/>
+                            ) : (
+                                <div className="text-2xl font-bold">{formatAmount(totalExpenses)}</div>
+                            )}
+                            {/*<p className="text-xs text-muted-foreground">*/}
+                            {/*    12 pending transactions*/}
+                            {/*</p>*/}
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">
+                                {`${difference > 0
+                                    ? "Profit"
+                                    : difference < 0
+                                        ? "Loss"
+                                        : "Profit/Loss"
+                                } (Tshs)`}
+                            </CardTitle>
+                            <DollarSign className="h-4 w-4 text-muted-foreground"/>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{difference}</div>
+                            {/*<p className="text-xs text-muted-foreground">3 overdue payments</p>*/}
+                        </CardContent>
+                    </Card>
+                </div>
+            )}
 
             <FeesTable/>
         </div>

@@ -7,15 +7,12 @@ import {teacher} from "@/drizzle/schema/teacher-schema";
 import {departmentHead} from "@/drizzle/schema/department-head-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
+type NewDepartment = typeof department.$inferInsert;
+type NewDepartmentHead = typeof departmentHead.$inferInsert;
+type UpdatedTeacher = Partial<typeof teacher.$inferInsert>;
+
 export const POST = async (req: Request) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    const userId = session.session.userId
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -29,12 +26,14 @@ export const POST = async (req: Request) => {
 
         await db.transaction(async (tx) => {
             // Add department to database
-            const [newDept] = await tx.insert(department)
-                .values({
-                    organizationId,
-                    name,
-                    updatedAt: new Date()
-                })
+            const newDepartment: NewDepartment = {
+                organizationId,
+                name,
+                updatedAt: new Date()
+            }
+            const [newDept] = await tx
+                .insert(department)
+                .values(newDepartment)
                 .returning({id: department.id})
 
 
@@ -44,14 +43,18 @@ export const POST = async (req: Request) => {
             const deptId = newDept.id;
 
             if (head) {
+                const newDepartmentHead: NewDepartmentHead = {
+                    departmentId: deptId,
+                    teacherId: head,
+                }
                 await tx.insert(departmentHead)
-                    .values({
-                        departmentId: deptId,
-                        teacherId: head,
-                    })
+                    .values(newDepartmentHead)
 
+                const updatedTeacher: UpdatedTeacher = {
+                    isDeptHead: true
+                }
                 await tx.update(teacher)
-                    .set({isDeptHead: true})
+                    .set(updatedTeacher)
                     .where(
                         and(
                             eq(teacher.organizationId, organizationId),

@@ -29,7 +29,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/
 import {Badge} from "@/components/ui/badge";
 import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {ClassResults, Grades} from "@/types/utils";
-import {gradeStatusConfig} from "@/constants/utils";
+import {getGradeBadgeConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,} from "@/components/ui/tooltip";
 import CustomLoader from "@/components/custom-loader";
 import UploadResults from "./upload-results";
@@ -48,7 +48,7 @@ const ResultsPreview = dynamic(() => import("./results-preview"));
 type ResultsTable = ClassResults;
 
 function StatusBadge({grade}: { grade: Grades }) {
-    const config = gradeStatusConfig[grade];
+    const config = getGradeBadgeConfig(grade);
     return (
         <Badge variant="outline" className={cn("border-0", config.className)}>
             {config.label}

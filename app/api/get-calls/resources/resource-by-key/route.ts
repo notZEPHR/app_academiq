@@ -5,12 +5,7 @@ import {s3} from "@/lib/cloudflare/s3-client";
 import {GetObjectCommand} from "@aws-sdk/client-s3";
 
 export const GET = async (req: NextRequest) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    await apiAuthentication();
 
     const {searchParams} = new URL(req.url);
     const Key = searchParams.get("key")

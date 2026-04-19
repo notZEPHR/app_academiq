@@ -19,6 +19,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import FileUploader from "@/app/(root)/_components/file-uploader";
 import {addApplication} from "@/lib/actions/user-actions";
 import {getDepartmentClasses} from "@/lib/actions/db-queries";
+import {useNetwork} from "@/components/providers/network-provider";
 
 // Combine all schemas in each step for the final form data
 type FormSchema = z.infer<typeof addApplicationSchema>;
@@ -98,6 +99,7 @@ const formatNida = (nida: string) => {
 };
 
 export default function ApplicationForm() {
+    const {isOnline} = useNetwork()
     const [step, setStep] = useState(0);
     const [isComplete, setIsComplete] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string>("");
@@ -147,7 +149,7 @@ export default function ApplicationForm() {
     const queryClient = useQueryClient();
 
     const {data: departmentClasses, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['department-classes'],
+        queryKey: ['departments', 'classes'],
         queryFn: getDepartmentClasses,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
@@ -221,7 +223,7 @@ export default function ApplicationForm() {
     };
 
     return (
-        <div className="w-full mx-auto p-6 rounded-lg bg-card/40">
+        <div className="w-full max-h-[70vh] overflow-y-auto mx-auto p-6 rounded-lg bg-card/40">
             {!isComplete ? (
                 <>
                     {/* Progress bar */}
@@ -1500,10 +1502,15 @@ export default function ApplicationForm() {
                                                                     }/>
                                                                 </SelectTrigger>
                                                                 <SelectContent>
-                                                                    {classes.map((cls) => (
-                                                                        <SelectItem key={cls.id}
-                                                                                    value={cls.id}>{capitalizeFirstLetter(cls.name)}</SelectItem>
-                                                                    ))}
+                                                                    {classes.length === 0 ? (
+                                                                        <SelectItem value="none" disabled>No classes
+                                                                            found for this department</SelectItem>
+                                                                    ) : (
+                                                                        classes.map((cls) => (
+                                                                            <SelectItem key={cls.id}
+                                                                                        value={cls.id}>{capitalizeFirstLetter(cls.name)}</SelectItem>
+                                                                        ))
+                                                                    )}
                                                                 </SelectContent>
                                                             </Select>
                                                             {fieldState.invalid && (
@@ -1531,9 +1538,14 @@ export default function ApplicationForm() {
                                     >
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
                                     </Button>
-                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                                    <Button className="cursor-pointer" type="submit"
+                                            disabled={isPending || !isOnline}>
                                         {step === steps.length - 1 ? (
-                                            isPending ? (
+                                            !isOnline ? (
+                                                <p className="text-xs text-yellow-600 font-medium">
+                                                    Network error
+                                                </p>
+                                            ) : isPending ? (
                                                 <>
                                                     <CustomLoader/>&nbsp;Submitting...
                                                 </>

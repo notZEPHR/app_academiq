@@ -12,9 +12,11 @@ import {
 import {Button} from "@/components/ui/button";
 import {Plus} from "lucide-react";
 import AddClassForm from "./add-class-form";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const AddClass = () => {
     const [isFormComplete, setIsFormComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     return (
         <div className="flex items-center justify-between">
@@ -24,9 +26,17 @@ const AddClass = () => {
                 }
             }}>
                 <DialogTrigger asChild>
-                    <Button className="cursor-pointer">
-                        <Plus className="h-4 w-4"/>
-                        <span className="action-btn">Add Class</span>
+                    <Button className="cursor-pointer" disabled={!isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : (
+                            <>
+                                <Plus className="h-4 w-4"/>
+                                <span className="action-btn">Add Class</span>
+                            </>
+                        )}
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-4">

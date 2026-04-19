@@ -31,6 +31,7 @@ import {capitalizeFirstLetter, isRole} from "@/lib/utils";
 import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
+import {useNetwork} from "@/components/providers/network-provider";
 
 interface Organization {
     id: string
@@ -47,6 +48,7 @@ interface OrganizationData {
 }
 
 export default function OrganizationsTable({data, total}: OrganizationData) {
+    const {isOnline} = useNetwork();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -213,9 +215,17 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
                     {user_role === "admin" && (
                         <Dialog>
                             <DialogTrigger asChild>
-                                <Button className="cursor-pointer">
-                                    <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">Create Organization</span>
+                                <Button className="cursor-pointer" disabled={!isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Plus className="h-4 w-4"/>
+                                            <span className="action-btn">Create Organization</span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-4xl">

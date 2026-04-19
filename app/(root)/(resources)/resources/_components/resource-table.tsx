@@ -42,6 +42,7 @@ import {
     AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import {deleteResource} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 function TypeBadge({type}: { type: ResourceType }) {
     const config = resourceTypeConfig[type];
@@ -53,6 +54,7 @@ function TypeBadge({type}: { type: ResourceType }) {
 }
 
 export default function ResourceTable({role}: { role: Role }) {
+    const {isOnline} = useNetwork();
     const [sorting, setSorting] = React.useState<SortingState>([]);
     const [rowSelection, setRowSelection] = React.useState({});
     const [globalFilter, setGlobalFilter] = React.useState("");
@@ -198,7 +200,7 @@ export default function ResourceTable({role}: { role: Role }) {
                                         size="icon"
                                         className="cursor-pointer h-8 w-8"
                                         onClick={() => handleAction(row.original.id, "view", row.original.resourceKey)}
-                                        disabled={isPending || loadingResource || busy}
+                                        disabled={isPending || loadingResource || busy || !isOnline}
                                     >
                                         <FileTextIcon className="size-4"/>
                                     </Button>
@@ -212,7 +214,7 @@ export default function ResourceTable({role}: { role: Role }) {
                                         size="icon"
                                         className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
                                         onClick={() => handleAction(row.original.id, "delete")}
-                                        disabled={busy}
+                                        disabled={busy || !isOnline}
                                     >
                                         {isPending ? (
                                             <CustomLoader className="size-3 border-foreground"/>

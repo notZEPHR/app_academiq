@@ -12,6 +12,7 @@ import {toast} from "sonner";
 import {QRCodeVerify} from "./qr-code-verify";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {disable2FA, enable2FA} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type formSchema = z.infer<typeof twoFactorAuthSchema>
@@ -27,6 +28,7 @@ interface TwoFactorFormProps {
 const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
     const [twoFactorData, setTwoFactorData] = useState<TwoFactorData | null>(null)
     const [showPassword, setShowPassword] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: formSchema = {
         password: "",
@@ -38,11 +40,9 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
         defaultValues,
     });
 
-    const {isSubmitting} = form.formState;
-
     // Form Submission
     const queryClient = useQueryClient();
-    const {mutate: enableTwoFactor} = useMutation({
+    const {mutate: enableTwoFactor, isPending: enablingTwoFactor} = useMutation({
         mutationFn: (data: formSchema) => enable2FA({data}),
         mutationKey: ["user-2fa-enable"],
         onSuccess: (data) => {
@@ -61,7 +61,7 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
         enableTwoFactor(data)
     };
 
-    const {mutate: disableTwoFactor} = useMutation({
+    const {mutate: disableTwoFactor, isPending: disablingTwoFactor} = useMutation({
         mutationFn: (data: formSchema) => disable2FA({data}),
         mutationKey: ["user-2fa-disable"],
         onSuccess: () => {
@@ -108,6 +108,7 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
                                             {...field}
                                             id="password"
                                             type={showPassword ? "text" : "password"}
+                                            placeholder="Enter your password"
                                             aria-invalid={fieldState.invalid}
                                             aria-describedby={
                                                 fieldState.invalid ? "password-error" : undefined
@@ -145,9 +146,13 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
                         variant={isEnabled ? "destructive" : "default"}
                         className="cursor-pointer"
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={enablingTwoFactor || disablingTwoFactor || !isOnline}
                     >
-                        {isSubmitting ? (
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                You must be online to perform this action
+                            </p>
+                        ) : disablingTwoFactor ? (
                             isEnabled ? (
                                 <>
                                     <Ban className="animate-spin h-4 w-4"/>

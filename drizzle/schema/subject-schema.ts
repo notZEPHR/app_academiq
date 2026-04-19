@@ -1,6 +1,7 @@
-import {pgTable, text, timestamp, uniqueIndex, uuid} from "drizzle-orm/pg-core";
+import {boolean, pgTable, text, timestamp, uniqueIndex, uuid} from "drizzle-orm/pg-core";
 import {department} from "@/drizzle/schema/department-schema";
 import {organization} from "@/drizzle/schema/auth-schema";
+import {sql} from "drizzle-orm";
 
 export const subject = pgTable("subject", {
         id: uuid().defaultRandom().primaryKey(),
@@ -11,6 +12,8 @@ export const subject = pgTable("subject", {
             .notNull()
             .references(() => department.id, {onDelete: "restrict"}),
         name: text().notNull(),
+        archived: boolean("archived").notNull().default(false),
+        archivedAt: timestamp("archived_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -18,8 +21,8 @@ export const subject = pgTable("subject", {
             .notNull(),
     },
     (t) => ({
-        subjectOrgName: uniqueIndex("subject_ort_name_idx").on(
-            t.organizationId,
-            t.name
-        )
+        subjectOrgName: uniqueIndex("subject_ort_name_idx")
+            .on(t.organizationId, t.name)
+            .where(sql`${t.archived}
+            = false`)
     }))

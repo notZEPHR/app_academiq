@@ -17,8 +17,8 @@ export const student = pgTable("student", {
         name: text("name").notNull(),
         dateOfBirth: date("date_of_birth").notNull(),
         gender: genders("gender").notNull(),
-        photo: text("photo"),
-        photoKey: text("photo_key"),
+        image: text("image"),
+        imageKey: text("image_key"),
         address: text("address").notNull(),
         city: text("city").notNull(),
         zipCode: text("zip_code").notNull(),
@@ -45,7 +45,7 @@ export const student = pgTable("student", {
     }))
 
 export const studentRelations = relations(student, ({many, one}) => ({
-    guardians: many(guardianStudent),
+    guardianStudents: many(guardianStudent),
     attendance: many(studentAttendance),
     class: one(classes, {
         fields: [student.classId],

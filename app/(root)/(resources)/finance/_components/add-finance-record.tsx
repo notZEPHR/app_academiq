@@ -12,9 +12,11 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import AddFinanceRecordForm from "./add-finance-record-form";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const AddFinanceRecord = () => {
     const [isFormComplete, setIsFormComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     return (
         <div className="flex items-center justify-between">
@@ -24,9 +26,17 @@ const AddFinanceRecord = () => {
                 }
             }}>
                 <DialogTrigger asChild>
-                    <Button className="cursor-pointer">
-                        <Plus className="h-4 w-4"/>
-                        <span className="action-btn">Add Record</span>
+                    <Button className="cursor-pointer" disabled={!isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : (
+                            <>
+                                <Plus className="h-4 w-4"/>
+                                <span className="action-btn">Add Record</span>
+                            </>
+                        )}
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">

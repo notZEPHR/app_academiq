@@ -5,6 +5,7 @@ import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
 
+
 const payments: Payment[] = [
     {
         id: "1",

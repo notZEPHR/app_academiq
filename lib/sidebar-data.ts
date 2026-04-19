@@ -1,5 +1,6 @@
 import {
     Award,
+    BadgePercent,
     BarChart3,
     Bell,
     Building2,
@@ -80,6 +81,7 @@ export const getSidebarData = (user_role: Role, announcements?: number | null, m
                         {title: "Attendance", url: "/attendance", icon: UserCheck},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
+                        {title: "Grades", url: "/grades", icon: BadgePercent},
                         {title: "Timetable", url: "/timetable", icon: Calendar},
                         {title: "Assignments", url: "/assignments", icon: ClipboardList},
                     ],
@@ -133,9 +135,9 @@ export const getSidebarData = (user_role: Role, announcements?: number | null, m
                 {
                     title: "Academic",
                     items: [
-                        {title: "Subjects", url: "/subjects", icon: LibraryBig},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
+                        {title: "Grades", url: "/grades", icon: BadgePercent},
                         {title: "Timetable", url: "/timetable", icon: Calendar},
                     ],
                 },
@@ -187,6 +189,7 @@ export const getSidebarData = (user_role: Role, announcements?: number | null, m
                         {title: "Attendance", url: "/attendance", icon: UserCheck},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
+                        {title: "Grades", url: "/grades", icon: BadgePercent},
                         {title: "Timetable", url: "/timetable", icon: Calendar},
                         {title: "Assignments", url: "/assignments", icon: ClipboardList},
                     ],
@@ -235,6 +238,7 @@ export const getSidebarData = (user_role: Role, announcements?: number | null, m
                         {title: "Attendance", url: "/attendance", icon: UserCheck},
                         {title: "Exams", url: "/exams", icon: FileText},
                         {title: "Results", url: "/results", icon: Award},
+                        {title: "Grades", url: "/grades", icon: BadgePercent},
                         {title: "Timetable", url: "/timetable", icon: Calendar},
                         {title: "Assignments", url: "/assignments", icon: ClipboardList},
                     ],

@@ -20,6 +20,7 @@ import {Info} from "lucide-react";
 import {Textarea} from "@/components/ui/textarea";
 import {editAssignment} from "@/lib/actions/user-actions";
 import {toDateTimeLocal} from "@/lib/utils";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editAssignmentSchema>;
 
@@ -30,6 +31,7 @@ interface EditAssignmentFormProps {
 export default function EditAssignmentForm({initialData}: EditAssignmentFormProps) {
     const open = useAssignmentStore((s) => s.open)
     const closeDialog = useAssignmentStore((s) => s.closeDialog)
+    const {isOnline} = useNetwork();
 
     const defaultValues: FormSchema = {
         id: initialData.id,
@@ -236,8 +238,12 @@ export default function EditAssignmentForm({initialData}: EditAssignmentFormProp
                     >
                         Cancel
                     </Button>
-                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
-                        {isPending ? (
+                    <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : isPending ? (
                             <>
                                 <CustomLoader/>&nbsp;Submitting...
                             </>

@@ -20,6 +20,7 @@ import {Textarea} from "@/components/ui/textarea";
 import {addExam} from "@/lib/actions/user-actions";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type formSchema = z.infer<typeof addExamSchema>
@@ -31,6 +32,7 @@ interface ClassFormProps {
 
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: formSchema = {
         name: "",
@@ -50,14 +52,9 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
 
     const watchStartTime = useWatch({control, name: "startTime"})
     const queryClient = useQueryClient();
-    // const {data: allClasses, isLoading: loadingClasses} = useQuery({
-    //     queryKey: ['all-classes'],
-    //     queryFn: getAllClasses,
-    //     staleTime: 7 * 24 * 60 * 60 * 1000,
-    // })
 
     const {data: departmentClasses, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['department-classes'],
+        queryKey: ['departments', 'classes'],
         queryFn: getDepartmentClasses,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
@@ -373,8 +370,12 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                     >
                                         Reset
                                     </Button>
-                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
-                                        {isPending ? (
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
+                                        {!isOnline ? (
+                                            <p className="text-xs text-yellow-600 font-medium">
+                                                Network error
+                                            </p>
+                                        ) : isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
                                             </>

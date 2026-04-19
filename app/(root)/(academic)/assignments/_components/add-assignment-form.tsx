@@ -19,6 +19,7 @@ import {addAssignment} from "@/lib/actions/user-actions";
 import {z} from "zod";
 import {Textarea} from "@/components/ui/textarea";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof addAssignmentSchema>
 
@@ -29,6 +30,7 @@ interface ClassFormProps {
 
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: FormSchema = {
         name: "",
@@ -85,7 +87,7 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
     }
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
+        <div className={cn("w-full max-h-[70vh] overflow-y-auto mx-auto p-6 rounded-lg bg-card/40", className)}>
             {!isComplete ? (
                 <>
                     {/* Form */}
@@ -229,8 +231,8 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-between pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                                <div className="flex flex-col items-end gap-3 pt-4">
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
                                         {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
@@ -239,6 +241,11 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
                                             "Submit"
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

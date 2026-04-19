@@ -11,18 +11,7 @@ type InvitedUser = typeof invitedUser.$inferInsert
 
 export const POST = async (req: Request) => {
     const headerList = await headers()
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 

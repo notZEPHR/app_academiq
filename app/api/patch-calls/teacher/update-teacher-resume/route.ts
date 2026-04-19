@@ -1,30 +1,15 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {auth} from "@/lib/auth/auth";
-import {headers} from "next/headers";
 import {and, eq} from "drizzle-orm";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import {teacher} from "@/drizzle/schema/teacher-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
+import {apiAuthentication} from "@/lib/server/api-authentication";
 
 export const PATCH = async (req: NextRequest) => {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    });
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const userId = session.user.id;
-
-    const organizationId = session.session.activeOrganizationId;
-    if (!organizationId) {
-        return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
-    }
-
+    const {userId, role, organizationId} = await apiAuthentication();
 
     const formData = await req.formData()
 
@@ -46,23 +31,27 @@ export const PATCH = async (req: NextRequest) => {
         return NextResponse.json({error: "Resume too large. Max size allowed is 5MB"}, {status: 400})
     }
 
-    const teacherRes = await db
-        .select({id: teacher.userId})
-        .from(teacher)
-        .where(
-            and(
-                eq(teacher.organizationId, organizationId),
-                eq(teacher.id, id)
+    let teacherId: string;
+
+    if (role === "admin") {
+        const [teacherRes] = await db
+            .select({id: teacher.userId})
+            .from(teacher)
+            .where(
+                and(
+                    eq(teacher.organizationId, organizationId),
+                    eq(teacher.id, id)
+                )
             )
-        )
 
-    if (!teacherRes.length) {
-        return NextResponse.json({error: "Teacher not found"}, {status: 400})
-    }
+        if (!teacherRes) {
+            return NextResponse.json({error: "Teacher not found"}, {status: 400})
+        }
 
-    const teacherId = teacherRes[0]?.id
-    if (!teacherId) {
-        return NextResponse.json({error: "Teacher ID not found"}, {status: 400})
+        teacherId = teacherRes.id
+
+    } else {
+        teacherId = userId
     }
 
     const userRes = await db

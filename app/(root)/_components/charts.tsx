@@ -7,7 +7,7 @@ import {EnrollmentData} from "@/types/utils";
 interface ChartProps {
     title: string;
     description: string;
-    type: "bar-chart" | "line-chart";
+    type: "bar-chart" | "line-chart" | "stacked-bar-chart";
     data?: EnrollmentData[];
     dataKey: string | string[];
 }
@@ -15,6 +15,13 @@ interface ChartProps {
 const Charts = ({title, description, type, data, dataKey}: ChartProps) => {
     const keys = Array.isArray(dataKey) ? dataKey : [dataKey];
     const lineColors = ["#6C5CE7", "#00B894", "#FD79A8", "#E17055"]
+    const stackedBarColors = ["#00BC7D", "#FE9A00", "#FF2056"]
+
+    // console.log("The title is: ", title)
+    // console.log("The description is: ", description)
+    // console.log("The type is: ", type)
+    // console.log("The data is: ", data)
+    // console.log("The dataKey is: ", dataKey)
 
     return (
         <div>
@@ -34,6 +41,17 @@ const Charts = ({title, description, type, data, dataKey}: ChartProps) => {
                                 {keys.map((key, index) => (
                                     <Bar key={index} dataKey={key} fill={lineColors[index % lineColors.length]}/>
                                 ))}
+                            </BarChart>
+                        ) : type === 'stacked-bar-chart' ? (
+                            <BarChart data={data}>
+                                <CartesianGrid strokeDasharray="3 3"/>
+                                <XAxis dataKey="name"/>
+                                <YAxis/>
+                                <Tooltip/>
+
+                                <Bar dataKey="present" stackId="attendance" fill={stackedBarColors[0]}/>
+                                <Bar dataKey="late" stackId="attendance" fill={stackedBarColors[1]}/>
+                                <Bar dataKey="absent" stackId="attendance" fill={stackedBarColors[2]}/>
                             </BarChart>
                         ) : (
                             <LineChart data={data}>

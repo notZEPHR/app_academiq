@@ -106,7 +106,7 @@ const DownloadTemplateButton = ({selectedClass, examName, disabled}: DownloadBut
                     return handleDownload()
                 }}
                 disabled={loadingClassStudents || loadingSubjects || disabled}
-                className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
+                className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors cursor-pointer"
             >
                 <Download className="h-4 w-4"/>
                 Download Template

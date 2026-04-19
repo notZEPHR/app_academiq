@@ -5,6 +5,7 @@ import {db} from "@/drizzle";
 import {invitedUser} from "@/drizzle/schema/invited-user-schema";
 import {and, eq} from "drizzle-orm";
 import {invitation, member} from "@/drizzle/schema/auth-schema";
+import {teacher} from "@/drizzle/schema/teacher-schema";
 
 type UpdatedMember = Partial<typeof member.$inferInsert>
 
@@ -82,6 +83,34 @@ export const GET = async (req: NextRequest) => {
                         eq(member.userId, userId),
                     )
                 )
+
+            if (userRole === "teacher") {
+                await db
+                    .update(teacher)
+                    .set({
+                        userId,
+                        status: "active",
+                        archived: false,
+                    })
+            }
+            // else if (userRole === "parent") {
+            //     await db
+            //         .update(guardian)
+            //         .set({
+            //             userId,
+            //             status: "active",
+            //             archived: false,
+            //         })
+            // }
+            // else if (userRole === "accountant") {
+            //     await db
+            //         .update()
+            //         .set()
+            // } else if (userRole === "secretary") {
+            //     await db
+            //         .update()
+            //         .set()
+            // }
 
             return NextResponse.redirect(new URL("/", req.url))
         }

@@ -18,12 +18,7 @@ type Attendance = {
 }[]
 
 export const PATCH = async (req: Request) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -112,7 +107,7 @@ export const PATCH = async (req: Request) => {
             type Activity = typeof recentActivity.$inferInsert
             const newActivity: Activity = {
                 organizationId,
-                userId: session.session.userId,
+                userId,
                 title: `Updated attendance for student ${studentName}`,
                 type: "student.attendance.updated"
             }

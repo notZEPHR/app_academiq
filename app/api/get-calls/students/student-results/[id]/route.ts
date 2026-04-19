@@ -1,7 +1,7 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {eq} from "drizzle-orm";
+import {and, eq} from "drizzle-orm";
 import {grades} from "@/drizzle/schema/grade-schema";
 import {studentResult} from "@/drizzle/schema/student-result-schema";
 import {result} from "@/drizzle/schema/result-schema";
@@ -13,17 +13,7 @@ export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-    const userId = session.session.userId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: studentId} = await params
 
@@ -50,7 +40,14 @@ export const GET = async (
         .innerJoin(grades, eq(grades.id, studentResult.gradeId))
         .leftJoin(studentResultSummary, eq(studentResultSummary.studentId, studentResult.studentId))
         .leftJoin(averageGrades, eq(averageGrades.id, studentResultSummary.averageGradeId))
-        .where(eq(studentResult.studentId, studentId))
+        .where(
+            and(
+                eq(result.organizationId, organizationId),
+                eq(subject.organizationId, organizationId),
+                eq(grades.organizationId, organizationId),
+                eq(studentResult.studentId, studentId),
+            )
+        )
 
     return NextResponse.json({success: true, res})
 }

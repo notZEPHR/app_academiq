@@ -18,12 +18,14 @@ import CustomLoader from "@/components/custom-loader";
 import {toast} from "sonner";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {updateDepartmentData} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editDepartmentSchema>;
 
 export function EditDepartmentDialog({id}: { id: string }) {
     const open = useDepartmentStore((s) => s.open)
     const closeDialog = useDepartmentStore((s) => s.closeDialog)
+    const {isOnline} = useNetwork()
 
     const {data = []} = useQuery({
         queryKey: ['departments', id],
@@ -53,7 +55,7 @@ export function EditDepartmentDialog({id}: { id: string }) {
     });
 
     const {data: departmentsTeachers = [], isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments-teachers'],
+        queryKey: ['departments', 'teachers'],
         queryFn: getDepartmentTeachers,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -189,10 +191,14 @@ export function EditDepartmentDialog({id}: { id: string }) {
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={updatingDepartmentInfo}
+                                disabled={updatingDepartmentInfo || !isOnline}
                                 className="cursor-pointer"
                             >
-                                {updatingDepartmentInfo ? (
+                                {!isOnline ? (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        Network error
+                                    </p>
+                                ) : updatingDepartmentInfo ? (
                                     <>
                                         <CustomLoader className="h-4 w-4"/>
                                         &nbsp;Saving...

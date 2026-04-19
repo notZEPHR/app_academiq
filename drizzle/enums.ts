@@ -1,7 +1,7 @@
 import {pgEnum} from "drizzle-orm/pg-core";
 
 export const genders = pgEnum("gender", ["male", "female"])
-export const userRoles = pgEnum("user_roles", ["admin", "parent", "teacher", "secretary", "accountant"])
+export const userRoles = pgEnum("user_roles", ["admin", "parent", "teacher", "secretary", "accountant", "user"])
 export const applicationStatus = pgEnum("application_status", ["accepted", "pending", "rejected"])
 export const announcementAudience = pgEnum("announcement_audience", ["all", "roles"])
 export const announcementPriority = pgEnum("announcement_priority", ["high", "medium", "low"])

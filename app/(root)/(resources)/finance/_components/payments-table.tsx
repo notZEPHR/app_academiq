@@ -1,8 +1,6 @@
 "use client"
 
-import {FeeStatus, Payment} from "@/types/utils";
-import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
+import {Payment} from "@/types/utils";
 import {useState} from "react";
 import {
     ColumnDef,
@@ -24,7 +22,6 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/c
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import dynamic from "next/dynamic";
-import {feeStatusConfig} from "@/constants/utils";
 
 const ReceiptPreview = dynamic(() => import("../../../_components/preview"));
 
@@ -34,14 +31,14 @@ interface PaymentTableProps {
     data: Payment[];
 }
 
-function StatusBadge({status}: { status: FeeStatus }) {
-    const config = feeStatusConfig[status];
-    return (
-        <Badge variant="outline" className={cn("border-0", config.className)}>
-            {config.label}
-        </Badge>
-    );
-}
+// function StatusBadge({status}: { status: FeeStatus }) {
+//     const config = feeStatusConfig[status];
+//     return (
+//         <Badge variant="outline" className={cn("border-0", config.className)}>
+//             {config.label}
+//         </Badge>
+//     );
+// }
 
 const PaymentsTable = ({data}: PaymentTableProps) => {
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -124,12 +121,12 @@ const PaymentsTable = ({data}: PaymentTableProps) => {
                 <span className="font-medium">{row.getValue("class")}</span>
             ),
         },
-        {
-            accessorKey: "status",
-            header: "Status",
-            cell: ({row}) => <StatusBadge status={row.getValue("status")}/>
-
-        },
+        // {
+        //     accessorKey: "status",
+        //     header: "Status",
+        //     cell: ({row}) => <StatusBadge status={row.getValue("status") ?? "unpaid"}/>
+        //
+        // },
         {
             id: "actions",
             cell: ({row}) => {

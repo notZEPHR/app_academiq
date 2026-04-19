@@ -152,11 +152,13 @@ const MessageBlock = ({userId}: { userId: string }) => {
                 </CardHeader>
                 <CardContent className="p-3 sm:p-6 flex-1 overflow-hidden">
                     <Tabs defaultValue="received" className="w-full h-full flex flex-col">
-                        <TabsList
-                            className={`grid w-full mb-4 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'} gap-2}`}>
-                            <TabsTrigger value="received" className="cursor-pointer">Received</TabsTrigger>
-                            {isAdmin && <TabsTrigger value="sent" className="cursor-pointer">Sent</TabsTrigger>}
-                        </TabsList>
+                        {isAdmin && (
+                            <TabsList
+                                className={`grid w-full mb-4 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'} gap-2}`}>
+                                <TabsTrigger value="received" className="cursor-pointer">Received</TabsTrigger>
+                                <TabsTrigger value="sent" className="cursor-pointer">Sent</TabsTrigger>
+                            </TabsList>
+                        )}
                         <TabsContent value="received" className="flex-1 overflow-y-auto mt-0">
                             {loadingReceived ? (
                                 <ReceivedMessageSkeleton/>

@@ -7,21 +7,12 @@ import {userMessage} from "@/drizzle/schema/user-message-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 
 export const GET = async () => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-    const userId = session.session.userId
-    const isAdmin = session.user.role === "admin"
+    const {role, userId, organizationId} = await apiAuthentication();
+
+    const isAdmin = role === "admin"
 
     if (!isAdmin) {
         return NextResponse.json({success: false, error: "Not Authorized"}, {status: 401})
-    }
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
     }
 
     const rows = await db

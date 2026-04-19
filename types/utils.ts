@@ -11,7 +11,7 @@ export type Status = "active" | "suspended" | "expelled" | "inactive";
 
 export type ApplicationStatus = "accepted" | "rejected" | "pending";
 
-export type ApplicationActionType = "accept" | "reject" | "view";
+export type ApplicationActionType = "accept" | "reject" | "view" | "edit";
 
 export type SubjectActionType = "edit" | "delete";
 
@@ -23,7 +23,7 @@ export type ExamStatus = "upcoming" | "inProgress" | "completed" | "postponed";
 
 export type AssignmentStatus = "active" | "closed" | "archived"
 
-export type Grades = "a" | "b" | "c" | "d" | "f";
+export type Grades = string;
 
 export type Priority = "high" | "medium" | "low";
 
@@ -127,11 +127,9 @@ export interface Guardian {
 export interface Class {
     id: string,
     name: string,
-    departmentId: string,
-    department: string,
+    department: Pick<Department, "id" | "name">
     students: number,
-    classTeacherId: string;
-    classTeacher: string,
+    classTeacher: Pick<Teacher, "id"> & { name: string },
     subjects?: number,
 }
 
@@ -148,7 +146,7 @@ export interface Application {
     gender: string;
     photo: string;
     address: string;
-    region: string;
+    city: string;
     zipCode: string;
     applicationDate: string;
     applicationNumber: string;
@@ -206,6 +204,19 @@ export interface Attendance {
         status: AttendanceStatus;
 
     }[];
+}
+
+export interface ChildAttendance {
+    id: string;
+    name: string;
+    date: string;
+    notes: {
+        id: string;
+        text: string;
+        type: string;
+        teacher: string;
+    }
+    status: AttendanceStatus;
 }
 
 export interface Exam {
@@ -407,7 +418,9 @@ export type PerformanceData = {
 
 export type ChildAttendanceData = {
     name: string;
-    attendance: number;
+    present: number;
+    absent: number;
+    late: number;
 }
 
 export type ChildPerformanceData = {
@@ -486,6 +499,13 @@ export type TeacherInfo = {
     status: TeacherStatus;
 }
 
+type GuardianChild = Pick<Student, "id" | "name" | "image"> & { classId: string, classname: string }
+
+export type GuardianStudentData = {
+    id: string;
+    children: GuardianChild[];
+}
+
 export type BehaviorNote = {
     id: string;
     date: string;
@@ -500,6 +520,14 @@ export type Subject = {
     department: Pick<Department, "id" | "name">
     classes: Pick<Class, "id" | "name">[]
     teachers: Pick<Teacher, "id" | "name">[]
+};
+
+export type ChildSubject = {
+    id: string;
+    name: string;
+    department: Pick<Department, "id" | "name">
+    class: Pick<Class, "id" | "name">
+    subjects: Pick<Subject, "id" | "name">[]
 };
 
 export type ResultsEntry = {

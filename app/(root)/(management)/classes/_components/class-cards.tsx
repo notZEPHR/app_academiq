@@ -3,7 +3,6 @@
 import {useState} from 'react'
 import {Class} from "@/types/utils";
 import {Role} from "@/lib/sidebar-data";
-import {Badge} from "@/components/ui/badge";
 import {LibraryBig, MoreVertical, Pencil, Trash2, UserRound, Users} from "lucide-react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {capitalizeFirstLetter} from "@/lib/utils";
@@ -22,6 +21,7 @@ import {useClassStore} from "@/lib/store/class-store";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {removeClass} from "@/lib/actions/user-actions";
+import {Badge} from "@/components/ui/badge";
 
 interface ClassCardsProps {
     classItem: Class;
@@ -83,7 +83,7 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                             <div className="flex items-center justify-between">
                                 <Badge
                                     className="bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-100 hover:bg-red-100">
-                                    {capitalizeFirstLetter(classItem.department)}
+                                    {capitalizeFirstLetter(classItem.department.name)}
                                 </Badge>
                                 <div className="flex items-center gap-2">
                                     {(user_role === "admin" || user_role === "secretary") && (
@@ -136,7 +136,7 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
                                     <div className="flex items-center gap-2">
                                         <UserRound className="h-4 w-4 text-muted-foreground"/>
                                         <span className="text-sm">
-                                            {capitalizeFirstLetter(classItem.classTeacher)}
+                                            {capitalizeFirstLetter(classItem.classTeacher.name)}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">

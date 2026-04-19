@@ -25,6 +25,7 @@ const ClassCardsWrapper = ({user_role}: { user_role: Role }) => {
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
+
     const {data: childrenClasses, isLoading: loadingChildrenClasses} = useQuery({
         queryKey: ['all-classes', 'child-classes'],
         queryFn: getChildClasses,

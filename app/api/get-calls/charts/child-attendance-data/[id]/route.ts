@@ -9,12 +9,7 @@ export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: studentId} = await params;
 
@@ -23,30 +18,47 @@ export const GET = async (
         return NextResponse.json({success: false, error: "No student ID found"}, {status: 400})
     }
 
+    const name = sql`date_trunc
+    ('month',
+    ${attendanceSession.sessionDate}
+    )`
+
+    const year = new Date().getFullYear()
+
     const res = await db
         .select({
-            month: sql<string>`date_trunc
-            ('month',
-            ${attendanceSession.sessionDate}
+            name,
+            present: sql<number>`COUNT(*) FILTER (WHERE
+            ${studentAttendance.status}
+            =
+            'present'
             )`,
-            count: sql<number>`count(*)`
+            absent: sql<number>`COUNT(*) FILTER (WHERE
+            ${studentAttendance.status}
+            =
+            'absent'
+            )`,
+            late: sql<number>`COUNT(*) FILTER (WHERE
+            ${studentAttendance.status}
+            =
+            'late'
+            )`,
         })
         .from(studentAttendance)
         .innerJoin(attendanceSession, eq(studentAttendance.attendanceSessionId, attendanceSession.id))
         .where(
             and(
+                eq(attendanceSession.organizationId, organizationId),
                 eq(studentAttendance.studentId, studentId),
-                eq(studentAttendance.status, "present"),
+                sql`EXTRACT(YEAR FROM
+                ${attendanceSession.sessionDate}
+                )
+                =
+                ${year}`
             )
         )
-        .groupBy(sql`date_trunc
-        ('month',
-        ${attendanceSession.sessionDate}
-        )`)
-        .orderBy(sql`date_trunc
-        ('month',
-        ${attendanceSession.sessionDate}
-        )`)
+        .groupBy(name)
+        .orderBy(name)
 
     return NextResponse.json({success: true, res})
 }

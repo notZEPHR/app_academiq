@@ -18,6 +18,7 @@ import {cn} from "@/lib/utils";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {uploadResource} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof uploadResourceSchema>
 
@@ -31,6 +32,7 @@ const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) =>
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
     const [uploaded, setUploaded] = useState(false);
+    const {isOnline} = useNetwork();
     const uploadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const defaultValues: FormSchema = {
@@ -336,11 +338,11 @@ const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) =>
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-between pt-4">
+                                <div className="flex flex-col items-end gap-3 pt-4">
                                     <Button
                                         className="cursor-pointer"
                                         type="submit"
-                                        disabled={isPending || isUploading}
+                                        disabled={isPending || isUploading || !isOnline}
                                     >
                                         {isPending ? (
                                             <>
@@ -350,6 +352,11 @@ const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) =>
                                             "Upload Resource"
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

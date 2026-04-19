@@ -2,8 +2,6 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {Input} from "@/components/ui/input";
 import {Card} from "@/components/ui/card";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Upload} from "lucide-react";
-import {Button} from "@/components/ui/button";
 
 const Loading = () => {
     return (
@@ -15,10 +13,7 @@ const Loading = () => {
                     </h1>
                     <Skeleton className="h-5 w-full"/>
                 </div>
-                <Button disabled>
-                    <Upload className="h-4 w-4"/>
-                    <span className="action-btn">Upload Resource</span>
-                </Button>
+                <Skeleton className="h-9 w-[250px]"/>
             </div>
             <Card>
                 <div className="w-full space-y-4 p-4">

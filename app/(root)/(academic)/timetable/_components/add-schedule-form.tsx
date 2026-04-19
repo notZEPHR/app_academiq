@@ -18,6 +18,7 @@ import {addTimetable} from "@/lib/actions/user-actions";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Period} from "@/types/utils";
 import {toast} from "sonner";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof addScheduleSchema>;
 const days = ["monday", "tuesday", "wednesday", "thursday", "friday"] as const;
@@ -36,6 +37,7 @@ const isSpecialPeriod = (name?: string) => {
 export default function AddScheduleForm({periods, className, onCompleteChange}: AddScheduleFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string>("");
+    const {isOnline} = useNetwork();
 
     const times = periods.flat().map((t) => {
         return {
@@ -304,9 +306,13 @@ export default function AddScheduleForm({periods, className, onCompleteChange}: 
                                 <Button
                                     className="cursor-pointer"
                                     type="submit"
-                                    disabled={isPending}
+                                    disabled={isPending || !isOnline}
                                 >
-                                    {isPending ? (
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : isPending ? (
                                         <>
                                             <CustomLoader/>&nbsp;Submitting...
                                         </>

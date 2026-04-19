@@ -48,6 +48,7 @@ import {getActiveUserRole, getUserInvitations} from "@/lib/actions/db-queries";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {Role} from "@/lib/sidebar-data";
 import {isRole} from "@/lib/utils";
+import {useNetwork} from "@/components/providers/network-provider";
 
 interface ActiveOrganization {
     id: string
@@ -68,6 +69,7 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
     const [action, setAction] = useState<"accept" | "reject" | "cancel" | null>(null);
+    const {isOnline} = useNetwork();
 
     const userId = useAuthStore((state) => state.user?.id)
 
@@ -346,9 +348,17 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
                             }}
                         >
                             <DialogTrigger asChild>
-                                <Button className="cursor-pointer">
-                                    <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">Create Invitation</span>
+                                <Button className="cursor-pointer" disabled={!isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Plus className="h-4 w-4"/>
+                                            <span className="action-btn">Create Invitation</span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="rounded-lg p-6 max-w-3xl space-y-4">

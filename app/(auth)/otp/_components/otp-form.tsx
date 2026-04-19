@@ -13,7 +13,6 @@ import {z} from "zod";
 import {emailOTPSchema} from "@/lib/formSchemas";
 import {Controller, useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {Route} from "next";
 
 type formSchema = z.infer<typeof emailOTPSchema>
 
@@ -78,7 +77,7 @@ export function OTPForm({
             },
             onSuccess: () => {
                 toast.success("Email Verified")
-                push(`/api/post-auth?redirectTo=${redirectTo}` as Route)
+                push(`/api/post-auth?redirectTo=${redirectTo}`)
             }
         })
     }

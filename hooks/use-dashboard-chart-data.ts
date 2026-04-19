@@ -1,8 +1,7 @@
 import {Role} from "@/lib/sidebar-data";
 import {
+    getAllChildren,
     getAttendancePerMonth,
-    getChildAttendance,
-    getChildPerformance,
     getOutstandingFees,
     getRevenueAndExpense,
     getRevenuePerMonth,
@@ -11,7 +10,7 @@ import {
 } from "@/lib/actions/db-queries";
 import {useQuery} from "@tanstack/react-query";
 
-export const useDashboardChartData = (role: Role | null, subjectName?: string, studentId?: string) => {
+export const useDashboardChartData = (role: Role | null, subjectName?: string) => {
     const {data: enrollmentChartData, isPending: enrollmentDataPending} = useQuery({
         queryKey: ['enrollment-chart-data'],
         queryFn: getStudentMonth,
@@ -39,22 +38,15 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string, s
     } = useQuery({
         queryKey: ['performance-chart-data', subjectName],
         queryFn: () => getStudentsPerformance({subjectName}),
-        enabled: role === "teacher",
+        enabled: role === "teacher" && !!subjectName,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const {data: childAttendanceChartData, isPending: childAttendancePending} = useQuery({
-        queryKey: ['child-attendance-data', studentId],
-        queryFn: () => getChildAttendance({studentId}),
+    const {data: childrenData, isLoading: childrenDataPending} = useQuery({
+        queryKey: ['children'],
+        queryFn: getAllChildren,
         enabled: role === "parent",
-        staleTime: 7 * 24 * 60 * 60 * 1000,
-    })
-
-    const {data: childPerformanceChartData, isPending: childPerformancePending} = useQuery({
-        queryKey: ['child-performance-data', studentId],
-        queryFn: () => getChildPerformance({studentId}),
-        enabled: role === "parent",
-        staleTime: 7 * 24 * 60 * 60 * 1000,
+        staleTime: Infinity,
     })
 
     const {data: revenueVsExpensesData, isPending: revenueExpensesPending} = useQuery({
@@ -76,8 +68,7 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string, s
         revenueChartData,
         attendanceChartData,
         performanceChartData,
-        childAttendanceChartData,
-        childPerformanceChartData,
+        childrenData,
         revenueVsExpensesData,
         outstandingFeesData,
 
@@ -85,8 +76,7 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string, s
         revenueDataPending,
         attendanceDataPending,
         performanceDataPending,
-        childAttendancePending,
-        childPerformancePending,
+        childrenDataPending,
         revenueExpensesPending,
         outstandingFeesPending,
     }

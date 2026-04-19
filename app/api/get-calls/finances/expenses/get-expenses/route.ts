@@ -5,17 +5,7 @@ import {desc, eq} from "drizzle-orm";
 import {expense} from "@/drizzle/schema/expense-schema";
 
 export const GET = async () => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-    const userId = session.session.userId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     try {
         const expenses = await db

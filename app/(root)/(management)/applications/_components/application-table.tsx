@@ -28,7 +28,7 @@ import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Badge} from "@/components/ui/badge";
-import {calculateAge, capitalizeFirstLetter, cn, formatDate, initials} from "@/lib/utils";
+import {calculateAge, capitalizeFirstLetter, cn, formatDate, formatUserNida, initials} from "@/lib/utils";
 import {Application, ApplicationActionType, ApplicationStatus} from "@/types/utils";
 import {applicationStatusConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
@@ -49,7 +49,9 @@ import {TableSkeleton} from "@/components/global-skeletons";
 import {getAllApplications} from "@/lib/actions/db-queries";
 import {acceptApplication, rejectApplication} from "@/lib/actions/user-actions";
 import {ExpandableScreen, ExpandableScreenContent, ExpandableScreenTrigger} from "@/components/ui/expandable-screen";
-import {Avatar, AvatarFallback} from "@/components/ui/avatar";
+import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
+import {useNetwork} from "@/components/providers/network-provider";
+import {useAuthStore} from "@/lib/store/auth-store";
 
 const ApplicationForm = dynamic(() => import("./application-form"), {ssr: false})
 
@@ -64,6 +66,18 @@ function StatusBadge({status}: { status: ApplicationStatus }) {
     );
 }
 
+const convertPhoneNumber = (phoneNumber?: string | null) => {
+    if (!phoneNumber) {
+        throw new Error("Phone number is required");
+    }
+
+    if (phoneNumber.startsWith('255') && phoneNumber.length === 12) {
+        return "0" + phoneNumber.slice(3);
+    }
+
+    throw new Error("Invalid phone number format");
+}
+
 export default function ApplicationTable() {
     const [sorting, setSorting] = React.useState<SortingState>([]);
     const [rowSelection, setRowSelection] = React.useState({});
@@ -72,6 +86,8 @@ export default function ApplicationTable() {
     const [selectedApplication, setSelectedApplication] = React.useState<ApplicationTable | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
     const [editDialogOpen, setEditDialogOpen] = React.useState(false);
+    const {isOnline} = useNetwork();
+    const userName = useAuthStore((state) => state.user)?.name;
 
     const queryClient = useQueryClient();
     const {data: applications, isLoading} = useQuery<ApplicationTable[]>({
@@ -83,16 +99,36 @@ export default function ApplicationTable() {
     const {mutate: accept} = useMutation({
         mutationFn: acceptApplication,
         mutationKey: ["accept-application"],
+        onMutate: async (application: Application) => {
+            await queryClient.cancelQueries({queryKey: ["applications"]})
+            const previous = queryClient.getQueryData<ApplicationTable[]>(["applications"]);
+            queryClient.setQueryData<ApplicationTable[]>(["applications"], (old) => {
+                if (!old) return old;
+                return old?.map((app) => {
+                    return app.id === application.id
+                        ? {
+                            ...app,
+                            status: "accepted",
+                            reviewedOn: new Date().toISOString().split("T")[0] ?? "-",
+                            reviewedBy: userName ? userName : "System",
+                        }
+                        : app
+                });
+            });
+            return {previous};
+        },
         onSuccess: () => {
             toast.success("application accepted")
-            queryClient.invalidateQueries({queryKey: ["applications"]})
-            queryClient.invalidateQueries({queryKey: ["all-classes"]})
         },
-        onError: (error) => {
+        onError: (error, _vars, context) => {
             console.error(error.message)
+            if (context?.previous) {
+                queryClient.setQueryData(["applications"], context.previous);
+            }
             toast.error(error.message || "Failed to accept the application")
         },
         onSettled: () => {
+            queryClient.invalidateQueries({queryKey: ["applications"]})
             setPendingAction(null);
         }
     })
@@ -100,27 +136,50 @@ export default function ApplicationTable() {
     const {mutate: reject, isPending: rejecting} = useMutation({
         mutationFn: rejectApplication,
         mutationKey: ["reject-application"],
-        onSuccess: () => {
-            setDeleteDialogOpen(false);
-            toast.success("application rejected")
-            queryClient.invalidateQueries({
-                queryKey: ["applications"]
+        onMutate: async (applicationId: string) => {
+            await queryClient.cancelQueries({queryKey: ["applications"]})
+            const previous = queryClient.getQueryData<ApplicationTable[]>(["applications"]);
+            queryClient.setQueryData<ApplicationTable[]>(["applications"], (old) => {
+                if (!old) return old;
+                return old?.map((app) => {
+                    return app.id === applicationId
+                        ? {
+                            ...app,
+                            status: "rejected",
+                            reviewedOn: new Date().toISOString().split("T")[0] ?? "-",
+                            reviewedBy: userName ? userName : "System",
+                        }
+                        : app
+                })
             })
+            setDeleteDialogOpen(false)
+            toast.success("application rejected")
+            return {previous};
         },
-        onError: (error) => {
+        onError: (error, _vars, context) => {
             console.error(error)
+            if (context?.previous) {
+                queryClient.setQueryData(["applications"], context.previous);
+            }
             toast.error(error.message || "Failed to reject the application")
         },
         onSettled: () => {
+            queryClient.invalidateQueries({queryKey: ["applications"]})
             setPendingAction(null);
         }
     })
 
-    const isAnyActionPending = pendingAction !== null
     const isApplicationBusy = (applicationId: string, action: ApplicationActionType) => pendingAction?.id === applicationId && pendingAction?.type === action;
 
     const handleAction = (applicationId: string, actionType: ApplicationActionType) => {
         if (!applications) return;
+
+        if (actionType === "edit") {
+            const app = applications.find((a) => a.id === applicationId) || null;
+            setSelectedApplication(app);
+            setEditDialogOpen(true);
+            return;
+        }
 
         if (actionType === "view") {
             const app = applications.find((a) => a.id === applicationId) || null;
@@ -242,8 +301,7 @@ export default function ApplicationTable() {
         {
             id: "actions",
             cell: ({row}) => {
-                // const isCurrentRowBusy = isApplicationBusy(row.original.id, "accept") || isApplicationBusy(row.original.id, "reject");
-                const busy = isAnyActionPending
+                const busy = isApplicationBusy(row.original.id, "accept") || isApplicationBusy(row.original.id, "reject");
 
                 return (
                     <TooltipProvider>
@@ -365,9 +423,17 @@ export default function ApplicationTable() {
                         if (!open) setSelectedApplication(null)
                     }}>
                         <DialogTrigger asChild>
-                            <Button className="cursor-pointer">
-                                <Plus className="h-4 w-4"/>
-                                <span className="action-btn">Create Application</span>
+                            <Button className="cursor-pointer" disabled={!isOnline}>
+                                {!isOnline ? (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        Network error
+                                    </p>
+                                ) : (
+                                    <>
+                                        <Plus className="h-4 w-4"/>
+                                        <span className="action-btn">Create Application</span>
+                                    </>
+                                )}
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="rounded-lg max-w-3xl p-4">
@@ -393,113 +459,168 @@ export default function ApplicationTable() {
                 {/*    </DialogContent>*/}
                 {/*</Dialog>*/}
 
-                <ExpandableScreenContent className="bg-[#e5e5e5] p-10"
-                                         closeButtonClassName="text-black hover:bg-black/10 cursor-pointer">
+                <ExpandableScreenContent className="bg-muted p-6 md:p-12 lg:p-16"
+                                         closeButtonClassName="text-foreground hover:bg-accent cursor-pointer">
                     {selectedApplication && (
-                        <div className="flex flex-col gap-8">
-                            <h1 className="text-4xl font-semibold">{`${capitalizeFirstLetter(selectedApplication.name)}'s Application Details`}</h1>
-                            <div className="space-y-4">
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Applicant Number</p>
-                                        <p className="font-medium">{selectedApplication.applicationNumber}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Applicant Name</p>
-                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.name)}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Date Of Birth</p>
-                                        <p className="font-medium">{selectedApplication.dateOfBirth}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Age</p>
-                                        <p className="font-medium">{calculateAge(selectedApplication.dateOfBirth)}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Gender</p>
-                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.gender)}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">City</p>
-                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.region)}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Class</p>
-                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.assignedClass)}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Application Date</p>
-                                        <p className="font-medium">{formatDate(new Date(selectedApplication.applicationDate))}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Reviewed By</p>
-                                        <p className="font-medium">{capitalizeFirstLetter(selectedApplication.reviewedBy)}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">
-                                            {selectedApplication.status === "accepted" ? "Accepted on" : selectedApplication.status === "rejected" ? "Rejected on" : "Reviewed on"}
-                                        </p>
-                                        <p className="font-medium">{formatDate(new Date(selectedApplication.reviewedOn))}</p>
-                                    </div>
-
-                                    <div className="col-span-2">
-                                        <p className="text-sm text-muted-foreground">Status</p>
-                                        <div className="mt-1"><StatusBadge status={selectedApplication.status}/></div>
-                                    </div>
+                        <div className="w-full space-y-10">
+                            <div className="flex items-center gap-6">
+                                <Avatar className="h-20 w-20 ring-2 ring-border">
+                                    <AvatarImage src={selectedApplication.photo}
+                                                 alt={selectedApplication.name ?? "initials"}/>
+                                    <AvatarFallback
+                                        className="text-3xl font-semibold">{initials(selectedApplication.name ?? "")}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex flex-col gap-2">
+                                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
+                                        {`${capitalizeFirstLetter(selectedApplication.name)}'s Application`}
+                                    </h1>
+                                    <p className="text-muted-foreground flex items-center gap-2">
+                                        <FileTextIcon className="h-4 w-4"/>
+                                        {`Reference Number: ${selectedApplication.applicationNumber}`}
+                                    </p>
                                 </div>
-                                <div className="border-t border-gray-400 pt-4">
-                                    <p className="text-lg text-foreground font-semibold mb-2">Guardians</p>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        {selectedApplication.guardians.map((g) =>
-                                            <Card key={g.id} className="hover:shadow-lg cursor-pointer">
-                                                <CardHeader>
-                                                    <CardTitle className="flex items-center gap-3">
-                                                        <Avatar className="h-9 w-9">
-                                                            <AvatarFallback
-                                                                className="text-xl">{initials(g.name)}</AvatarFallback>
-                                                        </Avatar>
-                                                        <div>
-                                                            <div
-                                                                className="text-base font-semibold">{capitalizeFirstLetter(g.name)}</div>
-                                                            <div className="text-xs text-muted-foreground">
-                                                                {capitalizeFirstLetter(g.relationship)}
-                                                            </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <Card className="lg:col-span-2 shadow-sm border-accent/50">
+                                    <CardHeader className="pb-3 border-b border-accent/20 bg-accent/5">
+                                        <CardTitle className="text-lg font-semibold">Applicant Information</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="pt-6">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-4">
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Full
+                                                    Name</p>
+                                                <p className="font-semibold text-foreground">{capitalizeFirstLetter(selectedApplication.name)}</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Gender</p>
+                                                <p className="font-semibold text-foreground">{capitalizeFirstLetter(selectedApplication.gender)}</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Date
+                                                    of Birth</p>
+                                                <p className="font-semibold text-foreground">{formatDate(new Date(selectedApplication.dateOfBirth))}</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Age</p>
+                                                <p className="font-semibold text-foreground">{calculateAge(selectedApplication.dateOfBirth)} years</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Address</p>
+                                                <p className="font-semibold text-foreground">{capitalizeFirstLetter(selectedApplication.address)}</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">City</p>
+                                                <p className="font-semibold text-foreground">{capitalizeFirstLetter(selectedApplication.city)}</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Assigned
+                                                    Class</p>
+                                                <p className="font-semibold text-foreground">{capitalizeFirstLetter(selectedApplication.assignedClass)}</p>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+
+                                <Card className="shadow-sm border-accent/50 h-fit">
+                                    <CardHeader className="pb-3 border-b border-accent/20 bg-accent/5">
+                                        <CardTitle className="text-lg font-semibold">Status & Review</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="pt-6 space-y-6">
+                                        <div>
+                                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Application
+                                                Status</p>
+                                            <StatusBadge status={selectedApplication.status}/>
+                                        </div>
+
+                                        <div>
+                                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Applied
+                                                On</p>
+                                            <p className="font-semibold text-foreground">{formatDate(new Date(selectedApplication.applicationDate))}</p>
+                                        </div>
+
+                                        <div className="pt-4 border-t border-accent/20">
+                                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Reviewed
+                                                By</p>
+                                            <p className="font-semibold text-foreground">{capitalizeFirstLetter(selectedApplication.reviewedBy) || "N/A"}</p>
+                                        </div>
+
+                                        <div>
+                                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                                                {selectedApplication.status === "accepted" ? "Accepted on" : selectedApplication.status === "rejected" ? "Rejected on" : "Reviewed on"}
+                                            </p>
+                                            <p className="font-semibold text-foreground">{selectedApplication.reviewedOn ? formatDate(new Date(selectedApplication.reviewedOn)) : "-"}</p>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-xl font-bold text-foreground">Guardians</h2>
+                                    <Badge variant="secondary" className="font-medium">
+                                        {selectedApplication.guardians.length} {selectedApplication.guardians.length === 1 ? 'Guardian' : 'Guardians'}
+                                    </Badge>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8">
+                                    {selectedApplication.guardians.map((g) => (
+                                        <Card key={g.id}
+                                              className="group hover:border-primary/50 transition-colors shadow-sm overflow-hidden">
+                                            <div
+                                                className="h-1 bg-accent/20 group-hover:bg-primary/50 transition-colors"/>
+                                            <CardHeader className="pb-3">
+                                                <CardTitle className="flex items-center gap-3">
+                                                    <Avatar className="h-10 w-10 border-2 border-accent">
+                                                        <AvatarFallback
+                                                            className="bg-primary/10 text-primary font-bold">
+                                                            {initials(g.name)}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <div>
+                                                        <div
+                                                            className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                                                            {capitalizeFirstLetter(g.name)}
                                                         </div>
-                                                    </CardTitle>
-                                                </CardHeader>
-                                                <CardContent className="space-y-2 text-sm">
-                                                    <div>
-                                                        <span className="text-muted-foreground">Email:</span>{" "}
-                                                        <span className="font-medium">{g.email}</span>
-                                                    </div>
-                                                    <div>
-                                                        <span className="text-muted-foreground">Phone:</span>{" "}
-                                                        <span className="font-medium">{g.phone}</span>
-                                                    </div>
-                                                    {g.address && (
-                                                        <div>
-                                                                <span
-                                                                    className="text-muted-foreground">Address:</span>{" "}
-                                                            <span
-                                                                className="font-medium">{capitalizeFirstLetter(g.address)}</span>
+                                                        <div
+                                                            className="text-xs font-medium text-muted-foreground uppercase tracking-tight">
+                                                            {g.relationship}
                                                         </div>
-                                                    )}
-                                                    <div>
-                                                        <span className="text-muted-foreground">Nida:</span>{" "}
-                                                        <span className="font-medium">{g.nida}</span>
                                                     </div>
-                                                </CardContent>
-                                            </Card>
-                                        )}
-                                    </div>
+                                                </CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                                <div className="space-y-1">
+                                                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Email
+                                                        Address</p>
+                                                    <p className="font-medium break-all">{g.email}</p>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Phone
+                                                        Number</p>
+                                                    <p className="font-medium">{convertPhoneNumber(g.phone)}</p>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">NIDA
+                                                        Number</p>
+                                                    <p className="font-medium">{formatUserNida(g.nida)}</p>
+                                                </div>
+                                                {g.address && (
+                                                    <div className="space-y-1 sm:col-span-2">
+                                                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Home
+                                                            Address</p>
+                                                        <p className="font-medium italic">{capitalizeFirstLetter(g.address)}</p>
+                                                    </div>
+                                                )}
+                                            </CardContent>
+                                        </Card>
+                                    ))}
                                 </div>
                             </div>
                         </div>
@@ -521,14 +642,7 @@ export default function ApplicationTable() {
                                 onClick={handleReject}
                                 className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
                             >
-                                {rejecting
-                                    ? (
-                                        <>
-                                            <CustomLoader className="h-4 w-4"/>
-                                            &nbsp;Rejecting...
-                                        </>
-                                    ) : "Reject"
-                                }
+                                Reject
                             </Button>
                         </AlertDialogFooter>
                     </AlertDialogContent>

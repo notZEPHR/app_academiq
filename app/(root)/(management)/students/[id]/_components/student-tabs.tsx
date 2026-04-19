@@ -2,7 +2,7 @@
 
 import React, {useState} from "react";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
+import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {
     BookOpen,
@@ -11,20 +11,22 @@ import {
     ClipboardList,
     Clock,
     GraduationCap,
+    NotebookPen,
     Send,
     UserCircle2,
     XCircle,
 } from "lucide-react";
-import {capitalizeFirstLetter, cn, formatUserNida, getAttendanceUI, initials} from "@/lib/utils";
+import {capitalizeFirstLetter, cn, formatUserNida, getAttendanceUI, initials, isRole} from "@/lib/utils";
 import {
     AttendanceStatsSkeleton,
     BehaviourNotesSkeleton,
     ClassSubjectsSkeleton,
     GuardiansSkeleton
 } from "@/components/global-skeletons";
-import {useQuery} from "@tanstack/react-query";
-import {Grades, ResultsEntry, StudentInfo} from "@/types/utils";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Grades, NoteType, ResultsEntry, StudentInfo} from "@/types/utils";
 import {
+    getActiveUserRole,
     getClassSubjects,
     getStudentAttendance,
     getStudentBehaviourNotes,
@@ -33,18 +35,27 @@ import {
 } from "@/lib/actions/db-queries";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import RecentResultsTable from "@/app/(root)/(management)/students/[id]/_components/recent-results-table";
-import {gradeStatusConfig} from "@/constants/utils";
+import {getGradeBadgeConfig} from "@/constants/utils";
 import {Badge} from "@/components/ui/badge";
 import {Separator} from "@/components/ui/separator";
 import {Button} from "@/components/ui/button";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import {Textarea} from "@/components/ui/textarea";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {toast} from "sonner";
+import {addBehaviourNote} from "@/lib/actions/user-actions";
+import {useRouter} from "next/navigation";
+import {useNetwork} from "@/components/providers/network-provider";
+import {useAuthStore} from "@/lib/store/auth-store";
+import {Role} from "@/lib/sidebar-data";
 
 export type StudentTabsProps = {
     student: StudentInfo;
 };
 
 function StatusBadge({grade}: { grade: Grades }) {
-    const config = gradeStatusConfig[grade];
+    const config = getGradeBadgeConfig(grade);
     return (
         <Badge variant="outline" className={cn("border-0", config.className)}>
             {config.label}
@@ -53,11 +64,21 @@ function StatusBadge({grade}: { grade: Grades }) {
 }
 
 export function StudentTabs(student: StudentTabsProps) {
+    const userId = useAuthStore((state) => state.user?.id)
+
     const {data: results, isPending: loadingResults} = useQuery({
         queryKey: ['results', 'student-results', student.student.id],
         queryFn: () => getStudentResults(student.student.id),
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
+
+    const {data: role} = useQuery({
+        queryKey: ["user_role", userId],
+        queryFn: getActiveUserRole,
+        staleTime: Infinity,
+        enabled: !!userId,
+    })
+    const user_role: Role = isRole(role) ? role : "user"
 
     const studentResults = results ?? []
     const averageScore = studentResults[0]?.averageScore ?? 0
@@ -91,6 +112,7 @@ export function StudentTabs(student: StudentTabsProps) {
                 <OverviewTab
                     student={student.student}
                     averageScore={averageScore}
+                    role={user_role}
                 />
             </TabsContent>
 
@@ -108,7 +130,7 @@ export function StudentTabs(student: StudentTabsProps) {
             </TabsContent>
 
             <TabsContent value="guardians" className="mt-6">
-                <GuardiansTab studentId={student.student.id}/>
+                <GuardiansTab studentId={student.student.id} role={user_role}/>
             </TabsContent>
         </Tabs>
     );
@@ -140,17 +162,59 @@ function Stat({
 }
 
 
-function OverviewTab({student, averageScore}: {
+function OverviewTab({student, averageScore, role}: {
     student: StudentInfo,
     averageScore: number
+    role: Role
 }) {
+    const {isOnline} = useNetwork();
+    const queryClient = useQueryClient();
+    const [noteState, setNoteState] = useState<{
+        student: string | null;
+        note: string
+        type: NoteType
+    }>({
+        student: null,
+        note: "",
+        type: "neutral"
+    });
+    const [openNoteEditor, setOpenNoteEditor] = useState(false);
+    const isAllowed = role === "admin" || role === "teacher"
 
     const {data: behaviourNotes, isPending: loadingBehaviourNotes} = useQuery({
         queryKey: ['behavior-notes', 'student-behavior-notes', student.id],
         queryFn: () => getStudentBehaviourNotes(student.id),
         staleTime: 24 * 60 * 60 * 1000
     })
-    // const status = statusConfig[student.status] ?? [student.status, "text-gray-400"]
+
+    const {mutate: addNote, isPending: addingNote} = useMutation({
+        mutationKey: ['add-behavior-note', student.id],
+        mutationFn: addBehaviourNote,
+        onSuccess: () => {
+            toast.success("Note added successfully");
+            setNoteState({
+                student: null,
+                note: "",
+                type: "neutral"
+            });
+            setOpenNoteEditor(false);
+            queryClient.invalidateQueries({queryKey: ['behavior-notes', 'student-behavior-notes', student.id]});
+        },
+        onError: (error) => {
+            console.error("Error adding note:", error);
+            toast.error("Failed to add note");
+        }
+    })
+
+    const saveNote = async () => {
+        if (!noteState.note.trim() || !noteState.student) return;
+        const data = {
+            studentId: noteState.student,
+            note: noteState.note,
+            type: noteState.type
+        }
+        addNote(data)
+    };
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -203,7 +267,29 @@ function OverviewTab({student, averageScore}: {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Behavior Notes</CardTitle>
+                        <CardTitle className="flex items-center justify-between">
+                            <div>Behavior Notes</div>
+                            {isAllowed && (
+                                <Button
+                                    className="auth-btn"
+                                    onClick={() => {
+                                        setNoteState(prev => ({...prev, student: student.id}));
+                                        setOpenNoteEditor(true);
+                                    }}
+                                    disabled={!isOnline || !isAllowed}
+                                >
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <NotebookPen className="mr-2 h-4 w-4"/> Add note
+                                        </>
+                                    )}
+                                </Button>
+                            )}
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {loadingBehaviourNotes
@@ -246,6 +332,85 @@ function OverviewTab({student, averageScore}: {
                     </CardContent>
                 </Card>
             </div>
+
+            <Dialog
+                open={openNoteEditor}
+                onOpenChange={(open) => {
+                    setOpenNoteEditor(open);
+                    if (!open) {
+                        setNoteState(prev => ({...prev, student: null}));
+                    }
+                }}
+            >
+                <DialogContent
+                    className="rounded-lg p-6 max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Add note
+                            for {capitalizeFirstLetter(student.name)}</DialogTitle>
+                    </DialogHeader>
+
+                    <Textarea
+                        value={noteState.note}
+                        onChange={(e) => setNoteState((prev) => ({
+                            ...prev,
+                            note: e.target.value
+                        }))}
+                        placeholder="Enter note..."
+                        className="min-h-[120px]"
+                        disabled={addingNote}
+                    />
+
+                    <div
+                        className="flex justify-between gap-5 mt-2">
+                        <Select
+                            value={noteState.type}
+                            onValueChange={(val) =>
+                                setNoteState(prev => ({
+                                    ...prev,
+                                    type: val as "positive" | "neutral" | "warning"
+                                }))
+                            }
+                            disabled={addingNote}
+                        >
+                            <SelectTrigger
+                                id="attendance-trigger"
+                                className="w-fit cursor-pointer">
+                                <SelectValue
+                                    placeholder="Note type"/>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    value="positive" className="cursor-pointer">Positive</SelectItem>
+                                <SelectItem
+                                    value="neutral" className="cursor-pointer">Neutral</SelectItem>
+                                <SelectItem
+                                    value="warning" className="cursor-pointer">Warning</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        <div
+                            className="flex justify-end gap-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => setOpenNoteEditor(false)}
+                                className="cursor-pointer"
+                                disabled={addingNote}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={() => {
+                                    saveNote();
+                                }}
+                                className="cursor-pointer"
+                                disabled={addingNote}
+                            >
+                                Save Note
+                            </Button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             <div className="space-y-6">
                 <Stat
@@ -357,8 +522,6 @@ function PerformanceTab({studentId, studentResults, loadingResults, classPositio
         queryFn: () => getStudentAttendance(studentId),
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
-
-    console.log("the results are:", studentResults.length)
 
     const attendance = attendanceData?.[0]
     const present = attendance?.present ?? 0
@@ -472,13 +635,18 @@ function MiniStat({
     );
 }
 
-function GuardiansTab({studentId}: { studentId: string }) {
-    const [expanded, setExpanded] = useState(false);
+function GuardiansTab({studentId, role}: { studentId: string, role: Role }) {
     const {data: guardians, isPending: loadingGuardians} = useQuery({
         queryKey: ['guardians', 'student-guardians', studentId],
         queryFn: () => getStudentGuardians(studentId),
         staleTime: Infinity
     })
+
+    const router = useRouter()
+
+    const handleSendMessage = (id: string) => {
+        router.push(`/messages?recipient=${encodeURIComponent(id)}`)
+    }
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -491,8 +659,7 @@ function GuardiansTab({studentId}: { studentId: string }) {
                             guardians.map((g) => (
                                 <Card
                                     key={g.id}
-                                    className="rounded-3xl cursor-pointer transition-all duration-300"
-                                    onClick={() => setExpanded(prev => !prev)}
+                                    className="rounded-3xl cursor-pointer0"
                                 >
                                     <CardHeader className="space-y-5">
                                         <CardTitle className="flex items-center gap-3">
@@ -508,13 +675,10 @@ function GuardiansTab({studentId}: { studentId: string }) {
                                                 </div>
                                             </div>
                                         </CardTitle>
-                                        <CardDescription>{expanded ? "Click to hide details" : "Click to show details"}</CardDescription>
                                     </CardHeader>
                                     <CardContent>
                                         <div
-                                            className={`space-y-2 text-sm transition-all duration-300 overflow-hidden ${
-                                                expanded ? "max h-fit mt-4 opacity-100" : "max h-0 mt-0 opacity-0"
-                                            }`}>
+                                            className="space-y-2 text-sm h-[150px] mt-4">
                                             <div>
                                                 <span className="text-muted-foreground">Email:</span>{" "}
                                                 <span className="font-medium">{g.email}</span>
@@ -535,16 +699,24 @@ function GuardiansTab({studentId}: { studentId: string }) {
                                                 <span className="font-medium">{formatUserNida(g.nida)}</span>
                                             </div>
                                             <Separator/>
-                                            <div className="flex gap-2">
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button size="sm" variant="outline" className="cursor-pointer">
-                                                            <Send/>
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>Send Message</TooltipContent>
-                                                </Tooltip>
-                                            </div>
+                                            {role === 'admin' && (
+                                                <div className="flex gap-2">
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button
+                                                                onClick={() => handleSendMessage(g.id)}
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="cursor-pointer"
+                                                                disabled={!g.phone || role !== 'admin'}
+                                                            >
+                                                                <Send/>
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>Send Message</TooltipContent>
+                                                    </Tooltip>
+                                                </div>
+                                            )}
                                         </div>
                                     </CardContent>
                                 </Card>

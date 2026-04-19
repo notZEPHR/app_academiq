@@ -13,6 +13,7 @@ import {getTeacherResume} from "@/lib/actions/db-queries";
 import {updateTeacherResume} from "@/lib/actions/user-actions";
 import CustomLoader from "@/components/custom-loader";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {useNetwork} from "@/components/providers/network-provider";
 
 // Configure pdf.js worker (required by react-pdf)
 // pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -38,6 +39,7 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
     const [uploaded, setUploaded] = React.useState(false);
     const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
     const uploadIntervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+    const {isOnline} = useNetwork()
     // const hasPrev = pageNumber > 1
     // const hasNext = numPages ? pageNumber < numPages : false
 
@@ -129,10 +131,21 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 p-4">
                     <div className="flex items-center gap-3">
-                        <Button onClick={handleOpenPreview} disabled={updatingResume || downloadingResume}
-                                className="resume-btn gap-2 cursor-pointer">
-                            <Maximize2 className="h-4 w-4"/> <span className="resume-text">View</span>
-                        </Button>
+                        <div className="flex flex-col gap-3">
+                            <Button onClick={handleOpenPreview}
+                                    disabled={updatingResume || downloadingResume || !isOnline}
+                                    className="resume-btn gap-2 cursor-pointer">
+                                {!isOnline ? (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        Network error
+                                    </p>
+                                ) : (
+                                    <>
+                                        <Maximize2 className="h-4 w-4"/> <span className="resume-text">View</span>
+                                    </>
+                                )}
+                            </Button>
+                        </div>
                         <Button onClick={() => setOpenUpload(true)} disabled={updatingResume || downloadingResume}
                                 variant="outline"
                                 className="resume-btn gap-2 cursor-pointer">
@@ -187,6 +200,7 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
                         onChange={async (e) => {
                             handleFileChange(e)
                         }}
+                        disabled={isUploading || updatingResume || !isOnline}
                     />
                     {(isUploading || uploaded) && (
                         <div className="mt-2 space-y-1">
@@ -206,24 +220,31 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
                         </div>
                     )}
 
-                    <Button
-                        disabled={!selectedFile || isUploading || updatingResume}
-                        className="cursor-pointer"
-                        onClick={() => {
-                            if (selectedFile) {
-                                onUpdate(id, selectedFile)
-                            }
-                        }}
-                    >
-                        {updatingResume ? (
-                            <>
-                                <CustomLoader className="h-4 w-4"/>
-                                <span>Updating...</span>
-                            </>
-                        ) : (
-                            <span>Update</span>
+                    <div className="flex flex-col items-end gap-3 pt-4">
+                        <Button
+                            disabled={!selectedFile || isUploading || updatingResume || isOnline}
+                            className="cursor-pointer"
+                            onClick={() => {
+                                if (selectedFile) {
+                                    onUpdate(id, selectedFile)
+                                }
+                            }}
+                        >
+                            {updatingResume ? (
+                                <>
+                                    <CustomLoader className="h-4 w-4"/>
+                                    <span>Updating...</span>
+                                </>
+                            ) : (
+                                <span>Update</span>
+                            )}
+                        </Button>
+                        {!isOnline && (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                You must be online to perform this action
+                            </p>
                         )}
-                    </Button>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

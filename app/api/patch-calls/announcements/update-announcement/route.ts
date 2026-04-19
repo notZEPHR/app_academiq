@@ -7,19 +7,10 @@ import {editAnnouncementSchema} from "@/lib/formSchemas";
 import {and, eq} from "drizzle-orm";
 import {Priority} from "@/types/utils";
 
+type UpdatedAnnouncement = Partial<typeof announcement.$inferInsert>;
+
 export const PATCH = async (req: Request) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -36,15 +27,16 @@ export const PATCH = async (req: Request) => {
 
     try {
         await db.transaction(async (tx) => {
+            const updatedAnnouncement: UpdatedAnnouncement = {
+                name,
+                audienceType: audienceType as "all" | "roles",
+                roles,
+                date,
+                time,
+                priority: priority as Priority,
+            }
             await tx.update(announcement)
-                .set({
-                    name,
-                    audienceType: audienceType as "all" | "roles",
-                    roles,
-                    date,
-                    time,
-                    priority: priority as Priority,
-                })
+                .set(updatedAnnouncement)
                 .where(
                     and(
                         eq(announcement.organizationId, organizationId),

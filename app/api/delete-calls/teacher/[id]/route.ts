@@ -12,17 +12,7 @@ export const DELETE = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const {id} = await params;
 
@@ -44,9 +34,9 @@ export const DELETE = async (
         return NextResponse.json({error: "Teacher not found"}, {status: 400})
     }
 
-    const userId = teacherData[0]?.id
+    const teacherUserId = teacherData[0]?.id
 
-    if (!userId) {
+    if (!teacherUserId) {
         return NextResponse.json({error: "User ID not found"}, {status: 400})
     }
 
@@ -56,7 +46,7 @@ export const DELETE = async (
             image: user.image
         })
         .from(user)
-        .where(eq(user.id, userId))
+        .where(eq(user.id, teacherUserId))
 
     if (!userData.length) {
         return NextResponse.json({error: "User not found"}, {status: 400})
@@ -82,13 +72,13 @@ export const DELETE = async (
             await tx
                 .update(user)
                 .set({image: null})
-                .where(eq(user.id, userId))
+                .where(eq(user.id, teacherUserId))
 
             await tx
                 .insert(recentActivity)
                 .values({
                     organizationId,
-                    userId: session.user.id,
+                    userId,
                     title: `Removed ${name} image`,
                     type: "teacher.image.removed"
                 })

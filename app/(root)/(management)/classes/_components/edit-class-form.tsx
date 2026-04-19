@@ -17,6 +17,7 @@ import {toast} from "sonner";
 import {getDepartmentTeachers} from "@/lib/actions/db-queries";
 import {updateClass} from "@/lib/actions/user-actions";
 import {useClassStore} from "@/lib/store/class-store";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editClassSchema>;
 
@@ -30,6 +31,7 @@ interface EditClassFormProps {
 export default function EditClassForm({initialData}: EditClassFormProps) {
     const open = useClassStore((s) => s.open)
     const closeDialog = useClassStore((s) => s.closeDialog)
+    const {isOnline} = useNetwork()
 
     const {control, reset, handleSubmit, setValue} = useForm<FormSchema>({
         resolver: zodResolver(editClassSchema),
@@ -42,7 +44,7 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
     });
 
     const {data: departmentsTeachers, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments-teachers'],
+        queryKey: ['departments', 'teachers'],
         queryFn: getDepartmentTeachers,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -254,16 +256,22 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
                     >
                         Cancel
                     </Button>
-                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
-                        {isPending ? (
-                            <>
-                                <CustomLoader className="h-4 w-4"/>
-                                <span className="ml-2">Saving</span>
-                            </>
-                        ) : (
-                            "Save Changes"
-                        )}
-                    </Button>
+                    <div className="flex flex-col items-end gap-3">
+                        <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
+                            {!isOnline ? (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    Network error
+                                </p>
+                            ) : isPending ? (
+                                <>
+                                    <CustomLoader className="h-4 w-4"/>
+                                    <span className="ml-2">Saving</span>
+                                </>
+                            ) : (
+                                "Save Changes"
+                            )}
+                        </Button>
+                    </div>
                 </div>
             </form>
         </div>

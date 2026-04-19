@@ -1,5 +1,6 @@
-import {index, integer, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {boolean, index, integer, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
+import {sql} from "drizzle-orm";
 
 export const resource = pgTable("resource", {
         id: uuid().primaryKey().defaultRandom(),
@@ -11,6 +12,8 @@ export const resource = pgTable("resource", {
         type: text("type").notNull(),
         size: integer("size").notNull(),
         resourceKey: text("resource_key").notNull(),
+        archived: boolean("archived").notNull().default(false),
+        archivedAt: timestamp("archived_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -18,24 +21,17 @@ export const resource = pgTable("resource", {
             .notNull()
     },
     (t) => ({
-        uniqueOrgResourceKey: unique("unique_org_resource_key").on(
-            t.organizationId,
-            t.resourceKey
-        ),
-        userOrgResourceIdx: index("user_org_resource_idx").on(
-            t.organizationId,
-            t.userId
-        ),
-        orgResourceNameIdx: index("org_resource_name_idx").on(
-            t.organizationId,
-            t.name
-        ),
-        orgResourceTypeIdx: index("org_resource_type_idx").on(
-            t.organizationId,
-            t.type
-        ),
-        orgResourceUploadDateIdx: index("org_resource_upload_date_idx").on(
-            t.organizationId,
-            t.createdAt
-        ),
+        uniqueOrgResourceKey: unique("unique_org_resource_key").on(t.organizationId, t.resourceKey),
+        userOrgResourceIdx: index("user_org_resource_idx").on(t.organizationId, t.userId)
+            .where(sql`${t.archived}
+            = false`),
+        orgResourceNameIdx: index("org_resource_name_idx").on(t.organizationId, t.name)
+            .where(sql`${t.archived}
+            = false`),
+        orgResourceTypeIdx: index("org_resource_type_idx").on(t.organizationId, t.type)
+            .where(sql`${t.archived}
+            = false`),
+        orgResourceUploadDateIdx: index("org_resource_upload_date_idx").on(t.organizationId, t.createdAt)
+            .where(sql`${t.archived}
+            = false`),
     }))

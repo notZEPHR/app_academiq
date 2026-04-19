@@ -16,6 +16,8 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {removeUserImage, updateUserData} from "@/lib/actions/user-actions";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {UserIdentity} from "@/types/utils";
+import {revertPhoneNumber} from "@/lib/utils";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 
@@ -24,26 +26,15 @@ interface ProfileFormProps {
     user: UserIdentity | null;
 }
 
-const convertPhoneNumber = (phoneNumber?: string | null) => {
-    if (!phoneNumber) {
-        throw new Error("Phone number is required");
-    }
-
-    if (phoneNumber.startsWith('255') && phoneNumber.length === 12) {
-        return "0" + phoneNumber.slice(3);
-    }
-
-    throw new Error("Invalid phone number format");
-}
-
 const ProfileForm = ({className, user}: ProfileFormProps) => {
     const [previewUrl, setPreviewUrl] = useState<string>(user?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const {isOnline} = useNetwork();
 
     const defaultValues: Omit<formSchema, "photo"> = {
         name: user?.name ?? "",
         email: user?.email ?? "",
-        phone: convertPhoneNumber(user?.phone) ?? null,
+        phone: revertPhoneNumber(user?.phone) ?? null,
         gender: user?.gender ?? undefined,
     };
 
@@ -66,7 +57,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
             form.reset({
                 name: user.name ?? "",
                 email: user.email ?? "",
-                phone: convertPhoneNumber(user?.phone) ?? null,
+                phone: revertPhoneNumber(user?.phone) ?? null,
                 gender: user.gender ?? undefined,
             })
         }
@@ -311,9 +302,13 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
                     <Button
                         className="cursor-pointer"
                         type="submit"
-                        disabled={isPending || removingImage}
+                        disabled={isPending || removingImage || !isOnline}
                     >
-                        {isPending ? (
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : isPending ? (
                             <>
                                 <CustomLoader className="h-4 w-4"/>
                                 &nbsp;Saving...

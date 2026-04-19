@@ -43,8 +43,8 @@ export const auth = betterAuth({
         },
     },
     session: {
-        expiresIn: 24 * 60 * 60,
-        updateAge: 60 * 60,
+        expiresIn: 30 * 60,
+        updateAge: 5 * 60,
         cookieCache: {
             enabled: true,
             maxAge: 60,

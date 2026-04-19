@@ -126,6 +126,10 @@ export const formatTimeAgo = (timestamp?: string) => {
 
     const now = new Date();
     const messageTime = new Date(timestamp);
+
+    if (isNaN(messageTime.getTime())) {
+        return timestamp
+    }
     const diff = Math.floor(
         (now.getTime() - messageTime.getTime()) / 1000
     );
@@ -158,11 +162,17 @@ export const formattedInbox = (message: Message[], userId?: string) => {
     }))
 }
 
-export const formatTime = (time?: string) => {
+export const formatTime = (time: string) => {
     if (!time) return;
 
-    const [hours, minutes] = time.split(":").map(Number);
-    if (!hours || !minutes) return
+    const parts = time.split(":").map(Number);
+    if (parts.length < 2) return
+
+    const hours = Number(parts[0])
+    const minutes = Number(parts[1])
+
+    if (isNaN(hours) || isNaN(minutes)) return
+
     const period = hours >= 12 ? "PM" : "AM";
     const formattedHours = hours % 12 || 12;
 
@@ -203,6 +213,13 @@ export const formatMonthYear = (input: string) => {
     return date.toLocaleString("en-US", {
         month: "long",
         year: "numeric"
+    })
+}
+
+export const getMonth = (timestamp: string) => {
+    return new Date(timestamp).toLocaleString("en-US", {
+        month: "short",
+        timeZone: "UTC"
     })
 }
 
@@ -381,6 +398,18 @@ export const normalizePhoneNumber = (phoneNumber: string) => {
 
     if (phoneNumber.startsWith('+255') && phoneNumber.length === 12) {
         return phoneNumber;
+    }
+
+    throw new Error("Invalid phone number format");
+}
+
+export const revertPhoneNumber = (phoneNumber?: string | null) => {
+    if (!phoneNumber) {
+        throw new Error("Phone number is required");
+    }
+
+    if (phoneNumber.startsWith('255') && phoneNumber.length === 12) {
+        return "0" + phoneNumber.slice(3);
     }
 
     throw new Error("Invalid phone number format");

@@ -15,12 +15,7 @@ export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: studentId} = await params
 
@@ -32,25 +27,8 @@ export const GET = async (
         const aggregates = await tx
             .select({
                 studentId: student.id,
-                averageGrade: sql<number>`
-                    ROUND(
-                        AVG(${studentGrade.score})::NUMERIC,
-                        1
-                    )
-                `,
-                attendanceRate: sql<number>`
-                    ROUND(
-                        (
-                            COUNT(${studentAttendance.id}) FILTER (
-                                WHERE ${studentAttendance.status} = 'present'
-                            )
-                        )::NUMERIC
-                        /
-                        NULLIF(COUNT(${studentAttendance.id}), 0 )
-                        * 100,
-                        1
-                    )
-                `,
+                averageGrade: sql<number>`ROUND(AVG(${studentGrade.score})::NUMERIC, 1)`,
+                attendanceRate: sql<number>`ROUND((COUNT(${studentAttendance.id}) FILTER(WHERE ${studentAttendance.status} = 'present'))::NUMERIC / NULLIF( COUNT(${studentAttendance.id}), 0) * 100, 1)`,
             })
             .from(student)
             .leftJoin(studentGrade, eq(studentGrade.studentId, student.id))
@@ -75,7 +53,7 @@ export const GET = async (
                 enrollmentDate: student.enrollmentDate,
                 dateOfBirth: student.dateOfBirth,
                 gender: student.gender,
-                image: student.photo,
+                image: student.image,
                 status: student.status,
                 classId: student.classId,
                 class: classes.name,

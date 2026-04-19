@@ -19,6 +19,7 @@ import {getDepartmentSubjects} from "@/lib/actions/db-queries";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import FileUploader from "@/app/(root)/_components/file-uploader";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof addTeacherSchema>;
 // Define the steps
@@ -67,6 +68,7 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
     const [previewUrl, setPreviewUrl] = useState<string>("");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const resumeInputRef = useRef<HTMLInputElement | null>(null);
+    const {isOnline} = useNetwork()
 
     // Setup form with the current step schema
     const {reset, handleSubmit, control, trigger, setValue} = useForm<FormSchema>({
@@ -91,7 +93,7 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
     const queryClient = useQueryClient();
 
     const {data: departmentSubjects, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['department-subjects'],
+        queryKey: ['departments', 'subjects'],
         queryFn: getDepartmentSubjects,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
@@ -104,14 +106,14 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['teachers']});
             queryClient.invalidateQueries({queryKey: ['departments']});
-            queryClient.invalidateQueries({queryKey: ['departments-teachers']});
             setStep(0);
             reset();
             setIsComplete(true);
             toast.success("Teacher added!")
         },
         onError: (error: any) => {
-            toast.error(error.message || "Failed to add teacher");
+            console.error("Error adding teacher:", error);
+            // toast.error(error.message || "Failed to add teacher");
         }
     })
 
@@ -195,7 +197,7 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
     };
 
     return (
-        <div className="w-full mx-auto p-6 rounded-lg bg-card/40">
+        <div className="w-full max-h-[70vh] overflow-y-auto mx-auto p-6 rounded-lg bg-card/40">
             {!isComplete ? (
                 <>
                     {/* Progress bar */}
@@ -841,22 +843,30 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
                                     </Button>
 
-                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
-                                        {step === steps.length - 1 ? (
-                                            isPending ? (
-                                                <>
-                                                    <CustomLoader/>
-                                                    &nbsp;Submitting...
-                                                </>
+                                    <div className="flex flex-col items-end gap-3 pt-4">
+                                        <Button className="cursor-pointer" type="submit"
+                                                disabled={isPending || !isOnline}>
+                                            {step === steps.length - 1 ? (
+                                                isPending ? (
+                                                    <>
+                                                        <CustomLoader/>
+                                                        &nbsp;Submitting...
+                                                    </>
+                                                ) : (
+                                                    "Submit"
+                                                )
                                             ) : (
-                                                "Submit"
-                                            )
-                                        ) : (
-                                            <>
-                                                Next <ArrowRight className="ml-2 h-4 w-4"/>
-                                            </>
+                                                <>
+                                                    Next <ArrowRight className="ml-2 h-4 w-4"/>
+                                                </>
+                                            )}
+                                        </Button>
+                                        {!isOnline && (
+                                            <p className="text-xs text-yellow-600 font-medium">
+                                                You must be online to perform this action
+                                            </p>
                                         )}
-                                    </Button>
+                                    </div>
                                 </div>
                             </form>
                         </MotionDiv>

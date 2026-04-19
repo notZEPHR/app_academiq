@@ -14,10 +14,12 @@ import {Input} from "@/components/ui/input";
 import CustomLoader from "@/components/custom-loader";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useNetwork} from "@/components/providers/network-provider";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {toast} from "sonner";
 import {addSubject} from "@/lib/actions/user-actions";
 import {getAllDepartments} from "@/lib/actions/db-queries";
+import {useTeacherStore} from "@/lib/store/teacher-store";
 
 type FormSchema = z.infer<typeof addSubjectSchema>;
 
@@ -32,7 +34,9 @@ export default function AddSubjectForm({
                                            className,
                                            onCompleteChange,
                                        }: AddSubjectFormProps) {
+    const {isOnline} = useNetwork();
     const [isComplete, setIsComplete] = useState(false);
+    const teacherId = useTeacherStore((state) => state.data)?.id
 
     const queryClient = useQueryClient();
 
@@ -76,6 +80,7 @@ export default function AddSubjectForm({
             onCompleteChange?.(true);
             queryClient.invalidateQueries({queryKey: ['subjects']});
             queryClient.invalidateQueries({queryKey: ['departments']});
+            queryClient.invalidateQueries({queryKey: ['teacher', teacherId]});
         },
         onError: (error: any) => {
             toast.error(error.message || "An unexpected error occurred");
@@ -228,8 +233,8 @@ export default function AddSubjectForm({
                                 </FieldSet>
                             </FieldGroup>
 
-                            <div className="flex justify-end gap-3 pt-4">
-                                <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                            <div className="flex flex-col items-end gap-3 pt-4">
+                                <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
                                     {isPending ? (
                                         <>
                                             <CustomLoader/>&nbsp;Adding...
@@ -238,6 +243,11 @@ export default function AddSubjectForm({
                                         "Add Subject"
                                     )}
                                 </Button>
+                                {!isOnline && (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        You must be online to perform this action
+                                    </p>
+                                )}
                             </div>
                         </form>
                     </MotionDiv>

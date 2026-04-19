@@ -18,6 +18,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {getAllTeachers} from "@/lib/actions/db-queries";
 import {toast} from "sonner";
 import {addDepartment} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type FormSchema = z.infer<typeof addDepartmentSchema>;
@@ -39,6 +40,7 @@ export default function AddDepartmentForm({
                                               onCompleteChange,
                                           }: AddDepartmentFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const form = useForm<FormSchema>({
         resolver: zodResolver(addDepartmentSchema),
@@ -61,9 +63,7 @@ export default function AddDepartmentForm({
             setIsComplete(true);
             onCompleteChange?.(true);
             toast.success("Department added successfully");
-            queryClient.invalidateQueries({
-                queryKey: ['departments'],
-            })
+            queryClient.invalidateQueries({queryKey: ['departments']})
         },
         onError: (error) => {
             console.error("Error adding department:", error);
@@ -78,7 +78,7 @@ export default function AddDepartmentForm({
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false);
-        form.reset({});
+        form.reset(defaultValues);
     };
 
     return (
@@ -169,8 +169,8 @@ export default function AddDepartmentForm({
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-end pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                                <div className="flex flex-col items-end gap-3 pt-4">
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
                                         {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Saving...
@@ -179,6 +179,11 @@ export default function AddDepartmentForm({
                                             submitLabel
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

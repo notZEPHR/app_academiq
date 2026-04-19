@@ -10,13 +10,13 @@ import {teacher} from "@/drizzle/schema/teacher-schema";
 import {teacherClass} from "@/drizzle/schema/teacher-class-schema";
 import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
 import {guardian} from "@/drizzle/schema/guardian-schema";
+import {classSubject} from "@/drizzle/schema/class-subject-schema";
 
 export const GET = async () => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
+    const {role, userId, organizationId} = await apiAuthentication();
 
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
+    if (role !== "parent") {
+        return NextResponse.json({success: false, error: "Unauthorized role"}, {status: 401})
     }
 
     try {
@@ -24,10 +24,29 @@ export const GET = async () => {
             .select({
                 id: classes.id,
                 name: classes.name,
-                departmentName: department.name,
-                teacherName: user.name,
+                department: sql`
+                    json_build_object
+                    (
+                        'id',
+                    ${department.id},
+                    'name',
+                    ${department.name}
+                    )
+                `,
+                classTeacher: sql`
+                    json_build_object
+                    (
+                        'id',
+                    ${teacher.id},
+                    'name',
+                    ${user.name}
+                    )
+                `,
                 students: sql<number>`COUNT(DISTINCT
                 ${student.id}
+                )`,
+                subjects: sql<number>`COUNT(DISTINCT
+                ${classSubject.subjectId}
                 )`
             })
             .from(classes)
@@ -35,7 +54,6 @@ export const GET = async () => {
             .innerJoin(guardianStudent, eq(guardianStudent.studentId, student.id))
             .innerJoin(guardian, eq(guardian.id, guardianStudent.guardianId))
             .leftJoin(department, eq(classes.departmentId, department.id))
-            .leftJoin(teacher, eq(teacher.id, teacherClass.teacherId))
             .leftJoin(
                 teacherClass,
                 and(
@@ -43,23 +61,27 @@ export const GET = async () => {
                     eq(teacherClass.isClassHead, true)
                 )
             )
+            .leftJoin(teacher, eq(teacher.id, teacherClass.teacherId))
             .leftJoin(user, eq(user.id, teacher.userId))
-            .leftJoin(student, eq(student.classId, classes.id))
+            .leftJoin(classSubject, eq(classSubject.classId, classes.id))
             .where(
                 and(
                     eq(classes.organizationId, organizationId),
-                    eq(guardian.userId, session.user.id)
+                    eq(guardian.userId, userId)
                 )
             )
             .groupBy(
                 classes.id,
                 classes.name,
+                department.id,
                 department.name,
+                teacher.id,
                 user.name
             )
 
         return NextResponse.json({success: true, res});
     } catch (error: any) {
+        console.log("The error is:", error)
         return NextResponse.json({success: false, error: error.message}, {status: 500});
     }
 }

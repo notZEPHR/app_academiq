@@ -21,6 +21,7 @@ import {toast} from "sonner";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {getAllClasses} from "@/lib/actions/db-queries";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
+import {useNetwork} from "@/components/providers/network-provider";
 
 export type ResultsFormData = z.infer<typeof uploadResultSchema>;
 
@@ -39,6 +40,7 @@ export default function UploadResultForm({
                                              className,
                                              onCompleteChange,
                                          }: ResultsFormDataProps) {
+    const {isOnline} = useNetwork();
     const [isComplete, setIsComplete] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
@@ -248,7 +250,7 @@ export default function UploadResultForm({
                                                             <DownloadTemplateButton
                                                                 selectedClass={selectedClass}
                                                                 examName={examName}
-                                                                disabled={isUploading || isPending}
+                                                                disabled={isUploading || isPending || !isOnline}
                                                             />
                                                         </div>
                                                         <Input
@@ -295,11 +297,11 @@ export default function UploadResultForm({
                                         </div>
                                     </div>
 
-                                    <div className="flex justify-end">
+                                    <div className="flex flex-col items-end gap-3 pt-4">
                                         <Button
                                             type="submit"
                                             className="cursor-pointer"
-                                            disabled={isPending || isUploading}
+                                            disabled={isPending || isUploading || !isOnline}
                                         >
                                             {isPending ? (
                                                 <>
@@ -310,6 +312,11 @@ export default function UploadResultForm({
                                                 "Upload Results"
                                             )}
                                         </Button>
+                                        {!isOnline && (
+                                            <p className="text-xs text-yellow-600 font-medium">
+                                                You must be online to perform this action
+                                            </p>
+                                        )}
                                     </div>
                                 </FieldSet>
                             </FieldGroup>

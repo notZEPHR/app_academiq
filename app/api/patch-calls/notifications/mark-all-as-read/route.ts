@@ -8,18 +8,7 @@ import {and, eq} from "drizzle-orm";
 type MarkNotifications = Partial<typeof userNotification.$inferInsert>;
 
 export const PATCH = async () => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId} = await apiAuthentication();
 
     try {
         const markNotifications: MarkNotifications = {

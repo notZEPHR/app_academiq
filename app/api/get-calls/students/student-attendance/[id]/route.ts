@@ -1,20 +1,16 @@
 import {db} from "@/drizzle";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextRequest, NextResponse} from "next/server";
-import {eq, sql} from "drizzle-orm";
+import {and, eq, sql} from "drizzle-orm";
 import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
+import {attendanceSession} from "@/drizzle/schema/attendance-session-schema";
 
 
 export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: studentId} = await params;
 
@@ -43,7 +39,13 @@ export const GET = async (
             total: sql<number>`COUNT(*)`,
         })
         .from(studentAttendance)
-        .where(eq(studentAttendance.studentId, studentId))
+        .innerJoin(attendanceSession, eq(studentAttendance.attendanceSessionId, attendanceSession.id))
+        .where(
+            and(
+                eq(attendanceSession.organizationId, organizationId),
+                eq(studentAttendance.studentId, studentId),
+            )
+        )
         .groupBy(studentAttendance.studentId)
 
     return NextResponse.json(res)

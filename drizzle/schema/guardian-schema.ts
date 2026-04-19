@@ -24,7 +24,7 @@ export const guardian = pgTable("guardian", {
     }));
 
 export const guardianRelations = relations(guardian, ({many, one}) => ({
-    students: many(guardianStudent),
+    guardianStudents: many(guardianStudent),
     user: one(user, {
         fields: [guardian.userId],
         references: [user.id]

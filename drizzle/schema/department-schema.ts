@@ -1,5 +1,6 @@
-import {index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {boolean, index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
+import {sql} from "drizzle-orm";
 
 export const department = pgTable("department", {
         id: uuid().defaultRandom().primaryKey(),
@@ -7,6 +8,8 @@ export const department = pgTable("department", {
             .notNull()
             .references(() => organization.id, {onDelete: "cascade"}),
         name: text().notNull(),
+        archived: boolean("archived").notNull().default(false),
+        archivedAt: timestamp("archived_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -14,5 +17,8 @@ export const department = pgTable("department", {
             .notNull(),
     },
     (t) => ({
-        departmentOrg: index("department_org_idx").on(t.organizationId)
+        departmentOrg: index("department_org_idx")
+            .on(t.organizationId)
+            .where(sql`${t.archived}
+            = false`)
     }))

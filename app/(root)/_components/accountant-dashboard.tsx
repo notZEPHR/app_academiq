@@ -1,6 +1,5 @@
 import dynamic from "next/dynamic";
 import {ChartsSkeleton} from "@/components/global-skeletons";
-import StatsCardWrapper from "@/app/(root)/_components/stats-card-wrapper";
 import InfoCardWrapper from "@/app/(root)/_components/info-card-wrapper";
 
 const ChartWrapper = dynamic(
@@ -14,9 +13,9 @@ const ChartWrapper = dynamic(
 const AccountantDashboard = () => {
     return (
         <>
-            <div>
-                <StatsCardWrapper/>
-            </div>
+            {/*<div>*/}
+            {/*    <StatsCardWrapper/>*/}
+            {/*</div>*/}
 
             <div>
                 <ChartWrapper/>

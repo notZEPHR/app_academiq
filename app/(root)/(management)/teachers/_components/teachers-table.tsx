@@ -37,6 +37,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/compon
 import {TableSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getAllTeachers} from "@/lib/actions/db-queries";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type TeacherRow = {
     id: string;
@@ -146,6 +147,7 @@ export default function TeachersTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
+    const {isOnline} = useNetwork();
 
     const {data: allTeachers, isLoading} = useQuery({
         queryKey: ['teachers'],
@@ -202,9 +204,17 @@ export default function TeachersTable() {
                 </div>
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button className="cursor-pointer">
-                            <Plus className="h-4 w-4"/>
-                            <span className="action-btn">Add Teacher</span>
+                        <Button className="cursor-pointer" disabled={!isOnline}>
+                            {!isOnline ? (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    Network error
+                                </p>
+                            ) : (
+                                <>
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Add Teacher</span>
+                                </>
+                            )}
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-3xl rounded-lg p-4">

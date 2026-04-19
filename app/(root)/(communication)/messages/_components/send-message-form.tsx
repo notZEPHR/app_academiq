@@ -20,10 +20,12 @@ import {getUsersByRole} from "@/lib/actions/db-queries";
 import {sendMessage} from "@/lib/actions/user-actions";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {toast} from "sonner";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type formSchema = z.infer<typeof sendMessageSchema>
 
 interface SendMessageProps {
+    id?: string | null;
     className?: string
     onCompleteChange?: (isComplete: boolean) => void;
 }
@@ -36,10 +38,11 @@ const categories = [
     {label: "Accountants", value: "accountant"},
 ];
 
-const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
+const SendMessageForm = ({id, className, onCompleteChange}: SendMessageProps) => {
     const [isComplete, setIsComplete] = useState(false);
     const userId = useAuthStore((state) => state.user?.id)
     const queryClient = useQueryClient();
+    const {isOnline} = useNetwork();
 
 
     const defaultValues: formSchema = {
@@ -64,11 +67,12 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
 
 
     const {data, isLoading} = useQuery({
-        queryKey: ['users', selectedCategory],
+        queryKey: ['users', selectedCategory, id],
         queryFn: async ({queryKey}) => {
             const selectedCategory = queryKey[1];
+            const recipientId = queryKey[2];
             if (!selectedCategory) return Promise.resolve([]);
-            return getUsersByRole(selectedCategory);
+            return getUsersByRole(selectedCategory, recipientId);
         },
         enabled: isCategorySelected,
         staleTime: 7 * 24 * 60 * 60 * 1000,
@@ -97,6 +101,12 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
         }
     })
     useEffect(() => {
+        if (id) {
+            setValue("category", "parent")
+        }
+    }, [id, setValue]);
+
+    useEffect(() => {
         if (
             selectedCategory !== "admin"
             && selectedCategory !== "parent"
@@ -119,7 +129,7 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
     }
 
     return (
-        <div className={cn("w-full mx-auto p-6 rounded-lg bg-card/40", className)}>
+        <div className={cn("w-full max-h-[60vh] overflow-y-auto mx-auto p-6 rounded-lg bg-card/40", className)}>
             {!isComplete ? (
                 <>
                     <AnimatePresence mode="wait">
@@ -264,9 +274,9 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-between pt-4">
+                                <div className="flex flex-col items-end gap-3 pt-4">
                                     <Button className="cursor-pointer" type="submit"
-                                            disabled={isPending || !isCategorySelected}>
+                                            disabled={isPending || !isCategorySelected || !isOnline}>
                                         {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Sending...
@@ -275,6 +285,11 @@ const SendMessageForm = ({className, onCompleteChange}: SendMessageProps) => {
                                             "Send Message"
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

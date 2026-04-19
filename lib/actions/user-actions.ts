@@ -136,6 +136,27 @@ export const addGrades = async ({organizationId, gradeScale}: { organizationId: 
     return res
 }
 
+export const updateGradesScale = async (gradeScale: Array<Pick<Grade, "letterGrade" | "minScore" | "maxScore">>) => {
+    const res = await fetch("/api/patch-calls/grades/update-grade-scale", {
+        method: "PATCH",
+        headers: {"content-type": "application/json"},
+        body: JSON.stringify({gradeScale}),
+    })
+
+    const resData = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+        const message =
+            (resData as any)?.error?.formErrors?.[0] ||
+            (resData as any)?.error?.message ||
+            (resData as any)?.error ||
+            "Failed to update grades";
+        throw new Error(message);
+    }
+
+    return resData;
+}
+
 
 type TeacherData = {
     name: string
@@ -729,6 +750,8 @@ type ExamData = {
     description?: string
 }
 export const addExam = async (data: Omit<ExamData, "id">) => {
+    console.log("the exam data is:", data)
+
     const res = await fetch('/api/post-calls/exams/add-exam', {
         method: 'POST',
         body: JSON.stringify({data}),
@@ -1128,6 +1151,25 @@ export const addRecord = async (data: Record) => {
     return resData
 }
 
+type BehaviourNote = {
+    studentId: string,
+    note: string;
+    type: string
+}
+export const addBehaviourNote = async (data: BehaviourNote) => {
+    const response = await fetch('/api/post-calls/students/add-behaviour-note', {
+        method: 'POST',
+        headers: {"content-type": "application/json"},
+        body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || response.statusText || 'An unexpected error occurred')
+    }
+
+    return await response.json();
+}
 
 export const markAllNotificationsAsRead = async () => {
     const res = await fetch("api/patch-calls/notifications/mark-all-as-read", {

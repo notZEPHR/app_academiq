@@ -26,12 +26,7 @@ const normalizeSubjectKey = (value: string) => {
 }
 
 export const POST = async (req: NextRequest) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const formData = await req.formData();
     const name = formData.get("name") as string;
@@ -342,7 +337,7 @@ export const POST = async (req: NextRequest) => {
                 .insert(recentActivity)
                 .values({
                     organizationId,
-                    userId: session.session.userId,
+                    userId,
                     title: `Uploaded ${name} results for class ${className}`,
                     type: "result.uploaded"
                 })

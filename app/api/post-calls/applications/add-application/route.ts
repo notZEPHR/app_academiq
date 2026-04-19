@@ -1,7 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {auth} from "@/lib/auth/auth";
-import {headers} from "next/headers";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
 import crypto from "crypto";
@@ -12,20 +10,13 @@ import {z} from "zod";
 import {ApplicationGuardian} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 import {normalizePhoneNumber} from "@/lib/utils";
+import {apiAuthentication} from "@/lib/server/api-authentication";
+
+type NewApplication = typeof application.$inferInsert
+type NewApplicationGuardian = typeof applicationGuardian.$inferInsert
 
 export const POST = async (req: NextRequest) => {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    });
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const organizationId = session.session.activeOrganizationId;
-    if (!organizationId) {
-        return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const formData = await req.formData()
 
@@ -131,9 +122,6 @@ export const POST = async (req: NextRequest) => {
 
         // Insert application into database
         await db.transaction(async (tx) => {
-            type NewApplication = typeof application.$inferInsert
-            type NewApplicationGuardian = typeof applicationGuardian.$inferInsert
-
             const newApplication: NewApplication = {
                 organizationId,
                 applicationNumber: validatedData.applicationNumber,
@@ -180,7 +168,7 @@ export const POST = async (req: NextRequest) => {
                     .insert(recentActivity)
                     .values({
                         organizationId,
-                        userId: session.user.id,
+                        userId,
                         title: `Added ${name}'s application`,
                         type: "application.added"
                     })

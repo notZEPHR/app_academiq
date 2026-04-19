@@ -18,6 +18,7 @@ import {toast} from "sonner";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {editAnnouncement} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editAnnouncementSchema>;
 
@@ -51,6 +52,7 @@ export default function EditAnnouncementForm({
                                              }: EditAnnouncementFormProps) {
     const open = useAnnouncementStore((s) => s.open)
     const closeDialog = useAnnouncementStore((s) => s.closeDialog)
+    const {isOnline} = useNetwork();
 
     const defaultValues: FormSchema = {
         id: initialData.id,
@@ -323,11 +325,11 @@ export default function EditAnnouncementForm({
                     </FieldSet>
                 </FieldGroup>
 
-                <div className="flex justify-between pt-4">
+                <div className="flex flex-col items-end gap-3 pt-4">
                     <Button
                         className="cursor-pointer"
                         type="submit"
-                        disabled={isPending}
+                        disabled={isPending || !isOnline}
                     >
                         {isPending ? (
                             <>
@@ -338,6 +340,11 @@ export default function EditAnnouncementForm({
                             "Submit"
                         )}
                     </Button>
+                    {!isOnline && (
+                        <p className="text-xs text-yellow-600 font-medium">
+                            You must be online to perform this action
+                        </p>
+                    )}
                 </div>
             </form>
         </div>

@@ -3,26 +3,29 @@ import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
 import {member, user} from "@/drizzle/schema/auth-schema";
 import {and, eq} from "drizzle-orm";
+import {guardian} from "@/drizzle/schema/guardian-schema";
 
 export const GET = async (
-    _req: Request,
+    req: Request,
     {params}: { params: Promise<{ role: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-    const userId = session.session.userId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {role} = await params;
     if (!role) {
         return NextResponse.json({success: false, error: "Role is required"})
+    }
+
+    const {searchParams} = new URL(req.url);
+    const id = searchParams.get("id") ?? ""
+
+    const filters = [
+        eq(member.organizationId, organizationId),
+        eq(member.userRole, role),
+    ]
+
+    if (id) {
+        filters.push(eq(guardian.id, id))
     }
 
     const res = await db
@@ -35,11 +38,12 @@ export const GET = async (
             member,
             eq(user.id, member.userId)
         )
+        .innerJoin(
+            guardian,
+            eq(guardian.userId, user.id)
+        )
         .where(
-            and(
-                eq(member.organizationId, organizationId),
-                eq(member.userRole, role)
-            )
+            and(...filters)
         )
 
     return NextResponse.json({success: true, res})

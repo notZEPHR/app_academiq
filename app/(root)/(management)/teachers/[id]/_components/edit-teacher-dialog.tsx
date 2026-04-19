@@ -21,6 +21,7 @@ import {toast} from "sonner";
 import {removeTeacherImage, updateTeacherData} from "@/lib/actions/user-actions";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editTeacherSchema>;
 
@@ -42,6 +43,7 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
     // const teacher = useTeacherStore((s) => s.data)
     const [previewUrl, setPreviewUrl] = useState<string>(teacher?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const {isOnline} = useNetwork()
 
     // Access department and setDepartment from store
     // const setDepartment = useDepartmentStore((state) => state.setDepartment)
@@ -89,7 +91,7 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
     });
 
     const {data: departmentSubjects, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['department-subjects'],
+        queryKey: ['departments', 'subjects'],
         queryFn: getDepartmentSubjects,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
@@ -157,9 +159,8 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
         onSuccess: () => {
             closeDialog();
             toast.success("Teacher profile updated!")
-            queryClient.invalidateQueries({
-                queryKey: ["teacher", id]
-            })
+            queryClient.invalidateQueries({queryKey: ["teacher", id]})
+            queryClient.invalidateQueries({queryKey: ["subjects", id, "teacher-subjects"]})
         },
         onError: (error) => {
             toast.error(error.message || "Failed to update teacher profile.")
@@ -547,18 +548,25 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
                             >
                                 Cancel
                             </Button>
-                            <Button
-                                type="submit"
-                                disabled={updatingTeacherInfo || removingImage}
-                                className="cursor-pointer"
-                            >
-                                {updatingTeacherInfo || removingImage ? (
-                                    <>
-                                        <CustomLoader className="h-4 w-4"/>
-                                        <span className="ml-2">Saving</span>
-                                    </>
-                                ) : "Save changes"}
-                            </Button>
+                            <div className="flex flex-col items-end gap-3 pt-4">
+                                <Button
+                                    type="submit"
+                                    disabled={updatingTeacherInfo || removingImage || !isOnline}
+                                    className="cursor-pointer"
+                                >
+                                    {updatingTeacherInfo || removingImage ? (
+                                        <>
+                                            <CustomLoader className="h-4 w-4"/>
+                                            <span className="ml-2">Saving</span>
+                                        </>
+                                    ) : "Save changes"}
+                                </Button>
+                                {!isOnline && (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        You must be online to perform this action
+                                    </p>
+                                )}
+                            </div>
                         </div>
                     </form>
                 </div>

@@ -10,12 +10,7 @@ import {teacher} from "@/drizzle/schema/teacher-schema";
 
 
 export const GET = async () => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const res = await db
         .select({

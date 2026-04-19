@@ -19,6 +19,7 @@ import {toast} from "sonner";
 import {removeStudentImage, updateStudentData} from "@/lib/actions/user-actions";
 import {getAllClasses} from "@/lib/actions/db-queries";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type FormSchema = z.infer<typeof editStudentSchema>;
 
@@ -40,6 +41,7 @@ export function EditStudentDialog(student: EditStudentProps) {
     const closeDialog = useStudentStore((s) => s.closeDialog)
     const [previewUrl, setPreviewUrl] = useState<string>(student.student.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const {isOnline} = useNetwork();
 
     const {data: allClasses} = useQuery({
         queryKey: ['all-classes'],
@@ -363,10 +365,14 @@ export function EditStudentDialog(student: EditStudentProps) {
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={updatingStudent || removingImage}
+                                disabled={updatingStudent || removingImage || !isOnline}
                                 className="cursor-pointer"
                             >
-                                {updatingStudent ? "Saving..." : "Save changes"}
+                                {!isOnline ? (
+                                    <p className="text-xs text-yellow-600 font-medium">
+                                        Network error
+                                    </p>
+                                ) : updatingStudent ? "Saving..." : "Save changes"}
                             </Button>
                         </div>
                     </form>

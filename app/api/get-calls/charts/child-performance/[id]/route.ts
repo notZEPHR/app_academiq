@@ -1,5 +1,5 @@
 import {db} from "@/drizzle";
-import {and, eq} from "drizzle-orm";
+import {and, eq, sql} from "drizzle-orm";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextRequest, NextResponse} from "next/server";
 import {subject} from "@/drizzle/schema/subject-schema";
@@ -9,12 +9,7 @@ export const GET = async (
     _req: NextRequest,
     {params}: { params: Promise<{ id: string }> }
 ) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {id: studentId} = await params;
 
@@ -24,8 +19,12 @@ export const GET = async (
 
     const res = await db
         .select({
-            subject: subject.name,
-            score: studentGrade.score
+            name: subject.name,
+            score: sql<number>`ROUND
+            (AVG(
+            ${studentGrade.score}
+            )
+            )`
         })
         .from(studentGrade)
         .innerJoin(subject, eq(subject.id, studentGrade.subjectId))
@@ -36,6 +35,7 @@ export const GET = async (
             )
         )
         .orderBy(subject.name)
+        .groupBy(subject.name)
 
     return NextResponse.json({success: true, res})
 }

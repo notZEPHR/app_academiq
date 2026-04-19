@@ -20,6 +20,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {updateAttendance} from "@/lib/actions/user-actions";
 import {Textarea} from "@/components/ui/textarea";
+import {useNetwork} from "@/components/providers/network-provider";
 
 export type EditAttendanceFormData = z.infer<typeof editAttendanceSchema>;
 
@@ -52,6 +53,7 @@ export default function EditAttendanceForm({
                                                onCompleteChange
                                            }: EditAttendanceFormProps) {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const defaultValues: EditAttendanceFormData = useMemo(() => {
         return {
@@ -242,9 +244,13 @@ export default function EditAttendanceForm({
                                         <Button
                                             type="submit"
                                             className="cursor-pointer"
-                                            disabled={isPending || !selectedAttendance}
+                                            disabled={isPending || !selectedAttendance || !isOnline}
                                         >
-                                            {isPending ? (
+                                            {!isOnline ? (
+                                                <p className="text-xs text-yellow-600 font-medium">
+                                                    Network error
+                                                </p>
+                                            ) : isPending ? (
                                                 <>
                                                     <CustomLoader/>&nbsp;Saving...
                                                 </>

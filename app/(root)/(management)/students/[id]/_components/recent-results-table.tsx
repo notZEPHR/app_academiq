@@ -12,7 +12,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {ChevronLeft, ChevronRight, FileTextIcon} from "lucide-react";
+import {ChevronLeft, ChevronRight} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
@@ -20,9 +20,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/
 import {Badge} from "@/components/ui/badge";
 import {capitalizeFirstLetter, cn} from "@/lib/utils";
 import {Grades, ResultsEntry} from "@/types/utils";
-import {gradeStatusConfig} from "@/constants/utils";
-import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,} from "@/components/ui/tooltip";
-import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import {getGradeBadgeConfig} from "@/constants/utils";
 import {Input} from "@/components/ui/input";
 import {TableSkeleton} from "@/components/global-skeletons";
 
@@ -34,7 +32,7 @@ interface RecentResultsProps {
 type StudentResultsTable = ResultsEntry;
 
 function StatusBadge({grade}: { grade: Grades }) {
-    const config = gradeStatusConfig[grade];
+    const config = getGradeBadgeConfig(grade);
     return (
         <Badge variant="outline" className={cn("border-0", config.className)}>
             {config.label}
@@ -46,8 +44,6 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
-    const [_selectedResult, setSelectedResult] = useState<string | null>(null);
-    const [open, setOpen] = useState(false);
 
     const tableState = useMemo(
         () => ({
@@ -57,11 +53,6 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
         }),
         [sorting, rowSelection, globalFilter]
     )
-
-    const handleView = (results: string) => {
-        setSelectedResult(results);
-        setOpen(true)
-    }
 
     const columns: ColumnDef<StudentResultsTable>[] = [
         {
@@ -118,33 +109,6 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
                 <span className="font-medium">{`${row.getValue("score")}%`}</span>
             ),
         },
-        {
-            id: "actions",
-            cell: () => {
-                const results = "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf";
-
-                return (
-                    <TooltipProvider>
-                        <div className="flex justify-end gap-1 text-right">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        className="cursor-pointer h-8 w-8"
-                                        onClick={() => handleView(results)}
-                                        disabled={loadingResults}
-                                    >
-                                        <FileTextIcon className="size-4"/>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Generate Results</TooltipContent>
-                            </Tooltip>
-                        </div>
-                    </TooltipProvider>
-                );
-            },
-        },
     ];
 
     // eslint-disable-next-line react-hooks/incompatible-library
@@ -178,15 +142,6 @@ export default function RecentResultsTable({studentResults, loadingResults}: Rec
 
     return (
         <div className="space-y-6">
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-5xl w-[90vw] max-sm:rounded-lg">
-                    <DialogHeader>
-                        <DialogTitle></DialogTitle>
-                        <DialogDescription></DialogDescription>
-                    </DialogHeader>
-                    {/*<ResultsPreview className="contents" document={selectedResult}/>*/}
-                </DialogContent>
-            </Dialog>
             <Card>
                 <div className="w-full space-y-4 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

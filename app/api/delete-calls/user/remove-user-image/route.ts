@@ -8,17 +8,7 @@ import {apiAuthentication} from "@/lib/server/api-authentication";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
 export const DELETE = async () => {
-    const session = await apiAuthentication();
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {session, organizationId} = await apiAuthentication();
 
     const fileUrl = session.user.image;
 

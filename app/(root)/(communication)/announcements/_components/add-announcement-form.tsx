@@ -22,6 +22,7 @@ import {addAnnouncement} from "@/lib/actions/user-actions";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type FormSchema = z.infer<typeof addAnnouncementSchema>
@@ -44,6 +45,7 @@ interface AnnouncementFormProps {
 export default function AddAnnouncementForm({className, onCompleteChange}: AnnouncementFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const userId = useAuthStore((state) => state.user?.id)
+    const {isOnline} = useNetwork();
 
     const {data: role} = useQuery({
         queryKey: ["user_role", userId],
@@ -345,8 +347,8 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-between pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={isPending}>
+                                <div className="flex flex-col items-end gap-3 pt-4">
+                                    <Button className="cursor-pointer" type="submit" disabled={isPending || !isOnline}>
                                         {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
@@ -355,6 +357,11 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                                             "Submit"
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

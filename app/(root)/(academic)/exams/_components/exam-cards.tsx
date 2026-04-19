@@ -106,7 +106,7 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
     }, [examItem])
 
 
-    const classes = examItem.classes.map(c => c.name);
+    const classes = user_role === "admin" ? examItem.classes.map(c => c.name) : [];
 
     const queryClient = useQueryClient();
     const {mutate: deleteExam, isPending: deletingExam} = useMutation({
@@ -264,12 +264,14 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                                             {formatTime(examItem.startTime)} - {formatTime(examItem.endTime)}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Users className="h-4 w-4 text-muted-foreground"/>
-                                        <span className="text-sm">
-                                            <ClassList names={classes}/>
-                                        </span>
-                                    </div>
+                                    {user_role === "admin" && (
+                                        <div className="flex items-center gap-2">
+                                            <Users className="h-4 w-4 text-muted-foreground"/>
+                                            <span className="text-sm">
+                                                <ClassList names={classes}/>
+                                            </span>
+                                        </div>
+                                    )}
                                     {examItem.description && (
                                         <div className="flex items-start gap-2">
                                             <NotebookPen className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"/>

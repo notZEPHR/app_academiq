@@ -1,7 +1,9 @@
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle} from "@/components/ui/empty";
-import {Phone} from "lucide-react";
+import {DoorOpen, Phone} from "lucide-react";
+import {SignOutForServer} from "@/lib/server/sign-out-for-server";
 
-const NoOrganization = () => {
+
+const NoOrganization = async () => {
     return (
         <main
             className="relative flex min-h-screen w-full items-center justify-center overflow-hidden
@@ -25,6 +27,15 @@ const NoOrganization = () => {
                             <Phone className="h-5 w-5"/>
                             Contact Support
                         </a>
+                        <form action={SignOutForServer}>
+                            <button
+                                type="submit"
+                                className="flex items-center gap-2 bg-destructive hover:bg-destructive/70 text-background px-5 py-2 rounded font-semibold cursor-pointer"
+                            >
+                                <DoorOpen className="h-5 w-5"/>
+                                Log out
+                            </button>
+                        </form>
                     </div>
                 </EmptyContent>
             </Empty>

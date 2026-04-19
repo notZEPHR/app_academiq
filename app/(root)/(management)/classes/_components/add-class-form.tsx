@@ -17,6 +17,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {getDepartmentTeachers} from "@/lib/actions/db-queries";
 import {addClass} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type formSchema = z.infer<typeof addClassSchema>
@@ -28,7 +29,7 @@ interface ClassFormProps {
 }
 
 export default function AddClassForm({departmentId, className, onCompleteChange}: ClassFormProps) {
-
+    const {isOnline} = useNetwork();
     const [isComplete, setIsComplete] = useState(false);
 
     const defaultValues: formSchema = {
@@ -44,7 +45,7 @@ export default function AddClassForm({departmentId, className, onCompleteChange}
     });
 
     const {data: departmentsTeachers, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments-teachers'],
+        queryKey: ['departments', 'teachers'],
         queryFn: getDepartmentTeachers,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -237,8 +238,9 @@ export default function AddClassForm({departmentId, className, onCompleteChange}
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-between pt-4">
-                                    <Button className="cursor-pointer" type="submit" disabled={addingClass}>
+                                <div className="flex flex-col items-end gap-3 pt-4">
+                                    <Button className="cursor-pointer" type="submit"
+                                            disabled={addingClass || !isOnline}>
                                         {addingClass ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
@@ -247,6 +249,11 @@ export default function AddClassForm({departmentId, className, onCompleteChange}
                                             "Submit"
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

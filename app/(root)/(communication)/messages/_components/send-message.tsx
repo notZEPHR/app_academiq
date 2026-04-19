@@ -1,6 +1,6 @@
 "use client"
 
-import {useState} from 'react'
+import React, {useState} from 'react'
 import {Button} from "@/components/ui/button";
 import {Send} from "lucide-react";
 import {
@@ -12,22 +12,47 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import SendMessageForm from "./send-message-form";
+import {useSearchParams} from "next/navigation";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 const SendMessage = () => {
+    const [open, setOpen] = useState(false)
     const [isFormComplete, setIsFormComplete] = useState(false);
+    const {isOnline} = useNetwork();
+
+    const searchParams = useSearchParams()
+    const id = searchParams.get('recipient')
+
+    React.useEffect(() => {
+        if (id) {
+            setOpen(true)
+        }
+    }, [searchParams, id])
 
     return (
         <div className="flex items-center justify-between">
-            <Dialog onOpenChange={(open) => {
-                if (!open) {
-                    setIsFormComplete(false);
+            <Dialog
+                open={open}
+                onOpenChange={(value) => {
+                    setOpen(value);
+                    if (!value) {
+                        setIsFormComplete(false);
+                    }
                 }
-            }}>
+                }>
                 <DialogTrigger asChild>
-                    <Button className="cursor-pointer">
-                        <Send className="h-4 w-4"/>
-                        <span className="action-btn">New Message</span>
+                    <Button className="cursor-pointer" disabled={!isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : (
+                            <>
+                                <Send className="h-4 w-4"/>
+                                <span className="action-btn">New Message</span>
+                            </>
+                        )}
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-4">
@@ -40,6 +65,7 @@ const SendMessage = () => {
                         </DialogHeader>
                     )}
                     <SendMessageForm
+                        id={id}
                         className="shadow-none bg-transparent"
                         onCompleteChange={setIsFormComplete}
                     />

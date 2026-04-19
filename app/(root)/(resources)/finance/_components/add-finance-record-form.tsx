@@ -18,6 +18,7 @@ import {FeeSection} from "@/app/(root)/(resources)/finance/_components/fee-secti
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {addRecord} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 export type FormSchema = z.infer<typeof uploadFinanceRecordSchema>
 
@@ -28,6 +29,7 @@ interface RecordFormProps {
 
 const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) => {
     const [isComplete, setIsComplete] = useState(false);
+    const {isOnline} = useNetwork();
 
     const getDefaultValues = (type: string): FormSchema => {
         switch (type) {
@@ -175,9 +177,9 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
                                     </FieldSet>
                                 </FieldGroup>
 
-                                <div className="flex justify-between pt-4">
+                                <div className="flex flex-col items-end gap-3 pt-4">
                                     <Button className="cursor-pointer" type="submit"
-                                            disabled={isPending}>
+                                            disabled={isPending || !isOnline}>
                                         {isPending ? (
                                             <>
                                                 <CustomLoader/>&nbsp;Submitting...
@@ -186,6 +188,11 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
                                             "Submit"
                                         )}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </div>
                             </form>
                         </MotionDiv>

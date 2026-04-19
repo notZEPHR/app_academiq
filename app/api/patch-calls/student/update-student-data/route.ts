@@ -1,7 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {auth} from "@/lib/auth/auth";
-import {headers} from "next/headers";
 import {and, eq, sql} from "drizzle-orm";
 import {s3} from "@/lib/cloudflare/s3-client";
 import {DeleteObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
@@ -9,22 +7,10 @@ import {student} from "@/drizzle/schema/student-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 import {Gender, Status} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
+import {apiAuthentication} from "@/lib/server/api-authentication";
 
 export const PATCH = async (req: NextRequest) => {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    });
-
-    if (!session?.user) {
-        return NextResponse.json({error: "Unauthorized"}, {status: 401});
-    }
-
-    const organizationId = session.session.activeOrganizationId;
-    if (!organizationId) {
-        return NextResponse.json({error: "Organization doesn't exist"}, {status: 400})
-    }
-
-    const userId = session.user.id;
+    const {userId, organizationId} = await apiAuthentication();
 
     const formData = await req.formData()
 

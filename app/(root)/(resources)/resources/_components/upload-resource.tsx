@@ -12,9 +12,11 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import UploadResourceForm from "./upload-resource-form";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const UploadResource = () => {
     const [isFormComplete, setIsFormComplete] = React.useState(false);
+    const {isOnline} = useNetwork();
 
     return (
         <div className="flex items-center justify-between">
@@ -24,9 +26,17 @@ const UploadResource = () => {
                 }
             }}>
                 <DialogTrigger asChild>
-                    <Button className="cursor-pointer">
-                        <Upload className="h-4 w-4"/>
-                        <span className="action-btn">Upload Resource</span>
+                    <Button className="cursor-pointer" disabled={!isOnline}>
+                        {!isOnline ? (
+                            <p className="text-xs text-yellow-600 font-medium">
+                                Network error
+                            </p>
+                        ) : (
+                            <>
+                                <Upload className="h-4 w-4"/>
+                                <span className="action-btn">Upload Resource</span>
+                            </>
+                        )}
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="rounded-lg p-6 max-w-xl space-y-4">

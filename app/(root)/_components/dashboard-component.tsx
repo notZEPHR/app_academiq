@@ -15,9 +15,20 @@ import {DashboardSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 
-const RoleContext = createContext<Role | null>(null);
+type ContextType = {
+    role: Role;
+    userId?: string;
+}
 
-export const useRole = () => useContext(RoleContext);
+const RoleContext = createContext<ContextType | null>(null);
+
+export const useUserData = () => {
+    const context = useContext(RoleContext);
+    if (!context) {
+        throw new Error("useData must be used within a RoleProvider");
+    }
+    return context;
+}
 
 const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
     admin: AdminDashboard,
@@ -35,8 +46,10 @@ const DashboardComponent = () => {
     const isOrgLoading = useOrgStore((state) => state.isLoading);
     const {data, isPending} = authClient.useSession()
 
+    const userId = data?.user.id
+
     const {data: role} = useQuery({
-        queryKey: ["user_role", data?.user?.id],
+        queryKey: ["user_role", userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
         enabled: !!data,
@@ -80,8 +93,12 @@ const DashboardComponent = () => {
 
     const DashboardByRole = DASHBOARD_BY_ROLE[user_role]
 
+    const value: ContextType = {
+        role: user_role,
+        userId: userId,
+    }
     return (
-        <RoleContext.Provider value={user_role}>
+        <RoleContext.Provider value={value}>
             <DashboardByRole/>
         </RoleContext.Provider>
     )

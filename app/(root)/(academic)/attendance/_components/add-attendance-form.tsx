@@ -25,6 +25,7 @@ import {getAllClasses, getClassStudents} from "@/lib/actions/db-queries";
 import {toast} from "sonner";
 import {markAttendance} from "@/lib/actions/user-actions";
 import {AttendanceNamesSkeleton} from "@/components/global-skeletons";
+import {useNetwork} from "@/components/providers/network-provider";
 
 export type AttendanceFormData = z.infer<typeof addAttendanceSchema>;
 
@@ -40,6 +41,7 @@ const defaultValues: AttendanceFormData = {
 };
 
 export default function AddAttendanceForm({className, onCompleteChange}: AttendanceFormProps) {
+    const {isOnline} = useNetwork()
     const [isComplete, setIsComplete] = useState(false);
     const [noteState, setNoteState] = useState<{
         student: string | null;
@@ -402,16 +404,21 @@ export default function AddAttendanceForm({className, onCompleteChange}: Attenda
                                         </FieldSet>
                                     )}
 
-                                    <div className="flex justify-end">
+                                    <div className="flex flex-col items-end gap-3 pt-4">
                                         <Button type="submit"
                                                 className="cursor-pointer"
-                                                disabled={isPending || !selectedClass}>
+                                                disabled={isPending || !selectedClass || !isOnline}>
                                             {isPending ? (
                                                 <>
                                                     <CustomLoader/>&nbsp;Saving...
                                                 </>
                                             ) : "Save Attendance"}
                                         </Button>
+                                        {!isOnline && (
+                                            <p className="text-xs text-yellow-600 font-medium">
+                                                You must be online to perform this action
+                                            </p>
+                                        )}
                                     </div>
                                 </FieldSet>
                             </FieldGroup>

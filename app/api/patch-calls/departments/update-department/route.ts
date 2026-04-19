@@ -7,15 +7,10 @@ import {teacher} from "@/drizzle/schema/teacher-schema";
 import {departmentHead} from "@/drizzle/schema/department-head-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
+type UpdatedDepartment = typeof department.$inferInsert;
+
 export const PATCH = async (req: Request) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -43,12 +38,13 @@ export const PATCH = async (req: Request) => {
             }
 
             // Update department name
+            const updatedDepartment: UpdatedDepartment = {
+                organizationId,
+                name,
+                updatedAt: new Date()
+            }
             await tx.update(department)
-                .set({
-                    organizationId,
-                    name,
-                    updatedAt: new Date()
-                })
+                .set(updatedDepartment)
                 .where(and(
                     eq(department.id, id),
                     eq(department.organizationId, organizationId)

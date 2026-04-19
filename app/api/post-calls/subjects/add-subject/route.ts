@@ -6,19 +6,12 @@ import {classSubject} from "@/drizzle/schema/class-subject-schema";
 import {teacherSubject} from "@/drizzle/schema/teacher-subject-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 
+type NewSubject = typeof subject.$inferInsert;
+type NewClassSubject = typeof classSubject.$inferInsert;
+type NewTeacherSubject = typeof teacherSubject.$inferInsert;
+
 export const POST = async (req: Request) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -33,37 +26,40 @@ export const POST = async (req: Request) => {
 
     try {
         await db.transaction(async (tx) => {
-            const [newSubject] = await tx.insert(subject)
-                .values({
-                    name,
-                    organizationId,
-                    departmentId,
-                })
+            const newSubject: NewSubject = {
+                name,
+                organizationId,
+                departmentId
+            }
+            const [newSubjectRes] = await tx.insert(subject)
+                .values(newSubject)
                 .returning({id: subject.id})
 
-            if (!newSubject) {
+            if (!newSubjectRes) {
                 throw new Error("Failed to insert subject")
             }
-            const subjectId = newSubject.id;
+            const subjectId = newSubjectRes.id;
 
             // Insert classes
             if (classes.length > 0) {
-                await tx.insert(classSubject).values(
-                    classes.map((classId) => ({
-                        subjectId,
-                        classId
-                    }))
-                );
+                const newClassSubject: NewClassSubject[] = classes.map((classId) => ({
+                    subjectId,
+                    classId,
+                }))
+                await tx
+                    .insert(classSubject)
+                    .values(newClassSubject);
             }
 
             // Insert teachers
             if (teachers.length > 0) {
-                await tx.insert(teacherSubject).values(
-                    teachers.map((teacherId) => ({
-                        subjectId,
-                        teacherId
-                    }))
-                );
+                const newTeacherSubject: NewTeacherSubject[] = teachers.map((teacherId) => ({
+                    subjectId,
+                    teacherId
+                }))
+                await tx
+                    .insert(teacherSubject)
+                    .values(newTeacherSubject);
             }
 
             await tx

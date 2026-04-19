@@ -20,7 +20,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/
 import {Badge} from "@/components/ui/badge";
 import {cn} from "@/lib/utils";
 import {Grades, Result} from "@/types/utils";
-import {gradeStatusConfig} from "@/constants/utils";
+import {getGradeBadgeConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,} from "@/components/ui/tooltip";
 import CustomLoader from "@/components/custom-loader";
 import dynamic from "next/dynamic";
@@ -54,7 +54,7 @@ const data: Result[] = [
 ];
 
 function StatusBadge({grade}: { grade: Grades }) {
-    const config = gradeStatusConfig[grade];
+    const config = getGradeBadgeConfig(grade);
     return (
         <Badge variant="outline" className={cn("border-0", config.className)}>
             {config.label}

@@ -179,15 +179,15 @@ export const addTeacherSchema = z.object({
     email: z
         .email("Invalid email address")
         .transform(v => v.toLowerCase()),
+    phone: z
+        .string()
+        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
     gender: z
         .enum(["male", "female"])
         .optional(),
     nida: z
         .string()
         .regex(/^\d{20}$/, "NIDA must be 20 digits"),
-    phone: z
-        .string()
-        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
     dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
@@ -246,17 +246,6 @@ export const editTeacherSchema = z.object({
     dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
-    address: z
-        .string()
-        .min(5, "Address must be at least 5 characters")
-        .transform(v => v.toLowerCase()),
-    region: z
-        .string()
-        .min(2, "Region must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    zipCode: z
-        .string()
-        .optional(),
     image: z
         .union([
             z
@@ -270,6 +259,17 @@ export const editTeacherSchema = z.object({
                     "Only JPEG, JPG, PNG, SVG and GIF files are allowed"),
             z.string(),
         ])
+        .optional(),
+    address: z
+        .string()
+        .min(5, "Address must be at least 5 characters")
+        .transform(v => v.toLowerCase()),
+    region: z
+        .string()
+        .min(2, "Region must be at least 2 characters")
+        .transform(v => v.toLowerCase()),
+    zipCode: z
+        .string()
         .optional(),
     hireDate: z
         .string()
@@ -369,7 +369,7 @@ export const gradeScaleSchema = z.array(
         grades.forEach((g, i) => {
             if (g.minScore >= g.maxScore) {
                 ctx.addIssue({
-                    path: [i, "min"],
+                    path: [i, "minScore"],
                     message: "Minimum value must be less than maximum value",
                     code: "custom",
                 })
@@ -381,7 +381,7 @@ export const gradeScaleSchema = z.array(
             const gradeUpper = g.letterGrade.trim().toUpperCase();
             if (seen.has(gradeUpper)) {
                 ctx.addIssue({
-                    path: [i, "grade"],
+                    path: [i, "letterGrade"],
                     message: "Duplicate grade",
                     code: "custom",
                 });
@@ -399,7 +399,7 @@ export const gradeScaleSchema = z.array(
             if (!curr || !prev) continue;
             if (curr.minScore <= prev.maxScore) {
                 ctx.addIssue({
-                    path: [curr.index, "min"],
+                    path: [curr.index, "minScore"],
                     message: `Overlaps with grade ${prev?.letterGrade}`,
                     code: "custom"
                 });
@@ -600,7 +600,7 @@ export const editExamSchema = z.object({
         const startParts = data.startTime.split(':')
         const endParts = data.endTime.split(':')
 
-        if (startParts.length !== 2 || endParts.length !== 2) {
+        if (startParts.length < 2 || endParts.length < 2) {
             ctx.addIssue({
                 code: "custom",
                 message: "Invalid time format",

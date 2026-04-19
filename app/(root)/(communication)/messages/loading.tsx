@@ -1,8 +1,7 @@
 import {Skeleton} from "@/components/ui/skeleton";
-import {Search, Send} from "lucide-react";
+import {Search} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {Card, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
-import {Button} from "@/components/ui/button";
 
 const Loading = () => {
     return (
@@ -14,10 +13,7 @@ const Loading = () => {
                     </h1>
                     <Skeleton className="h-4 w-[250px]"/>
                 </div>
-                <Button disabled>
-                    <Send className="h-4 w-4"/>
-                    <span className="action-btn">New Message</span>
-                </Button>
+                <Skeleton className="h-9 w-[250px]"/>
             </div>
             <div className="grid gap-4 lg:grid-cols-3">
                 <Card className="lg:col-span-1 order-2 lg:order-1">

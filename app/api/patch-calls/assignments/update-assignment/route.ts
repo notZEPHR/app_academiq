@@ -7,19 +7,11 @@ import {classAssignment} from "@/drizzle/schema/class-assignment-schema";
 import {editAssignmentSchema} from "@/lib/formSchemas";
 import {and, eq, inArray} from "drizzle-orm";
 
+type UpdatedAssignment = Partial<typeof assignment.$inferInsert>
+type NewClassAssignment = typeof classAssignment.$inferInsert
+
 export const PATCH = async (req: Request) => {
-    const session = await apiAuthentication();
-    if (!session?.user) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
-
-    const userId = session.session.userId;
-
-    const organizationId = session.session.activeOrganizationId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
 
@@ -35,13 +27,14 @@ export const PATCH = async (req: Request) => {
 
     try {
         await db.transaction(async (tx) => {
+            const updatedAssignment: UpdatedAssignment = {
+                name,
+                description: description ? description : "",
+                deadlineDate: new Date(deadlineDate),
+                status: null
+            }
             await tx.update(assignment)
-                .set({
-                    name,
-                    description: description ? description : "",
-                    deadlineDate: new Date(deadlineDate),
-                    status: null
-                })
+                .set(updatedAssignment)
                 .where(
                     and(
                         eq(assignment.organizationId, organizationId),
@@ -70,14 +63,14 @@ export const PATCH = async (req: Request) => {
             }
 
             // Update class-assignment
-            for (const classId of toInsert) {
-                await tx
-                    .insert(classAssignment)
-                    .values({
-                        assignmentId: id,
-                        classId,
-                    })
-            }
+            const newClassAssignments: NewClassAssignment[] = toInsert.map(classId => ({
+                assignmentId: id,
+                classId
+            }));
+
+            await tx
+                .insert(classAssignment)
+                .values(newClassAssignments)
 
             await tx
                 .insert(recentActivity)

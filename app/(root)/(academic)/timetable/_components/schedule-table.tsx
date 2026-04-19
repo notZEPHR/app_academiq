@@ -28,6 +28,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import EditPeriodsForm from "@/app/(root)/(academic)/timetable/_components/edit-periods-form";
 import {Role} from "@/lib/sidebar-data";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {useNetwork} from "@/components/providers/network-provider";
 
 
 type TeacherInfo = {
@@ -46,6 +47,7 @@ const Scheduletable = () => {
     const [openEditPeriods, setOpenEditPeriods] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
     const userId = useAuthStore((state) => state.user?.id);
+    const {isOnline} = useNetwork();
 
     const {data: role} = useQuery({
         queryKey: ["user_role", userId],
@@ -127,7 +129,7 @@ const Scheduletable = () => {
                     <div className="flex gap-2">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="cursor-pointer">
+                                <Button variant="outline" className="cursor-pointer" disabled={!isOnline}>
                                     <Edit className="h-4 w-4"/>
                                 </Button>
                             </DropdownMenuTrigger>
@@ -158,15 +160,23 @@ const Scheduletable = () => {
                             }
                         }}>
                             <DialogTrigger asChild>
-                                <Button className="cursor-pointer">
-                                    <Plus className="h-4 w-4"/>
-                                    <span className="action-btn">
+                                <Button className="cursor-pointer" disabled={!isOnline}>
+                                    {!isOnline ? (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            Network error
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <Plus className="h-4 w-4"/>
+                                            <span className="action-btn">
                                         {periods.length === 0 ? (
                                             "Create Periods"
                                         ) : (
                                             "Add Schedule"
                                         )}
                                     </span>
+                                        </>
+                                    )}
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-3xl rounded-lg p-4">

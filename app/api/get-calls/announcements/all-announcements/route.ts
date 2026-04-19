@@ -7,17 +7,7 @@ import {userAnnouncement} from "@/drizzle/schema/user-announcement-schema";
 import {member} from "@/drizzle/schema/auth-schema";
 
 export const GET = async () => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-    const userId = session.session.userId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
+    const {userId, organizationId} = await apiAuthentication();
 
     try {
         const res = await db
@@ -29,13 +19,22 @@ export const GET = async () => {
                 audienceType: announcement.audienceType,
                 group: sql<string[]>`
                     COALESCE(
-                        ${announcement.roles}, ARRAY[]::text[]
+                    ${announcement.roles},
+                    ARRAY
+                    [
+                    ]
+                    :
+                    :
+                    text
+                    [
+                    ]
                     )
                 `,
                 priority: announcement.priority,
                 isRead: sql<boolean>`
                     COALESCE(
-                        ${userAnnouncement.isRead}, false
+                    ${userAnnouncement.isRead},
+                    false
                     )
                 `,
             })

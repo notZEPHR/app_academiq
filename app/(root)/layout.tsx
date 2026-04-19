@@ -2,6 +2,8 @@ import SidebarWrapper from "@/app/(root)/_components/sidebar-wrapper";
 import {dehydrate, HydrationBoundary, QueryClient} from "@tanstack/react-query";
 import {getAllNotifications} from "@/lib/actions/db-queries";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardLayout(props: LayoutProps<"/">) {
 
     const queryClient = new QueryClient()

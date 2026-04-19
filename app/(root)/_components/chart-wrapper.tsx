@@ -1,7 +1,7 @@
 'use client'
 
 import {Role} from "@/lib/sidebar-data";
-import {useRole} from "@/app/(root)/_components/dashboard-component";
+import {useUserData} from "@/app/(root)/_components/dashboard-component";
 import Charts from "@/app/(root)/_components/charts";
 import {
     AttendanceData,
@@ -15,6 +15,11 @@ import {
 } from "@/types/utils";
 import {useDashboardChartData} from "@/hooks/use-dashboard-chart-data";
 import {Skeleton} from "@/components/ui/skeleton";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import React, {useMemo, useState} from "react";
+import {getChildAttendanceData, getChildPerformance} from "@/lib/actions/db-queries";
+import {useQuery} from "@tanstack/react-query";
+import {getMonth} from "@/lib/utils";
 
 // const Charts = dynamic(() => import("./charts"), {ssr: false});
 
@@ -25,7 +30,7 @@ interface WrapperProps {
 }
 
 type ChartConfig = {
-    type: "bar-chart" | "line-chart";
+    type: "bar-chart" | "line-chart" | "stacked-bar-chart";
     title: string;
     description: string;
     data?: any[];
@@ -57,7 +62,6 @@ type ChartInfoFlags = {
 }
 
 const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
-
     switch (props.role) {
         case "admin":
             return [
@@ -100,7 +104,7 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
         case "parent":
             return [
                 {
-                    type: "line-chart",
+                    type: "stacked-bar-chart",
                     title: "Attendance",
                     description: "Your child's attendance over time",
                     data: props.childAttendanceChartData,
@@ -151,31 +155,65 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
     }
 };
 
-const ChartWrapper = ({subjectName, studentId}: WrapperProps) => {
-
-    const userRole = useRole();
+const ChartWrapper = ({subjectName}: WrapperProps) => {
+    const [childId, setChildId] = useState<string | undefined>()
+    const {role} = useUserData();
 
     const {
         enrollmentChartData,
         revenueChartData,
         attendanceChartData,
         performanceChartData,
-        childAttendanceChartData,
-        childPerformanceChartData,
+        childrenData,
         revenueVsExpensesData,
         outstandingFeesData,
         enrollmentDataPending,
         revenueDataPending,
         attendanceDataPending,
         performanceDataPending,
-        childAttendancePending,
-        childPerformancePending,
+        childrenDataPending,
         revenueExpensesPending,
         outstandingFeesPending,
-    } = useDashboardChartData(userRole, subjectName, studentId)
+    } = useDashboardChartData(role, subjectName)
 
-    const charts = userRole ? chartInfo({
-        role: userRole,
+    const children = useMemo(() => (
+        childrenData?.flatMap((child) => (
+            child.children.map((child) => ({
+                id: child.id,
+                name: child.name,
+            }))
+        ))
+    ) || [], [childrenData])
+
+    React.useEffect(() => {
+        if (children.length > 0 && !childId) {
+            setChildId(children[0]?.id)
+        }
+    }, [children, childId])
+
+    const {data: attendanceData, isPending: childAttendancePending} = useQuery({
+        queryKey: ['child-attendance-data', childId],
+        queryFn: () => getChildAttendanceData({childId}),
+        enabled: role === "parent" && !!childId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const childAttendanceChartData = attendanceData?.map((data) => ({
+        name: getMonth(data.name),
+        present: Number(data.present),
+        absent: Number(data.absent),
+        late: Number(data.late),
+    })) || []
+
+    const {data: childPerformanceChartData, isPending: childPerformancePending} = useQuery({
+        queryKey: ['child-performance-data', childId],
+        queryFn: () => getChildPerformance({childId}),
+        enabled: role === "parent" && !!childId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const charts = role ? chartInfo({
+        role,
         enrollmentChartData,
         revenueChartData,
         attendanceChartData,
@@ -195,21 +233,54 @@ const ChartWrapper = ({subjectName, studentId}: WrapperProps) => {
     }) : [];
 
     return (
-        <div className="grid gap-4 md:grid-cols-2">
-            {charts.map((chart) => (
-                chart.isPending ? (
-                    <Skeleton key={chart.title} className="h-[425px] w-full rounded-md"/>
-                ) : (
-                    <Charts
-                        key={chart.title}
-                        type={chart.type}
-                        title={chart.title}
-                        description={chart.description}
-                        data={chart.data}
-                        dataKey={chart.dataKey}
-                    />
-                )
-            ))}
+        <div className="space-y-6">
+            {role === "parent" && (
+                <div className="flex justify-end">
+                    {childrenDataPending ? (
+                        <Skeleton className="h-9 w-[180px]"/>
+                    ) : (
+                        <Select
+                            value={childId ?? ""}
+                            onValueChange={setChildId}
+                        >
+                            <SelectTrigger className="w-[180px] cursor-pointer">
+                                <SelectValue placeholder="Select Child"/>
+                            </SelectTrigger>
+                            <SelectContent>
+                                {children.length === 0 ? (
+                                    <SelectItem value="none" disabled>No child found</SelectItem>
+                                ) : (
+                                    childrenDataPending ? (
+                                        <SelectItem value="loading" className="cursor-pointer">Loading...</SelectItem>
+                                    ) : (
+                                        children.map((child) => (
+                                            <SelectItem key={child.id} value={child.id}
+                                                        className="cursor-pointer">{child.name}</SelectItem>
+                                        ))
+                                    )
+                                )}
+                            </SelectContent>
+                        </Select>
+                    )}
+                </div>
+            )}
+
+            <div className="grid gap-4 md:grid-cols-2">
+                {charts.map((chart) => (
+                    chart.isPending ? (
+                        <Skeleton key={chart.title} className="h-[425px] w-full rounded-md"/>
+                    ) : (
+                        <Charts
+                            key={chart.title}
+                            type={chart.type}
+                            title={chart.title}
+                            description={chart.description}
+                            data={chart.data}
+                            dataKey={chart.dataKey}
+                        />
+                    )
+                ))}
+            </div>
         </div>
     )
 }

@@ -46,6 +46,7 @@ import {
 import dynamic from "next/dynamic";
 import CustomLoader from "@/components/custom-loader";
 import {removeSubject} from "@/lib/actions/user-actions";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const AddSubjectForm = dynamic(() => import("./add-subject-form"), {ssr: false})
 const EditSubjectForm = dynamic(() => import("./edit-subject-form"), {ssr: false})
@@ -56,21 +57,23 @@ export default function SubjectsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [isFormComplete, setIsFormComplete] = useState(false);
+    const [isEditFormComplete, setIsEditFormComplete] = useState(false);
     const [globalFilter, setGlobalFilter] = useState("");
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedSubject, setSelectedSubject] = useState<SubjectRow | null>(null);
     const [pendingAction, setPendingAction] = useState<{ id: string, type: "delete" } | null>(null);
+    const {isOnline} = useNetwork();
 
     const queryClient = useQueryClient()
 
-    const {data: allSubjects, isLoading} = useQuery({
+    const {data, isLoading} = useQuery({
         queryKey: ['subjects'],
         queryFn: getAllSubjects,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
-    const subjects = allSubjects ?? []
+    const subjects = data ?? []
 
     const {mutate: deleteSubject, isPending: deletingSubject} = useMutation({
         mutationFn: removeSubject,
@@ -247,7 +250,7 @@ export default function SubjectsTable() {
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data: allSubjects ?? [],
+        data: subjects,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -299,9 +302,17 @@ export default function SubjectsTable() {
                     }
                 }}>
                     <DialogTrigger asChild>
-                        <Button className="cursor-pointer">
-                            <Plus className="h-4 w-4"/>
-                            <span className="action-btn">Add Subject</span>
+                        <Button className="cursor-pointer" disabled={!isOnline}>
+                            {!isOnline ? (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    Network error
+                                </p>
+                            ) : (
+                                <>
+                                    <Plus className="h-4 w-4"/>
+                                    <span className="action-btn">Add Subject</span>
+                                </>
+                            )}
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="rounded-lg max-w-3xl">
@@ -309,7 +320,8 @@ export default function SubjectsTable() {
                             <DialogHeader className="px-6">
                                 <DialogTitle className="text-3xl">Add Subject</DialogTitle>
                                 <DialogDescription>
-                                    Add subjects to your organization. Assign classes and teachers associated with it.
+                                    Add subjects to your organization. Assign classes and teachers associated with
+                                    it.
                                 </DialogDescription>
                             </DialogHeader>
                         )}
@@ -488,17 +500,20 @@ export default function SubjectsTable() {
 
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
                 <DialogContent className="w-[95vw] sm:max-w-2xl">
-                    <DialogHeader className="px-6">
-                        <DialogTitle className="text-3xl">Edit Subject</DialogTitle>
-                        <DialogDescription>
-                            Update subject information. Changes reflect immediately on
-                            the page.
-                        </DialogDescription>
-                    </DialogHeader>
+                    {!isEditFormComplete && (
+                        <DialogHeader className="px-6">
+                            <DialogTitle className="text-3xl">Edit Subject</DialogTitle>
+                            <DialogDescription>
+                                Update subject information. Changes reflect immediately on
+                                the page.
+                            </DialogDescription>
+                        </DialogHeader>
+                    )}
                     {selectedSubject && (
                         <EditSubjectForm
                             initialData={selectedSubject}
                             onCompleteChange={(complete) => {
+                                setIsEditFormComplete(true)
                                 if (complete) {
                                     setTimeout(() => {
                                         setIsEditOpen(false);

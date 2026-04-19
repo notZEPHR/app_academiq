@@ -20,7 +20,6 @@ import {Progress} from "@/components/ui/progress";
 import {authClient} from "@/lib/auth/auth-client";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import PasskeyButton from "@/app/(auth)/_components/passkey-button";
-import {Route} from "next";
 
 type SignUpValues = z.input<typeof SignUpSchema>;
 type SignInValues = z.input<typeof SignInSchema>;
@@ -107,9 +106,9 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 toast.success("Welcome back to Academiq");
                 setTimeout(() => {
                     if (redirectTo) {
-                        router.push(`/api/post-auth?redirectTo=${redirectTo}` as Route);
+                        router.push(`/api/post-auth?redirectTo=${redirectTo}`);
                     } else {
-                        router.push("/api/post-auth" as Route);
+                        router.push("/api/post-auth");
                     }
                 }, 500)
             }

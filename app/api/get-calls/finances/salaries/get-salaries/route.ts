@@ -6,17 +6,7 @@ import {salary} from "@/drizzle/schema/salary-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 
 export const GET = async (req: NextRequest) => {
-    const session = await apiAuthentication();
-    const organizationId = session.session.activeOrganizationId
-    const userId = session.session.userId
-
-    if (!organizationId) {
-        return NextResponse.json({success: false, error: "No active organization"}, {status: 400})
-    }
-
-    if (!userId) {
-        return NextResponse.json({success: false, error: "User not found"}, {status: 400})
-    }
+    const {organizationId} = await apiAuthentication();
 
     const {searchParams} = new URL(req.url);
     const category = searchParams.get("category")
