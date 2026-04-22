@@ -115,10 +115,8 @@ export default function ApplicationTable() {
                         : app
                 });
             });
-            return {previous};
-        },
-        onSuccess: () => {
             toast.success("application accepted")
+            return {previous};
         },
         onError: (error, _vars, context) => {
             console.error(error.message)

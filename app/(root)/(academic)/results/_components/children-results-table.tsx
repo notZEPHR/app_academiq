@@ -1,7 +1,7 @@
 "use client";
 
 import {Card} from "@/components/ui/card";
-import {useState} from "react";
+import React, {useMemo, useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -18,40 +18,19 @@ import {Checkbox} from "@/components/ui/checkbox";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {Badge} from "@/components/ui/badge";
-import {cn} from "@/lib/utils";
-import {Grades, Result} from "@/types/utils";
+import {capitalizeFirstLetter, cn} from "@/lib/utils";
+import {ChildResults, Grades} from "@/types/utils";
 import {getGradeBadgeConfig} from "@/constants/utils";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,} from "@/components/ui/tooltip";
 import CustomLoader from "@/components/custom-loader";
 import dynamic from "next/dynamic";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import {useQuery} from "@tanstack/react-query";
+import {getAllChildren, getChildResults} from "@/lib/actions/db-queries";
+import {Skeleton} from "@/components/ui/skeleton";
+import {TableSkeleton} from "@/components/global-skeletons";
 
 const ResultsPreview = dynamic(() => import("@/app/(root)/_components/preview"));
-
-type ResultsTable = Result;
-
-const data: Result[] = [
-    {
-        id: "1",
-        studentName: "John Doe",
-        class: "7A",
-        students: "20",
-        position: "3",
-        exam: "Midterm",
-        score: "88%",
-        grade: "a",
-    },
-    {
-        id: "2",
-        studentName: "Jane Doe",
-        class: "7B",
-        students: "32",
-        position: "15",
-        exam: "Annual",
-        score: "68%",
-        grade: "c",
-    },
-];
 
 function StatusBadge({grade}: { grade: Grades }) {
     const config = getGradeBadgeConfig(grade);
@@ -67,13 +46,46 @@ export default function ChildrenResultsTable() {
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [selectedResult, setSelectedResult] = useState<string | null>(null);
+    const [selectedChildId, setSelectedChildId] = useState<string | undefined>();
     const [open, setOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<{
         id: string;
         type: string;
     } | null>(null);
 
-    const exams: Result["exam"][] = [...new Set(data.map(({exam}) => exam))];
+    const {data: allChildren, isLoading: loadingChildren} = useQuery({
+        queryKey: ['children'],
+        queryFn: getAllChildren,
+        staleTime: Infinity,
+    })
+
+    const children = useMemo(() => (allChildren ?? []).flatMap(child => (
+        child.children.map((c) => ({
+            id: c.id,
+            name: c.name,
+            classId: c.classId,
+            classname: c.classname,
+        }))
+    )), [allChildren])
+
+
+    React.useEffect(() => {
+        if (children?.length && !selectedChildId) {
+            setSelectedChildId(children[0]?.id);
+        }
+    }, [children, selectedChildId]);
+
+
+    const {data: childResults, isLoading: loadingChildrenResults} = useQuery({
+        queryKey: ['class-results', 'child-results', selectedChildId],
+        queryFn: ({queryKey}) => {
+            const id = queryKey[2];
+            if (!id || typeof id !== "string") return Promise.resolve([]);
+            return getChildResults(id);
+        },
+        enabled: !!selectedChildId,
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    });
 
     const handleAction = (results: string, resultId: string, actionType: string) => {
         if (actionType === "view") {
@@ -89,7 +101,7 @@ export default function ChildrenResultsTable() {
 
     const isResultBusy = (resultId: string) => pendingAction?.id === resultId;
 
-    const columns: ColumnDef<ResultsTable>[] = [
+    const columns: ColumnDef<ChildResults>[] = [
         {
             id: "select",
             header: ({table}) => (
@@ -113,51 +125,60 @@ export default function ChildrenResultsTable() {
             enableHiding: false,
         },
         {
-            accessorKey: "studentName",
-            header: "Child Name",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("studentName")}</span>
-            ),
+            accessorKey: "name",
+            header: "Name",
+            cell: ({row}) => {
+                const name = row.getValue("name") as string;
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(name)}</span>
+                )
+            },
         },
         {
-            accessorKey: "exam",
+            accessorKey: "assessment",
             header: "Exam Type",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("exam")}</span>
-            ),
+            cell: ({row}) => {
+                const assessment = row.getValue("assessment") as string;
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(assessment)}</span>
+                )
+            },
         },
         {
             accessorKey: "class",
             header: "Class",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("class")}</span>
-            ),
+            cell: ({row}) => {
+                const name = row.getValue("name") as string;
+                return (
+                    <span className="font-medium truncate">{capitalizeFirstLetter(name)}</span>
+                )
+            },
         },
         {
-            accessorKey: "position",
+            accessorKey: "classPosition",
             header: "Position",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("position")}</span>
+                <span className="font-medium">{row.getValue("classPosition")}</span>
             ),
         },
         {
-            accessorKey: "students",
+            accessorKey: "totalStudents",
             header: "Total Students",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("students")}</span>
+                <span className="font-medium">{row.getValue("totalStudents")}</span>
             ),
         },
         {
-            accessorKey: "score",
+            accessorKey: "averageScore",
             header: "Average Score",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("score")}</span>
+                <span className="font-medium">{`${row.getValue("averageScore")}%`}</span>
             ),
         },
         {
-            accessorKey: "grade",
+            accessorKey: "averageGrade",
             header: "Average Grade",
-            cell: ({row}) => <StatusBadge grade={row.getValue("grade")}/>,
+            cell: ({row}) => <StatusBadge grade={row.getValue("averageGrade")}/>,
         },
         {
             id: "actions",
@@ -195,7 +216,7 @@ export default function ChildrenResultsTable() {
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data,
+        data: childResults ?? [],
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -257,18 +278,33 @@ export default function ChildrenResultsTable() {
                             </Select>
                             <span className="text-sm text-muted-foreground">entries</span>
                         </div>
-                        <Select>
-                            <SelectTrigger className="h-8 w-fit px-4 space-x-2">
-                                <SelectValue placeholder="Select Exam"/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {exams.map((exam, index) => (
-                                    <SelectItem key={index} value={exam}>
-                                        {exam}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        {loadingChildren ? (
+                            <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
+                        ) : (
+                            <Select
+                                value={selectedChildId ?? ""}
+                                onValueChange={setSelectedChildId}
+                                disabled={allChildren?.length === 0 || !allChildren}
+                            >
+                                <SelectTrigger className="h-9 w-fit px-4 space-x-2">
+                                    <SelectValue
+                                        placeholder={allChildren?.length ? "Select Child" : "No Children Found"}/>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {loadingChildren ? (
+                                        <SelectItem value="loading" disabled>
+                                            Loading...
+                                        </SelectItem>
+                                    ) : (
+                                        children.map((c) => (
+                                            <SelectItem key={c.id} value={c.id}>
+                                                {capitalizeFirstLetter(c.name)}
+                                            </SelectItem>
+                                        ))
+                                    )}
+                                </SelectContent>
+                            </Select>
+                        )}
                     </div>
 
                     <div className="rounded-lg border">
@@ -290,7 +326,15 @@ export default function ChildrenResultsTable() {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {(loadingChildrenResults) ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}

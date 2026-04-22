@@ -1171,6 +1171,17 @@ export const addBehaviourNote = async (data: BehaviourNote) => {
     return await response.json();
 }
 
+export const markNotificationAsRead = async (id: string) => {
+    const res = await fetch(`api/patch-calls/notifications/mark-notification-as-read/${id}`, {
+        method: 'PATCH',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to mark notifications as read')
+    }
+
+    return true
+}
 export const markAllNotificationsAsRead = async () => {
     const res = await fetch("api/patch-calls/notifications/mark-all-as-read", {
         method: 'PATCH',

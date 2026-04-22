@@ -52,7 +52,7 @@ const ExpensesTable = () => {
     const isAllowed = user_role === "admin" || user_role === "accountant"
 
     const {data: expenseRecord = [], isLoading: loadingExpenseRecords} = useQuery({
-        queryKey: ["expense-record"],
+        queryKey: ["records", "expense-record"],
         queryFn: getExpenseRecords,
         enabled: isAllowed,
         staleTime: 1000 * 60 * 60 * 24,

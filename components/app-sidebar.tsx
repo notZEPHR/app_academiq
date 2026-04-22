@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {SearchForm} from "@/components/search-form";
 import {SidebarBranding} from "@/components/sidebar-branding";
 import {
     Sidebar,
@@ -41,7 +40,7 @@ export function AppSidebar({user_role}: { user_role: Role }) {
         <Sidebar>
             <SidebarHeader>
                 <SidebarBranding/>
-                <SearchForm/>
+                {/*<SearchForm/>*/}
             </SidebarHeader>
             <SidebarContent>
                 {data.map((group) => (

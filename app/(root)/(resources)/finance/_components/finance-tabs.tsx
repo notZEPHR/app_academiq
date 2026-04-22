@@ -34,9 +34,9 @@ export const FinanceTabs = (props: FinanceTabProps) => {
                         <span className="tabs-text">Overview</span>
                     </TabsTrigger>
                     {user_role === "parent" && (
-                        <TabsTrigger value="payments" className="gap-2 cursor-pointer">
+                        <TabsTrigger value="payments" className="gap-2 cursor-pointer" disabled={true}>
                             <CircleDollarSign className="h-4 w-4"/>
-                            <span className="tabs-text">Payments</span>
+                            <span className="tabs-text">Payments (Coming Soon)</span>
                         </TabsTrigger>
                     )}
 
@@ -142,7 +142,7 @@ const OverviewTab = ({isAllowed}: { isAllowed: boolean }) => {
                             <DollarSign className="h-4 w-4 text-muted-foreground"/>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{difference}</div>
+                            <div className="text-2xl font-bold">{formatAmount(difference)}</div>
                             {/*<p className="text-xs text-muted-foreground">3 overdue payments</p>*/}
                         </CardContent>
                     </Card>

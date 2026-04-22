@@ -81,14 +81,14 @@ const columns: ColumnDef<StudentRow>[] = [
         accessorKey: "admissionNumber",
         header: "Admission Number",
         cell: ({row}) => (
-            <span className="font-medium">{row.getValue("admissionNumber")}</span>
+            <span className="font-medium truncate">{row.getValue("admissionNumber")}</span>
         ),
     },
     {
         accessorKey: "class",
         header: "Class ",
         cell: ({row}) => (
-            <span className="font-medium">{capitalizeFirstLetter(row.getValue("class"))}</span>
+            <span className="font-medium truncate">{capitalizeFirstLetter(row.getValue("class"))}</span>
         ),
     },
     {

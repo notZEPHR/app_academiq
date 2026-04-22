@@ -90,7 +90,7 @@ export default function AddScheduleForm({periods, className, onCompleteChange}: 
             setIsComplete(true);
             onCompleteChange?.(true);
             toast.success("Timetable added successfully!");
-            queryClient.invalidateQueries({queryKey: ["class-timetable"]})
+            queryClient.invalidateQueries({queryKey: ["timetable"]})
         },
         onError: (error) => {
             console.error("Error adding timetable:", error);
@@ -149,6 +149,7 @@ export default function AddScheduleForm({periods, className, onCompleteChange}: 
                                                     <Select
                                                         value={field.value ?? ""}
                                                         onValueChange={field.onChange}
+                                                        disabled={isPending}
                                                     >
                                                         <SelectTrigger
                                                             className="w-full"
@@ -234,6 +235,7 @@ export default function AddScheduleForm({periods, className, onCompleteChange}: 
                                                                                     <Select
                                                                                         value={(field.value ?? "") as string}
                                                                                         onValueChange={field.onChange}
+                                                                                        disabled={isPending}
                                                                                     >
                                                                                         <SelectTrigger
                                                                                             className="w-full h-9 bg-transparent border-0 shadow-none focus:ring-0 focus:bg-accent/50 transition-colors px-2"

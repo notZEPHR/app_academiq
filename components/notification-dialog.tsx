@@ -20,10 +20,6 @@ interface NotificationDialogProps {
 
 const NotificationDialog = ({isOpen, setIsOpen}: NotificationDialogProps) => {
     const [filter, setFilter] = useState<"all" | "unread">("all")
-    // const notifications = useNotificationStore((state) => state.notifications);
-    // const loading = useNotificationStore((state) => state.loading);
-    // const setFilter = useNotificationStore((state) => state.setFilter);
-    // const clearAll = useNotificationStore((state) => state.clearAll);
 
     const {data: notifications, isLoading: loadingNotification} = useQuery({
         queryKey: ["notifications"],

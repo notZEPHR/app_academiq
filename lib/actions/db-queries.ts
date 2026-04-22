@@ -9,6 +9,7 @@ import {
     ChildAttendance,
     ChildAttendanceData,
     ChildPerformanceData,
+    ChildResults,
     ChildSubject,
     Class,
     ClassResults,
@@ -22,6 +23,7 @@ import {
     Expense,
     Fee,
     Grade,
+    Guardian,
     GuardianStudentData,
     Invitation,
     Message,
@@ -134,6 +136,20 @@ export const getAllApplications = async (): Promise<Application[]> => {
 
     return Array.isArray(res) ? res : [];
 }
+export const getGuardianByNida = async (nida: string): Promise<Guardian[]> => {
+    const response = await fetch(`/api/get-calls/applications/guardians?nida=${nida}`, {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+
+    return res
+}
 
 // Messages Content
 export const getReceivedMessages = async (): Promise<Message[]> => {
@@ -217,7 +233,22 @@ export const getStudentBehaviourNotes = async (id: string): Promise<BehaviorNote
 
     return await response.json();
 }
-export const getStudentResults = async (id: string): Promise<ResultsEntry[]> => {
+export const getChildResults = async (id: string): Promise<ChildResults[]> => {
+    const response = await fetch(`/api/get-calls/results/child-results/${id}`, {
+        method: 'GET',
+        headers: {"content-type": "application/json"},
+        credentials: 'include',
+    })
+
+    const {res} = await response.json();
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    return res;
+}
+export const getStudentRecentResults = async (id: string): Promise<ResultsEntry[]> => {
     const response = await fetch(`/api/get-calls/students/student-results/${id}`, {
         method: 'GET',
         headers: {"content-type": "application/json"},
@@ -347,7 +378,26 @@ export const getStudentMonth = async (): Promise<EnrollmentData[]> => {
 
     return Array.isArray(data) ? data : [];
 }
+export const getChildTimetable = async ({childId: id, classId}: {
+    childId?: string,
+    classId?: string
+}): Promise<Timetable[]> => {
+    if (!id || !classId) {
+        throw new Error('Invalid or Missing parameters')
+    }
 
+    const response = await fetch(`/api/get-calls/timetable/child-timetable/${id}?classId=${classId}`, {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res ? res : []
+}
 
 // Teacher Content
 export const getTeacherCount = async () => {
@@ -483,6 +533,7 @@ export const getAllClasses = async (): Promise<Class[]> => {
 
     const {res} = await response.json();
 
+    console.log("the res is:", res)
     return Array.isArray(res) ? res : [];
 }
 export const getChildClasses = async (): Promise<Class[]> => {
@@ -569,8 +620,8 @@ export const getAllAssignments = async (): Promise<Assignment[]> => {
     const {res} = await response.json();
     return Array.isArray(res) ? res : [];
 }
-export const getChildAssignments = async (): Promise<Assignment[]> => {
-    const response = await fetch('/api/get-calls/assignments/child-assignments', {
+export const getChildAssignments = async (id: string): Promise<Assignment[]> => {
+    const response = await fetch(`/api/get-calls/assignments/child-assignments/${id}`, {
         method: 'GET',
         credentials: 'include',
     })
@@ -599,7 +650,6 @@ export const getAllExams = async (): Promise<Exam[]> => {
 
     return Array.isArray(res) ? res : [];
 }
-
 export const getChildExams = async ({id}: { id: string }): Promise<Exam[]> => {
     const response = await fetch(`/api/get-calls/exams/child-exams/${id}`, {
         method: 'GET',
@@ -826,6 +876,19 @@ export const getAllNonTeachers = async (): Promise<Staff[]> => {
 // Financial Content
 export const getClassFeeRecords = async (id: string): Promise<Fee[]> => {
     const response = await fetch(`/api/get-calls/finances/fees/get-class-fees/${id}`, {
+        method: "GET",
+        credentials: "include"
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {fees} = await response.json();
+    return fees ? fees : [];
+}
+export const getChildrenFeeRecords = async (): Promise<Fee[]> => {
+    const response = await fetch("/api/get-calls/finances/fees/get-children-fees", {
         method: "GET",
         credentials: "include"
     })

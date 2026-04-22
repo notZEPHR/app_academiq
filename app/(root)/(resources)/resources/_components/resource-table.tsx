@@ -64,6 +64,8 @@ export default function ResourceTable({role}: { role: Role }) {
     const [pendingAction, setPendingAction] = useState<{ id: string, type: string } | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
+    const isAllowed = role === "admin" || role === "secretary";
+
     const queryClient = useQueryClient();
     const {data: allResources, isLoading} = useQuery({
         queryKey: ['all-resources'],
@@ -182,7 +184,7 @@ export default function ResourceTable({role}: { role: Role }) {
                 const raw = row.getValue("uploadDate") as string;
                 const uploadDate = raw ? new Date(raw) : null
                 return (
-                    <span className="font-medium">{formatDate(uploadDate)}</span>
+                    <span className="font-medium truncate">{formatDate(uploadDate)}</span>
                 )
             },
         },
@@ -207,24 +209,26 @@ export default function ResourceTable({role}: { role: Role }) {
                                 </TooltipTrigger>
                                 <TooltipContent>View</TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
-                                        onClick={() => handleAction(row.original.id, "delete")}
-                                        disabled={busy || !isOnline}
-                                    >
-                                        {isPending ? (
-                                            <CustomLoader className="size-3 border-foreground"/>
-                                        ) : (
-                                            <Trash2 className="size-4"/>
-                                        )}
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Delete</TooltipContent>
-                            </Tooltip>
+                            {isAllowed && (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
+                                            onClick={() => handleAction(row.original.id, "delete")}
+                                            disabled={busy || !isOnline || !isAllowed}
+                                        >
+                                            {isPending ? (
+                                                <CustomLoader className="size-3 border-foreground"/>
+                                            ) : (
+                                                <Trash2 className="size-4"/>
+                                            )}
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Delete</TooltipContent>
+                                </Tooltip>
+                            )}
                         </div>
                     </TooltipProvider>
                 )
@@ -271,14 +275,16 @@ export default function ResourceTable({role}: { role: Role }) {
                         Resources Library
                     </h1>
                     <p className="text-muted-foreground">
-                        {(role === "admin" || role === "secretary") ? (
+                        {isAllowed ? (
                             "Manage educational resources and materials"
                         ) : (
                             "Get access to school resources with ease"
                         )}
                     </p>
                 </div>
-                <UploadResource/>
+                {isAllowed && (
+                    <UploadResource/>
+                )}
             </div>
             <Card>
                 <div className="w-full space-y-4 p-4">

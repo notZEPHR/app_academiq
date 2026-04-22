@@ -10,6 +10,6 @@ export default async function TimetablePage() {
     if (user_role === "user" || user_role === null) unauthorized()
 
     return (
-        <Scheduletable/>
+        <Scheduletable role={user_role}/>
     );
 }

@@ -23,7 +23,13 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {useQuery} from "@tanstack/react-query";
-import {getActiveUserRole, getAllClasses, getClassFeeRecords, getReceiptByKey} from "@/lib/actions/db-queries";
+import {
+    getActiveUserRole,
+    getAllClasses,
+    getChildrenFeeRecords,
+    getClassFeeRecords,
+    getReceiptByKey
+} from "@/lib/actions/db-queries";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {capitalizeFirstLetter, formatAmount, formatDate, isRole} from "@/lib/utils";
 import {Skeleton} from "@/components/ui/skeleton";
@@ -65,6 +71,7 @@ const FeesTable = () => {
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
         queryKey: ["all-classes"],
         queryFn: getAllClasses,
+        enabled: isAllowed,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -79,14 +86,21 @@ const FeesTable = () => {
         }
     }, [allClasses, selectedClassId]);
 
-    const {data: feeRecords, isLoading: loadingFeeRecords} = useQuery({
-        queryKey: ["fee-records", selectedClassId],
+    const {data: classFeeRecords, isLoading: loadingClassFeeRecords} = useQuery({
+        queryKey: ["records", "fee-records", selectedClassId],
         queryFn: ({queryKey}) => {
-            const id = queryKey[1];
+            const id = queryKey[2];
             if (!id || typeof id !== "string") return Promise.resolve([]);
             return getClassFeeRecords(id)
         },
         enabled: isAllowed && !!selectedClassId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const {data: childFeeRecords, isLoading: loadingChildFeeRecords} = useQuery({
+        queryKey: ["records", "child-fee-records"],
+        queryFn: getChildrenFeeRecords,
+        enabled: user_role === "parent",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -100,6 +114,9 @@ const FeesTable = () => {
         enabled: !!selectedReceiptKey,
         staleTime: Infinity,
     })
+
+    const feeRecords = isAllowed ? classFeeRecords : childFeeRecords
+    const loadingFeeRecords = isAllowed ? loadingClassFeeRecords : loadingChildFeeRecords
 
     const tableData = useMemo(
         () => feeRecords ?? [],
@@ -167,7 +184,7 @@ const FeesTable = () => {
             cell: ({row}) => {
                 const amount = row.getValue("amount") as number;
                 return (
-                    <span className="font-medium">{formatAmount(amount)}</span>
+                    <span className="font-medium truncate">{formatAmount(amount)}</span>
                 )
             },
         },
@@ -187,7 +204,7 @@ const FeesTable = () => {
             cell: ({row}) => {
                 const className = row.getValue("className") as string;
                 return (
-                    <span className="font-medium">{capitalizeFirstLetter(className)}</span>
+                    <span className="font-medium truncate">{capitalizeFirstLetter(className)}</span>
                 )
             },
         },

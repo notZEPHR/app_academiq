@@ -145,34 +145,36 @@ export const POST = async (req: NextRequest) => {
             if (!applicationId) {
                 throw new Error("Failed to insert application")
             }
-
+            
             for (const g of validatedData.guardians) {
                 const newApplicationGuardian: NewApplicationGuardian = {
                     applicationId,
-                    name: g.name,
-                    email: g.email,
-                    gender: g.gender,
-                    phone: normalizePhoneNumber(g.phone),
+                    name: g.name ? g.name : "",
+                    email: g.email ? g.email : "",
+                    gender: g.gender ? g.gender : "male",
+                    phone: normalizePhoneNumber(g.phone ? g.phone : ""),
                     nida: g.nida,
-                    address: g.address,
-                    region: g.region,
-                    zipCode: g.zipCode,
+                    address: g.address ? g.address : "",
+                    region: g.region ? g.region : "",
+                    zipCode: g.zipCode ? g.zipCode : "",
                     relationship: g.relationship,
                 }
 
-                await tx
-                    .insert(applicationGuardian)
-                    .values(newApplicationGuardian)
-
-                await tx
-                    .insert(recentActivity)
-                    .values({
-                        organizationId,
-                        userId,
-                        title: `Added ${name}'s application`,
-                        type: "application.added"
-                    })
+                if (g.existing) {
+                    await tx
+                        .insert(applicationGuardian)
+                        .values(newApplicationGuardian)
+                }
             }
+
+            await tx
+                .insert(recentActivity)
+                .values({
+                    organizationId,
+                    userId,
+                    title: `Added ${name}'s application`,
+                    type: "application.added"
+                })
         })
 
         return NextResponse.json({success: true})

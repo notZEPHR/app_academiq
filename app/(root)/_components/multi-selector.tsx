@@ -89,7 +89,8 @@ export function MultiSelector({
             </ComboboxAnchor>
             <ComboboxContent className="pointer-events-auto max-h-[300px] overflow-y-auto">
                 <ComboboxEmpty>{type === "subjects" ? "No subject entries found" : "No entries found."}</ComboboxEmpty>
-                {options?.length === 0 && (<ComboboxItem value="loading" disabled>No entries found</ComboboxItem>)}
+                {(options?.length === 0 && !loading) && (
+                    <ComboboxItem value="none" disabled>No entries found</ComboboxItem>)}
                 {loading ? (
                     <ComboboxItem value="loading" disabled>
                         Loading...

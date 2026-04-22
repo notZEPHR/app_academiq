@@ -19,22 +19,13 @@ export const GET = async () => {
                 audienceType: announcement.audienceType,
                 group: sql<string[]>`
                     COALESCE(
-                    ${announcement.roles},
-                    ARRAY
-                    [
-                    ]
-                    :
-                    :
-                    text
-                    [
-                    ]
+                        ${announcement.roles}, ARRAY[]::text[]
                     )
                 `,
                 priority: announcement.priority,
                 isRead: sql<boolean>`
                     COALESCE(
-                    ${userAnnouncement.isRead},
-                    false
+                        ${userAnnouncement.isRead}, false
                     )
                 `,
             })

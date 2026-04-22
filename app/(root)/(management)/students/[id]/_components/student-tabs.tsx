@@ -31,7 +31,7 @@ import {
     getStudentAttendance,
     getStudentBehaviourNotes,
     getStudentGuardians,
-    getStudentResults
+    getStudentRecentResults,
 } from "@/lib/actions/db-queries";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import RecentResultsTable from "@/app/(root)/(management)/students/[id]/_components/recent-results-table";
@@ -67,8 +67,8 @@ export function StudentTabs(student: StudentTabsProps) {
     const userId = useAuthStore((state) => state.user?.id)
 
     const {data: results, isPending: loadingResults} = useQuery({
-        queryKey: ['results', 'student-results', student.student.id],
-        queryFn: () => getStudentResults(student.student.id),
+        queryKey: ['results', 'recent-results', student.student.id],
+        queryFn: () => getStudentRecentResults(student.student.id),
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

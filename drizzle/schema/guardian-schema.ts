@@ -13,6 +13,8 @@ export const guardian = pgTable("guardian", {
             .references(() => user.id, {onDelete: "cascade"}),
         nida: text("nida").notNull(),
         address: text("address").notNull(),
+        zipCode: text("zip_code"),
+        region: text("region"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -21,6 +23,10 @@ export const guardian = pgTable("guardian", {
     },
     (t) => ({
         guardianOrg: index("guardian_org_idx").on(t.organizationId),
+        guardianOrgNidaIdx: index("guardian_org_nida_idx").on(
+            t.organizationId,
+            t.nida
+        ),
     }));
 
 export const guardianRelations = relations(guardian, ({many, one}) => ({

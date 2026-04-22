@@ -97,9 +97,9 @@ export const POST = async (req: Request) => {
             // Send Notification
             const newNotification: NewNotification = {
                 organizationId,
-                type: "announcement",
-                title: "New Announcement",
-                description: "There is a new announcement",
+                type: "message",
+                title: "New Message",
+                description: "There is a new message",
                 href: "/messages",
             }
             const [notificationRes] = await tx

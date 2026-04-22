@@ -97,7 +97,7 @@ const AssignmentCards = ({assignmentItem, user_role}: AssignmentCardProps) => {
         return () => clearInterval(interval)
     }, [assignmentItem])
 
-    const classes = assignmentItem.classes.map(c => c.name);
+    const classes = user_role === "admin" ? assignmentItem.classes.map(c => c.name) : [];
 
     const queryClient = useQueryClient();
     const {mutate: deleteAssignment, isPending: deletingAssignment} = useMutation({
@@ -220,12 +220,14 @@ const AssignmentCards = ({assignmentItem, user_role}: AssignmentCardProps) => {
                                             {formatTime(deadlineTime)}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Users className="h-4 w-4 text-muted-foreground"/>
-                                        <span className="text-sm">
-                                            <ClassList names={classes}/>
-                                        </span>
-                                    </div>
+                                    {user_role === "admin" && (
+                                        <div className="flex items-center gap-2">
+                                            <Users className="h-4 w-4 text-muted-foreground"/>
+                                            <span className="text-sm">
+                                                <ClassList names={classes}/>
+                                            </span>
+                                        </div>
+                                    )}
                                     {assignmentItem.description && (
                                         <div className="flex items-start gap-2">
                                             <NotebookPen className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5"/>

@@ -179,7 +179,7 @@ export default function ResultsTable() {
             cell: ({row}) => {
                 const classname = row.getValue("class") as string;
                 return (
-                    <span className="font-medium">{capitalizeFirstLetter(classname)}</span>
+                    <span className="font-medium truncate">{capitalizeFirstLetter(classname)}</span>
                 )
             },
         },
@@ -189,7 +189,7 @@ export default function ResultsTable() {
             cell: ({row}) => {
                 const exam = row.getValue("exam") as string;
                 return (
-                    <span className="font-medium">{capitalizeFirstLetter(exam)}</span>
+                    <span className="font-medium truncate">{capitalizeFirstLetter(exam)}</span>
                 )
             },
         },
@@ -204,7 +204,7 @@ export default function ResultsTable() {
             accessorKey: "score",
             header: "Average Score",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("score")}</span>
+                <span className="font-medium">{`${row.getValue("score")}%`}</span>
             ),
         },
         {

@@ -317,7 +317,6 @@ export type Salary = Omit<Expense, "receiptKey"> & {
 
 export type Fee = Expense & {
     class: string
-    receiptKey: string
 }
 
 export type Payment = Fee & {
@@ -541,6 +540,17 @@ export type ResultsEntry = {
     classPosition: number;
 };
 
+export type ChildResults = {
+    id: string;
+    name: string;
+    assessment: string;
+    class: string;
+    totalStudents: string;
+    averageGrade: string;
+    averageScore: number;
+    classPosition: number;
+};
+
 export type AttendanceSummary = {
     id: string;
     present: number;
@@ -550,4 +560,4 @@ export type AttendanceSummary = {
 };
 
 export type StudentGuardian = Omit<Guardian, "userId">;
-export type ApplicationGuardian = Omit<Guardian, "id" | "image">
+export type ApplicationGuardian = Partial<Omit<Guardian, "id" | "image">> & { existing: boolean }

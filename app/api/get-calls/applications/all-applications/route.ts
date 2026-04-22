@@ -8,7 +8,6 @@ import {applicationGuardian} from "@/drizzle/schema/application-guardian-schema"
 import {alias} from "drizzle-orm/pg-core";
 import {user} from "@/drizzle/schema/auth-schema";
 
-
 export const GET = async () => {
     const {organizationId} = await apiAuthentication();
 

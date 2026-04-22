@@ -99,6 +99,7 @@ export const POST = async (req: NextRequest) => {
                     paymentDate: validatedData.date,
                     receiptKey,
                 }
+
                 await tx
                     .insert(fee)
                     .values(feeRecord)

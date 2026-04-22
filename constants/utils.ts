@@ -320,7 +320,7 @@ export const teacherQuickActions = [
 ];
 
 export const parentQuickActions = [
-    {title: "View ChildCards", link: "/children"},
+    {title: "View Children", link: "/children"},
     {title: "Check Timetable", link: "/timetable"},
     {title: "View Announcements", link: "/announcements"},
     {title: "View Messages", link: "/messages"},

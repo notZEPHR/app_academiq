@@ -17,14 +17,17 @@ export const GET = async (
     }
 
     const {searchParams} = new URL(req.url);
-    const id = searchParams.get("id") ?? ""
+    const rawId = searchParams.get("id")
+
+    const id = rawId && rawId !== "null" ? rawId : null
+
 
     const filters = [
         eq(member.organizationId, organizationId),
         eq(member.userRole, role),
     ]
 
-    if (id) {
+    if (id !== null) {
         filters.push(eq(guardian.id, id))
     }
 

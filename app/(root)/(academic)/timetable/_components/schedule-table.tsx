@@ -1,6 +1,6 @@
 "use client"
 
-import React, {useState} from 'react'
+import React, {useMemo, useState} from 'react'
 import {Button} from "@/components/ui/button";
 import {Edit, Plus} from "lucide-react";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
@@ -19,15 +19,20 @@ import {
 import AddScheduleForm from "./add-schedule-form";
 import CreatePeriodsForm from "./create-periods-form";
 import {useQuery} from "@tanstack/react-query";
-import {getActiveUserRole, getAllClasses, getAllPeriods, getClassTimetable} from "@/lib/actions/db-queries";
+import {
+    getAllChildren,
+    getAllClasses,
+    getAllPeriods,
+    getChildTimetable,
+    getClassTimetable
+} from "@/lib/actions/db-queries";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 import EditScheduleForm from "./edit-schedule-form";
-import {capitalizeFirstLetter, formatMonthYear, initials, isRole} from "@/lib/utils";
+import {capitalizeFirstLetter, formatMonthYear, initials} from "@/lib/utils";
 import {days} from "@/constants/utils";
 import {Skeleton} from "@/components/ui/skeleton";
 import EditPeriodsForm from "@/app/(root)/(academic)/timetable/_components/edit-periods-form";
 import {Role} from "@/lib/sidebar-data";
-import {useAuthStore} from "@/lib/store/auth-store";
 import {useNetwork} from "@/components/providers/network-provider";
 
 
@@ -39,27 +44,21 @@ type TeacherInfo = {
 }
 
 
-const Scheduletable = () => {
+const Scheduletable = ({role}: { role: Role }) => {
     const [isFormComplete, setIsFormComplete] = useState(false);
     const [isEditTimetableFormComplete, setIsEditTimetableFormComplete] = useState(false);
     const [isEditPeriodFormComplete, setIsEditPeriodFormComplete] = useState(false);
     const [openEditTimetable, setOpenEditTimetable] = useState(false);
     const [openEditPeriods, setOpenEditPeriods] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
-    const userId = useAuthStore((state) => state.user?.id);
+    const [selectedChildId, setSelectedChildId] = useState<string | undefined>();
+    const [selectedChildClassId, setSelectedChildClassId] = useState<string | undefined>();
     const {isOnline} = useNetwork();
-
-    const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
-        queryFn: getActiveUserRole,
-        staleTime: Infinity,
-        enabled: !!userId,
-    })
-    const user_role: Role = isRole(role) ? role : "user"
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
         queryKey: ["all-classes"],
         queryFn: getAllClasses,
+        enabled: role === "admin",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -68,11 +67,33 @@ const Scheduletable = () => {
         name: cls.name,
     }))
 
+    const {data: allChildren, isLoading: loadingChildren} = useQuery({
+        queryKey: ['children'],
+        queryFn: getAllChildren,
+        enabled: role === "parent",
+        staleTime: Infinity,
+    })
+
+    const children = useMemo(() => (allChildren ?? []).flatMap(child => (
+        child.children.map((c) => ({
+            id: c.id,
+            name: c.name,
+            classId: c.classId,
+        }))
+    )), [allChildren])
+
     React.useEffect(() => {
-        if (allClasses?.length) {
+        if (role === "admin" && (allClasses?.length && !selectedClassId)) {
             setSelectedClassId(allClasses[0]?.id);
         }
-    }, [allClasses]);
+    }, [role, allClasses, selectedClassId]);
+
+    React.useEffect(() => {
+        if (role === "parent" && (children?.length && !selectedChildId)) {
+            setSelectedChildId(children[0]?.id);
+            setSelectedChildClassId(children[0]?.classId);
+        }
+    }, [role, children, selectedChildId]);
 
     const {data: periodData} = useQuery({
         queryKey: ["periods"],
@@ -82,21 +103,20 @@ const Scheduletable = () => {
 
     const periods = periodData ?? []
 
-    const {data: classTimetable, isLoading: loadingClassTimetable} = useQuery({
-        queryKey: ["class-timetable", selectedClassId],
+    // CLASS TIMETABLE
+    const {data: classTimetable = [], isLoading: loadingClassTimetable} = useQuery({
+        queryKey: ["timetable", "class-timetable", selectedClassId],
         queryFn: ({queryKey}) => {
-            const selectedClassId = queryKey[1];
+            const selectedClassId = queryKey[2];
             if (!selectedClassId) return Promise.resolve([]);
             return getClassTimetable(selectedClassId)
         },
-        enabled: !!selectedClassId,
+        enabled: role === "admin" && !!selectedClassId,
         staleTime: Infinity,
     })
 
-    const data = classTimetable ?? []
-
-    const timetable = Object.values(
-        data.reduce((acc, row) => {
+    const classData = Object.values(
+        classTimetable.reduce((acc, row) => {
             if (!acc[row.position]) {
                 acc[row.position] = {
                     position: row.position,
@@ -112,13 +132,57 @@ const Scheduletable = () => {
         }, {} as Record<number, any>)
     ).sort((a, b) => a.position - b.position)
 
+    // STUDENT TIMETABLE
+    const {data: childTimetable = [], isLoading: loadingChildTimetable} = useQuery({
+        queryKey: ["timetable", "child-timetable", selectedChildId, selectedChildClassId],
+        queryFn: ({queryKey}) => {
+            const childId = queryKey[2];
+            const classId = queryKey[3];
+            if (!selectedChildId) return Promise.resolve([]);
+            return getChildTimetable({childId, classId})
+        },
+        enabled: role === "parent" && !!selectedChildId,
+        staleTime: Infinity,
+    })
+
+    const studentData = Object.values(
+        childTimetable.reduce((acc, row) => {
+            if (!acc[row.position]) {
+                acc[row.position] = {
+                    position: row.position,
+                    startTime: row.startTime,
+                    endTime: row.endTime,
+                    days: {}
+                }
+            }
+
+            acc[row.position].days[row.day] = row;
+
+            return acc
+        }, {} as Record<number, any>)
+    ).sort((a, b) => a.position - b.position)
+
+    const timetable = role === "parent" ? studentData : classData;
+    const dropDownData = role === "parent" ? children : classes;
+    const dropDownValue = role === "parent" ? selectedChildId : selectedClassId;
+    const isLoading = role === "parent" ? loadingChildren || loadingChildTimetable : loadingClasses || loadingClassTimetable;
+
+    const handleSelectChange = (id: string) => {
+        if (role === "parent") {
+            const child = children.find(c => c.id === id)
+            setSelectedChildId(id);
+            setSelectedChildClassId(child?.classId);
+        } else {
+            setSelectedClassId(id);
+        }
+    }
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Timetable</h1>
                     <p className="text-muted-foreground">
-                        {user_role === "admin" ? (
+                        {role === "admin" ? (
                             "View and manage class schedules"
                         ) : (
                             "Stay updated with the class timetables"
@@ -129,7 +193,8 @@ const Scheduletable = () => {
                     <div className="flex gap-2">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="cursor-pointer" disabled={!isOnline}>
+                                <Button variant="outline" className="cursor-pointer"
+                                        disabled={!isOnline || periods.length === 0}>
                                     <Edit className="h-4 w-4"/>
                                 </Button>
                             </DropdownMenuTrigger>
@@ -224,27 +289,27 @@ const Scheduletable = () => {
                     </CardHeader>
 
                     <div className="p-5">
-                        {loadingClasses ? (
+                        {(loadingClasses || loadingChildren) ? (
                             <Skeleton className="h-9 w-[70px] px-4 space-x-2"/>
                         ) : (
                             <Select
-                                value={selectedClassId ?? ""}
-                                onValueChange={setSelectedClassId}
-                                disabled={allClasses?.length === 0}
+                                value={dropDownValue ?? ""}
+                                onValueChange={handleSelectChange}
+                                disabled={dropDownData?.length === 0}
                             >
-                                <SelectTrigger className="h-9 w-fit px-4 space-x-2">
+                                <SelectTrigger className="h-9 w-fit px-4 space-x-2 cursor-pointer">
                                     <SelectValue
-                                        placeholder={allClasses?.length ? "Select Class" : "No Classes Found"}/>
+                                        placeholder={dropDownData?.length ? "Select data" : "No data Found"}/>
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {loadingClasses ? (
+                                    {(loadingClasses || loadingChildren) ? (
                                         <SelectItem value="loading" disabled>
                                             Loading...
                                         </SelectItem>
                                     ) : (
-                                        classes.map((cls) => (
-                                            <SelectItem key={cls.id} value={cls.id}>
-                                                {cls.name}
+                                        dropDownData.map((d) => (
+                                            <SelectItem key={d.id} value={d.id} className="cursor-pointer">
+                                                {d.name}
                                             </SelectItem>
                                         ))
                                     )}
@@ -266,7 +331,7 @@ const Scheduletable = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {(loadingClasses || loadingClassTimetable) ? (
+                            {isLoading ? (
                                 Array.from({length: 10}).map((_, i) => (
                                     <TableRow key={i}>
                                         <TableCell>
@@ -362,7 +427,7 @@ const Scheduletable = () => {
                     {timetable.length > 0 ? (
                         <EditScheduleForm
                             periods={periods}
-                            timetable={data}
+                            timetable={timetable}
                             classId={selectedClassId ?? ""}
                             onCompleteChange={setIsEditTimetableFormComplete}
                         />

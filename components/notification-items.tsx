@@ -6,9 +6,11 @@ import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
 import Link from "next/link";
 import {Notification} from "@/types/utils";
-import {useNotificationStore} from "@/lib/store/notifications-store";
 import {Route} from "next";
 import {formatTimeAgo} from "@/lib/utils";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {markNotificationAsRead} from "@/lib/actions/user-actions";
+import {toast} from "sonner";
 
 interface NotificationItemProps {
     notification: Notification;
@@ -16,7 +18,27 @@ interface NotificationItemProps {
 }
 
 const NotificationItems = ({notification, className}: NotificationItemProps) => {
-    const markAsRead = useNotificationStore((state) => state.markAsRead);
+    const queryClient = useQueryClient();
+
+    const {mutate} = useMutation({
+        mutationKey: ["mark-as-read"],
+        mutationFn: (id: string) => markNotificationAsRead(id),
+        onMutate: async (id) => {
+            await queryClient.cancelQueries({queryKey: ["notifications"]});
+            const previous = queryClient.getQueryData<Notification[]>(["notifications"]);
+            queryClient.setQueryData<Notification[]>(["notifications"], (old) =>
+                old?.map((n) => n.id === id ? {...n, read: true} : n),
+            );
+            return {previous};
+        },
+        onError: (error, _variables, context) => {
+            console.error(error)
+            if (context?.previous) {
+                queryClient.setQueryData(["notifications"], context?.previous)
+            }
+            toast.error(error.message || "Failed to mark notification as read.")
+        },
+    })
 
     return (
         <div className={className}>
@@ -43,7 +65,7 @@ const NotificationItems = ({notification, className}: NotificationItemProps) => 
                         </div>
                         <Button
                             variant="ghost"
-                            onClick={() => markAsRead(notification.id)}
+                            onClick={() => mutate(notification.id)}
                             asChild
                         >
                             <Link href={notification.href as Route ?? "/"}

@@ -70,37 +70,82 @@ export const AddInviteSchema = z.object({
 });
 
 // Form schema for each step in student registration and editing
-export const guardianSchema = z.object({
-    name: z
-        .string()
-        .min(2, "First name must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    phone: z
-        .string()
-        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
-    email: z
-        .email("Please enter a valid email address")
-        .transform(v => v.toLowerCase()),
-    nida: z
-        .string()
-        .regex(/^\d{20}$/, "NIDA must be 20 digits"),
-    relationship: z
-        .enum(["father", "mother", "guardian", "sibling"], "Please select a relationship"),
-    address: z
-        .string()
-        .min(5, "Address must be at least 5 characters")
-        .transform(v => v.toLowerCase()),
-    gender: z
-        .enum(["male", "female"], "Please select a gender"),
-    region: z
-        .string()
-        .min(2, "Region must be at least 2 characters")
-        .transform(v => v.toLowerCase()),
-    zipCode: z
-        .string()
-        .min(5, "Zip code must be at least 5 characters"),
-});
+export const guardianSchema = z.discriminatedUnion("existing", [
+    // ── Existing guardian ──────────────────────────────────────
+    z.object({
+        existing: z.literal(true),
+        guardianId: z.string().min(1, "Please select a guardian"),
+        nida: z.string().regex(/^\d{20}$/, "NIDA must be 20 digits"),
+        relationship: z.enum(["father", "mother", "guardian", "sibling"], {
+            message: "Please select a relationship"
+        }),
+        // hydrated from fetch – optional in schema
+        name: z.string().optional(),
+        phone: z.string().optional(),
+        email: z.email().optional().or(z.literal("")),
+        address: z.string().optional(),
+        gender: z.enum(["male", "female"]).optional(),
+        region: z.string().optional(),
+        zipCode: z.string().optional(),
+    }),
+    // ── New guardian ───────────────────────────────────────────
+    z.object({
+        existing: z.literal(false),
+        guardianId: z.string().optional(),
+        name: z.string().min(2, "Name must be at least 2 characters")
+            .transform(v => v.toLowerCase()),
+        phone: z.string().regex(/^\d{10}$/, "Phone number must be 10 digits"),
+        email: z.email("Please enter a valid email address")
+            .transform(v => v.toLowerCase()),
+        nida: z.string().regex(/^\d{20}$/, "NIDA must be 20 digits"),
+        relationship: z.enum(["father", "mother", "guardian", "sibling"], {
+            message: "Please select a relationship"
+        }),
+        address: z.string().min(5, "Address must be at least 5 characters")
+            .transform(v => v.toLowerCase()),
+        gender: z.enum(["male", "female"], {
+            message: "Please select a gender"
+        }),
+        region: z.string().min(2, "Region must be at least 2 characters")
+            .transform(v => v.toLowerCase()),
+        zipCode: z.string().min(5, "Zip code must be at least 5 characters"),
+    }),
+]);
 
+
+// export const guardianSchema = z.object({
+//     existing: z
+//         .boolean(),
+//     name: z
+//         .string()
+//         .min(2, "First name must be at least 2 characters")
+//         .transform(v => v.toLowerCase()),
+//     phone: z
+//         .string()
+//         .regex(/^\d{10}$/, "Phone number must be 10 digits"),
+//     email: z
+//         .email("Please enter a valid email address")
+//         .transform(v => v.toLowerCase()),
+//     nida: z
+//         .string()
+//         .regex(/^\d{20}$/, "NIDA must be 20 digits"),
+//     relationship: z
+//         .enum(["father", "mother", "guardian", "sibling"], "Please select a relationship"),
+//     address: z
+//         .string()
+//         .min(5, "Address must be at least 5 characters")
+//         .transform(v => v.toLowerCase()),
+//     gender: z
+//         .enum(["male", "female"], "Please select a gender"),
+//     region: z
+//         .string()
+//         .min(2, "Region must be at least 2 characters")
+//         .transform(v => v.toLowerCase()),
+//     zipCode: z
+//         .string()
+//         .min(5, "Zip code must be at least 5 characters"),
+// });
+//
 export const applicationSchema = z.object({
     name: z
         .string()
@@ -111,28 +156,6 @@ export const applicationSchema = z.object({
     dateOfBirth: z
         .string()
         .min(1, "Please choose a date of birth"),
-    // .refine((val) => !isNaN(Date.parse(val)), {
-    //     message: "Invalid date format"
-    // })
-    // .transform((val) => new Date(val))
-    // .refine((date) => date <= new Date(), {
-    //     message: "Date of birth cannot be in the future",
-    // })
-    // .refine((date) => {
-    //     const today = new Date();
-    //     let age = today.getFullYear() - date.getFullYear();
-    //
-    //     const hasHadBirthday =
-    //         today.getMonth() > date.getMonth() ||
-    //         (today.getMonth() === date.getMonth() &&
-    //             today.getDate() >= date.getDate());
-    //
-    //     if (!hasHadBirthday) age--;
-    //
-    //     return age >= 5;
-    // }, {
-    //     message: "Child must be at least 5 years old",
-    // }),
     image: z
         .instanceof(File)
         .nullable()

@@ -88,7 +88,7 @@ export const POST = async (req: Request) => {
                 name,
                 dateOfBirth,
                 gender,
-                photo,
+                image: photo,
                 address,
                 city,
                 zipCode,

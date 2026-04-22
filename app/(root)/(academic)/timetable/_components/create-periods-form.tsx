@@ -100,7 +100,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                                     render={({field, fieldState}) => (
                                                         <Field data-invalid={fieldState.invalid}>
                                                             <FieldLabel>Period</FieldLabel>
-                                                            <Input {...field}/>
+                                                            <Input {...field} disabled={isPending}/>
                                                             {fieldState.invalid && (
                                                                 <FieldError
                                                                     errors={[fieldState.error]}
@@ -121,6 +121,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                                             <Input
                                                                 {...field}
                                                                 type="time"
+                                                                disabled={isPending}
                                                             />
                                                             {fieldState.invalid && (
                                                                 <FieldError
@@ -141,6 +142,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                                             <FieldLabel>End Time</FieldLabel>
                                                             <Input
                                                                 {...field}
+                                                                disabled={isPending}
                                                                 type="time"
                                                             />
                                                             {fieldState.invalid && (
@@ -159,6 +161,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                                     variant="outline"
                                                     className="cursor-pointer h-10 w-10 text-destructive hover:bg-destructive hover:text-white"
                                                     onClick={() => remove(index)}
+                                                    disabled={isPending}
                                                 >
                                                     <Trash2/>
                                                 </Button>
@@ -173,6 +176,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                                 startTime: "",
                                                 endTime: "",
                                             })}
+                                            disabled={isPending}
                                         >
                                             Add period
                                         </Button>
@@ -185,6 +189,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
                                         variant="outline"
                                         className="cursor-pointer"
                                         onClick={resetAll}
+                                        disabled={isPending}
                                     >
                                         Reset
                                     </Button>
