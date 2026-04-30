@@ -8,6 +8,7 @@ import TanstackProvider from "@/components/providers/tanstack-provider";
 import RealtimeProvider from "@/components/providers/realtime-provider";
 import {NetworkProvider} from "@/components/providers/network-provider";
 import {OfflineBanner} from "@/components/network/offline-banner";
+import {OrganizationProvider} from "@/components/providers/organization-provider";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -37,17 +38,19 @@ export default function RootLayout(props: LayoutProps<"/">) {
         <NetworkProvider>
             <TanstackProvider>
                 <RealtimeProvider>
-                    <ThemeProvider
-                        attribute="class"
-                        defaultTheme="system"
-                        enableSystem
-                        disableTransitionOnChange
-                    >
-                        <OfflineBanner/>
-                        {props.children}
-                        <Toaster position="top-right" duration={1500}/>
-                        {/*<ImpersonationIndicator/>*/}
-                    </ThemeProvider>
+                    <OrganizationProvider>
+                        <ThemeProvider
+                            attribute="class"
+                            defaultTheme="system"
+                            enableSystem
+                            disableTransitionOnChange
+                        >
+                            <OfflineBanner/>
+                            {props.children}
+                            <Toaster position="top-right" duration={1500}/>
+                            {/*<ImpersonationIndicator/>*/}
+                        </ThemeProvider>
+                    </OrganizationProvider>
                 </RealtimeProvider>
             </TanstackProvider>
         </NetworkProvider>

@@ -99,6 +99,7 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
             toast.success("Record added!")
             queryClient.invalidateQueries({queryKey: ["records"]})
             queryClient.invalidateQueries({queryKey: ["total-revenue"]})
+            queryClient.invalidateQueries({queryKey: ["total-expenses"]})
         },
         onError: (error: any) => {
             console.error(error)

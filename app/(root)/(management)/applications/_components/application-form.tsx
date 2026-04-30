@@ -509,7 +509,6 @@ function GuardianFormFields({
                         value={formatNida(field.value || "")}
                         onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))}
                         maxLength={26}
-                        className="font-mono"
                     />
                 )}
             />
@@ -1082,7 +1081,7 @@ export default function ApplicationForm() {
                                         <ArrowLeft className="mr-2 h-4 w-4"/> Back
                                     </Button>
 
-                                    <Button type="submit" disabled={isPending || !isOnline}>
+                                    <Button type="submit" disabled={isPending || !isOnline} className="cursor-pointer">
                                         {step === STEPS.length - 1 ? (
                                             !isOnline ? (
                                                 <span className="text-xs text-yellow-600 font-medium">

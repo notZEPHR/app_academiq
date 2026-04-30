@@ -9,17 +9,19 @@ export function SidebarBranding() {
     const [mounted, setMounted] = React.useState(false);
 
     const isLoading = useOrgStore((state) => state.isLoading)
+    const setLoading = useOrgStore((state) => state.setLoading)
 
     // Ensure we only read theme on the client to avoid hydration issues
     React.useEffect(() => {
+        // Prevent stale persisted loading state from keeping branding in skeleton mode forever.
+        setLoading(false);
         setMounted(true);
-    }, []);
+    }, [setLoading]);
 
     // Until mounted, don't render the logo at all to avoid mismatch
     if (!mounted || isLoading) {
         return <SidebarBrandingSkeleton/>
     }
-
 
     return (
         <div>

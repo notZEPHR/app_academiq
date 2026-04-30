@@ -48,6 +48,10 @@ export const PATCH = async (req: NextRequest) => {
             return NextResponse.json({error: "Teacher not found"}, {status: 400})
         }
 
+        if (!teacherRes.id) {
+            return NextResponse.json({error: "Teacher ID is not found"}, {status: 400})
+        }
+
         teacherId = teacherRes.id
 
     } else {

@@ -38,8 +38,8 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
         defaultValues: {
             id: initialData.id,
             name: capitalizeFirstLetter(initialData.name),
-            departmentId: initialData.departmentId,
-            teacherId: initialData.classTeacherId
+            departmentId: initialData.department.id,
+            teacherId: initialData.classTeacher.id
         },
     });
 
@@ -62,8 +62,8 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
             reset({
                 id: initialData.id,
                 name: capitalizeFirstLetter(initialData.name),
-                departmentId: initialData.departmentId,
-                teacherId: initialData.classTeacherId
+                departmentId: initialData.department.id,
+                teacherId: initialData.classTeacher.id
             });
         }
     }, [open, initialData, reset]);

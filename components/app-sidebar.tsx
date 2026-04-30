@@ -20,10 +20,12 @@ import {getSidebarData, Role} from "@/lib/sidebar-data";
 import {Route} from "next";
 import {useQuery} from "@tanstack/react-query";
 import {getUnreadCounts} from "@/lib/actions/db-queries";
+import {useTourStore} from "@/lib/store/tour-store";
 
 export function AppSidebar({user_role}: { user_role: Role }) {
     const pathname = usePathname();
     const {isMobile, setOpenMobile} = useSidebar();
+    const isTourActive = useTourStore((state) => state.isActive)
 
     const {data: unreadCounts} = useQuery({
         queryKey: ["unread-counts"],
@@ -37,12 +39,12 @@ export function AppSidebar({user_role}: { user_role: Role }) {
     const data = getSidebarData(user_role, unreadAnnouncements, unreadMessages);
 
     return (
-        <Sidebar>
-            <SidebarHeader>
+        <Sidebar id="sidebar">
+            <SidebarHeader id="sidebar-header">
                 <SidebarBranding/>
                 {/*<SearchForm/>*/}
             </SidebarHeader>
-            <SidebarContent>
+            <SidebarContent id="sidebar-content">
                 {data.map((group) => (
                     <SidebarGroup key={group.title}>
                         <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
@@ -65,7 +67,13 @@ export function AppSidebar({user_role}: { user_role: Role }) {
                                                 isActive={isActive}
                                                 tooltip={item.title}
                                             >
-                                                <Link href={item.url as Route} onClick={handleItemClick}>
+                                                <Link
+                                                    href={isTourActive ? "" as Route : item.url as Route}
+                                                    onClick={handleItemClick}
+                                                    data-tour-sidebar-entry
+                                                    data-tour-sidebar-url={item.url}
+                                                    data-tour-sidebar-title={item.title}
+                                                >
                                                     <Icon className="size-4"/>
                                                     <span>{item.title}</span>
                                                     {item.badge && (

@@ -15,7 +15,7 @@ import {useAuthStore} from "@/lib/store/auth-store";
 import {formatEventDate, formatEventTime, isRole} from "@/lib/utils";
 import {Role} from "@/lib/sidebar-data";
 
-const InfoCardWrapper = () => {
+const InfoCardWrapper = ({id}: { id: string }) => {
 
     const userId = useAuthStore((state) => state.user)?.id
 
@@ -52,9 +52,9 @@ const InfoCardWrapper = () => {
     })
 
     return (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div id={id} className="grid gap-4 md:grid-cols-3">
             {loadingRecentActivities ? (
-                <Skeleton className="h-[300px] w-full rounded-md"/>
+                <Skeleton className="h-full min-h-[180px] w-full rounded-md"/>
             ) : (
                 <InfoCards
                     type="activities"

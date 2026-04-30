@@ -24,8 +24,6 @@ export const GET = async (
         return NextResponse.json({success: false, error: "Invalid Student ID"}, {status: 400})
     }
 
-    console.log("The id is:", studentId)
-
     try {
         const res = await db
             .select({
@@ -36,6 +34,7 @@ export const GET = async (
                 startTime: classExam.startTime,
                 endTime: classExam.endTime,
                 status: exam.status,
+                archived: exam.archived
             })
             .from(exam)
             .innerJoin(classExam, eq(classExam.examId, exam.id))
@@ -45,6 +44,7 @@ export const GET = async (
             .where(
                 and(
                     eq(exam.organizationId, organizationId),
+                    eq(exam.archived, false),
                     eq(student.organizationId, organizationId),
                     eq(classExam.classId, student.classId),
                     eq(guardian.userId, userId),

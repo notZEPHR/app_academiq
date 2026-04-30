@@ -22,13 +22,13 @@ export const DELETE = async (
     const res = await db
         .select({
             name: student.name,
-            photoKey: student.photoKey
+            imageKey: student.imageKey
         })
         .from(student)
         .where(eq(student.id, id))
 
     const name = res[0]?.name;
-    const Key = res[0]?.photoKey;
+    const Key = res[0]?.imageKey;
 
     if (!name) {
         return NextResponse.json({error: "Student not found"})
@@ -45,8 +45,8 @@ export const DELETE = async (
             await tx
                 .update(student)
                 .set({
-                    photo: null,
-                    photoKey: null
+                    image: null,
+                    imageKey: null
                 })
                 .where(eq(student.id, id))
 

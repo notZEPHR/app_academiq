@@ -9,8 +9,7 @@ import NotificationsForm from "./notifications-form";
 import SystemPreferencesForm from "./system-preferences-form";
 import PasswordUpdateForm from "./password-update-form";
 import TwoFactorForm from "./two-factor-form";
-import React, {useEffect, useState} from "react";
-import {authClient} from "@/lib/auth/auth-client";
+import React, {useEffect, useMemo, useState} from "react";
 import SetAccountPassword from "./set-account-password";
 import SessionsTab from "./sessions-tab";
 import PasskeyForm from "@/app/(root)/(system)/settings/_components/passkey-form";
@@ -23,6 +22,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {Role} from "@/lib/sidebar-data";
 import {isRole} from "@/lib/utils";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface SettingsTabsProps {
     activeTab?: string;
@@ -46,7 +46,7 @@ const SettingsTabs = ({
                           isTwoFactorEnabled,
                       }: SettingsTabsProps) => {
     const [selectedTab, setSelectedTab] = useState(activeTab);
-    const {data: activeOrganization, isPending} = authClient.useActiveOrganization()
+    const {activeOrganization, isPending} = useOrganization()
     const userId = useAuthStore((state) => state.user?.id)
     const setOrgCount = useOrgStore((state) => state.setOrganizationsCount);
 
@@ -94,8 +94,8 @@ const SettingsTabs = ({
         setSelectedTab(tab);
     }
 
-    const members = activeOrganization?.members
-    const total = members?.length ?? 0
+    const members = useMemo(() => activeOrganization?.members ?? [], [activeOrganization])
+    const total = members.length;
 
     // if (!data) {
     //     return (
@@ -106,6 +106,26 @@ const SettingsTabs = ({
     //     )
     // }
     // const user = data.user
+
+    const organizationTabContent = useMemo(() => {
+        if (organizationsLoading || isPending) {
+            return (
+                <div className="flex flex-col gap-4">
+                    <Skeleton className="h-92 w-full"/>
+                    <Skeleton className="h-92 w-full"/>
+                </div>
+            )
+        }
+        return (
+            <>
+                <InvitationsTable/>
+                <OrganizationsTable/>
+                {user_role === "admin" && (
+                    <MembersTable data={members} total={total} selfId={selfId}/>
+                )}
+            </>
+        )
+    }, [organizationsLoading, isPending, members, total, user_role, selfId])
 
     return (
         <div>
@@ -251,30 +271,7 @@ const SettingsTabs = ({
                 </TabsContent>
 
                 <TabsContent value="organizations" className="space-y-4">
-                    {(organizationsLoading || isPending) ? (
-                        <div className="flex flex-col gap-4">
-                            <Skeleton className="h-92 w-full"/>
-                            <Skeleton className="h-92 w-full"/>
-                            <Skeleton className="h-92 w-full"/>
-                        </div>
-                    ) : (
-                        <>
-                            <InvitationsTable
-                                activeOrganization={activeOrganization}
-                            />
-                            <OrganizationsTable
-                                data={organizations}
-                                total={totalOrganizations}
-                            />
-                            {user_role === "admin" && (
-                                <MembersTable
-                                    data={members}
-                                    total={total}
-                                    selfId={selfId}
-                                />
-                            )}
-                        </>
-                    )}
+                    {organizationTabContent}
                 </TabsContent>
                 {/*{(hasPermission && user.userRole === "admin") && (*/}
                 {/*    <TabsContent value="users" className="space-y-4">*/}

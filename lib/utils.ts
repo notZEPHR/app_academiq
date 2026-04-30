@@ -219,7 +219,6 @@ export const formatMonthYear = (input: string) => {
 export const getMonth = (timestamp: string) => {
     return new Date(timestamp).toLocaleString("en-US", {
         month: "short",
-        timeZone: "UTC"
     })
 }
 
@@ -405,7 +404,7 @@ export const normalizePhoneNumber = (phoneNumber: string) => {
 
 export const revertPhoneNumber = (phoneNumber?: string | null) => {
     if (!phoneNumber) {
-        throw new Error("Phone number is required");
+        return "-";
     }
 
     if (phoneNumber.startsWith('255') && phoneNumber.length === 12) {

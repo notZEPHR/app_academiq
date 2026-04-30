@@ -6,7 +6,11 @@ import {revenue} from "@/drizzle/schema/revenue-schema";
 import {expense} from "@/drizzle/schema/expense-schema";
 
 export const GET = async () => {
-    const {organizationId} = await apiAuthentication();
+    const {role, organizationId} = await apiAuthentication();
+
+    if (role !== "accountant") {
+        return NextResponse.json({success: false, error: "Unauthorized role"}, {status: 401})
+    }
 
     try {
         const [revenues, expenses] = await db.transaction(
@@ -15,29 +19,28 @@ export const GET = async () => {
                     .select({
                         month: sql<string>`date_trunc
                         (
-                        ${revenue.createdAt},
-                        'Month'
+                        'month',
+                        ${revenue.createdAt}
                         )`,
-                        totalRevenue: sql<number>`sum(
+                        totalRevenue: sql<number>`SUM(
                         ${revenue.amount}
                         )`
                     })
                     .from(revenue)
                     .where(eq(revenue.organizationId, organizationId))
                     .groupBy(sql`date_trunc
-                    (
-                    ${revenue.createdAt},
-                    'Month'
+                    ('month',
+                    ${revenue.createdAt}
                     )`)
 
                 const exp = await tx
                     .select({
                         month: sql<string>`date_trunc
                         (
-                        ${expense.expenseDate},
-                        'Month'
+                        'month',
+                        ${expense.expenseDate}
                         )`,
-                        totalExpense: sql<number>`sum(
+                        totalExpense: sql<number>`SUM(
                         ${expense.amount}
                         )`
                     })
@@ -45,8 +48,8 @@ export const GET = async () => {
                     .where(eq(expense.organizationId, organizationId))
                     .groupBy(sql`date_trunc
                     (
-                    ${expense.expenseDate},
-                    'Month'
+                    'month',
+                    ${expense.expenseDate}
                     )`)
 
                 return [rev, exp]
@@ -71,6 +74,7 @@ export const GET = async () => {
 
         return NextResponse.json({success: true, distribution}, {status: 200})
     } catch (error: any) {
+        console.error("The error is:", error)
         return NextResponse.json({success: false, error: error.message}, {status: 400})
     }
 }

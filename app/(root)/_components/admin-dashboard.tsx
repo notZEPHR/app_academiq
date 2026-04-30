@@ -15,15 +15,15 @@ const AdminDashboard = () => {
     return (
         <>
             <div>
-                <StatsCardWrapper/>
+                <StatsCardWrapper id={"stats-cards"}/>
             </div>
 
             <div>
-                <ChartWrapper/>
+                <ChartWrapper id={"charts"}/>
             </div>
 
             <div>
-                <InfoCardWrapper/>
+                <InfoCardWrapper id={"info-cards"}/>
             </div>
         </>
     );

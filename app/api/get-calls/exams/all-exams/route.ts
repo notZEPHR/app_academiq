@@ -1,7 +1,7 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {eq} from "drizzle-orm";
+import {and, eq} from "drizzle-orm";
 import {exam} from "@/drizzle/schema/exam-schema";
 
 export const GET = async () => {
@@ -9,7 +9,10 @@ export const GET = async () => {
 
     try {
         const data = await db.query.exam.findMany({
-            where: eq(exam.organizationId, organizationId),
+            where: and(
+                eq(exam.organizationId, organizationId),
+                eq(exam.archived, false)
+            ),
             with: {
                 classExam: {
                     with: {
@@ -31,6 +34,7 @@ export const GET = async () => {
                 name: classExam.class.name,
             })),
             status: exam.status,
+            archived: exam.archived
         }))
 
         return NextResponse.json({success: true, res});

@@ -1,6 +1,12 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
+import {student} from "@/drizzle/schema/student-schema";
+import {guardian} from "@/drizzle/schema/guardian-schema";
+import {classes} from "@/drizzle/schema/class-schema";
+import {member, user} from "@/drizzle/schema/auth-schema";
+import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
+import {and, eq} from "drizzle-orm";
 
 export const GET = async () => {
     const {role, userId, organizationId} = await apiAuthentication();
@@ -10,50 +16,51 @@ export const GET = async () => {
     }
 
     try {
-        const data = await db.query.guardian.findMany({
-            where: (guardian, {eq, and}) =>
+        const data = await db
+            .select({
+                guardianId: guardian.id,
+                studentId: student.id,
+                studentName: student.name,
+                studentImage: student.image,
+                classId: classes.id,
+                className: classes.name,
+            })
+            .from(guardian)
+            .innerJoin(user, eq(user.id, guardian.userId))
+            .innerJoin(
+                member,
                 and(
-                    eq(guardian.organizationId, organizationId),
-                    eq(guardian.userId, userId)
+                    eq(member.userId, user.id),
+                    eq(member.organizationId, organizationId)
                 )
-            ,
-            with: {
-                guardianStudents: {
-                    with: {
-                        student: {
-                            columns: {
-                                id: true,
-                                name: true,
-                                image: true,
-                                classId: true,
-                            },
-                            with: {
-                                class: {
-                                    columns: {
-                                        id: true,
-                                        name: true,
-                                    }
-                                }
-                            }
-                        },
-                    },
-                }
-            }
-        })
+            )
+            .innerJoin(guardianStudent, eq(guardianStudent.guardianId, guardian.id))
+            .innerJoin(student, eq(student.id, guardianStudent.studentId))
+            .leftJoin(classes, eq(classes.id, student.classId))
+            .where(eq(user.id, userId))
 
-        const res = data.map(guardian => ({
-            id: guardian.id,
-            children: guardian.guardianStudents
-                .map((gs) => gs.student)
-                .filter(Boolean)
-                .map((student) => ({
-                    id: student.id,
-                    name: student.name,
-                    image: student.image,
-                    classId: student.class?.id ?? "N/A",
-                    classname: student.class?.name ?? "N/A",
-                })),
-        }))
+        const res = Object.values(
+            data.reduce((acc, row) => {
+                if (!acc[row.guardianId]) {
+                    acc[row.guardianId] = {
+                        id: row.guardianId,
+                        children: [],
+                    };
+                }
+
+                if (row.studentId) {
+                    acc[row.guardianId].children.push({
+                        id: row.studentId,
+                        name: row.studentName,
+                        image: row.studentImage,
+                        classId: row.classId ?? "N/A",
+                        className: row.className ?? "N/A",
+                    });
+                }
+
+                return acc;
+            }, {} as Record<string, any>)
+        )
 
         return NextResponse.json({success: true, res})
     } catch (error: any) {

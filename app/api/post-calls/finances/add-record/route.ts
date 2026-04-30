@@ -156,7 +156,7 @@ export const POST = async (req: NextRequest) => {
                     userId,
                     name: validatedData.name,
                     amount: Number(validatedData.amount),
-                    expenseDate: validatedData.date,
+                    expenseDate: new Date(validatedData.date),
                     receiptKey,
                 }
                 await tx

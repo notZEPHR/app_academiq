@@ -41,6 +41,7 @@ export const GET = async (
             .where(
                 and(
                     eq(assignment.organizationId, organizationId),
+                    eq(assignment.archived, false),
                     eq(classAssignment.classId, student.classId),
                     eq(guardian.userId, userId)
                 )

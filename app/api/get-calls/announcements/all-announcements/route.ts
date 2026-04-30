@@ -17,17 +17,9 @@ export const GET = async () => {
                 date: announcement.date,
                 time: announcement.time,
                 audienceType: announcement.audienceType,
-                group: sql<string[]>`
-                    COALESCE(
-                        ${announcement.roles}, ARRAY[]::text[]
-                    )
-                `,
+                group: sql<string[]>`COALESCE(${announcement.roles}, ARRAY[]::text[])`,
                 priority: announcement.priority,
-                isRead: sql<boolean>`
-                    COALESCE(
-                        ${userAnnouncement.isRead}, false
-                    )
-                `,
+                isRead: sql<boolean>`COALESCE(${userAnnouncement.isRead}, false)`,
             })
             .from(announcement)
             .innerJoin(
@@ -47,44 +39,20 @@ export const GET = async () => {
             .where(
                 and(
                     eq(announcement.organizationId, organizationId),
+                    eq(announcement.archived, false),
                     or(
-                        sql`${member.userRole}
-                        = 'admin'`,
+                        sql`${member.userRole} = 'admin'`,
                         eq(announcement.audienceType, "all"),
                         and(
                             eq(announcement.audienceType, "roles"),
-                            sql`${member.userRole}
-                            = ANY(
-                            ${announcement.roles}
-                            )`
+                            sql`${member.userRole} = ANY(${announcement.roles})`
                         )
                     )
                 )
             )
             .orderBy(
-                sql`COALESCE(
-                ${userAnnouncement.isRead},
-                false
-                )
-                ASC`,
-                sql`
-                    CASE
-                    WHEN
-                    ${announcement.priority}
-                    =
-                    'high'
-                    THEN
-                    1
-                    WHEN
-                    ${announcement.priority}
-                    =
-                    'medium'
-                    THEN
-                    2
-                    ELSE
-                    3
-                    END
-                `,
+                sql`COALESCE(${userAnnouncement.isRead}, false) ASC`,
+                sql`CASE WHEN${announcement.priority} = 'high' THEN 1 WHEN ${announcement.priority} = 'medium' THEN 2 ELSE 3 END`,
                 desc(announcement.date)
             )
         return NextResponse.json({success: true, res})

@@ -38,7 +38,12 @@ const DownloadTemplateButton = ({selectedClass, examName, disabled}: DownloadBut
     const subjects = allSubjects ?? []
 
     const handleDownload = () => {
-        if (!students.length || !subjects.length) return
+        if (!students.length) {
+            return toast.error("No students found for this class")
+        }
+        if (!subjects.length) {
+            return toast.error("No subjects found for this class")
+        }
 
         // STUDENT RESULT SHEET
         const header = [

@@ -9,7 +9,14 @@ type updatePasswordInput = z.infer<typeof updatePasswordSchema>
 type addPasskey = z.infer<typeof PasskeySchema>
 type twoFactorAuth = z.infer<typeof twoFactorAuthSchema>
 
-
+type Organization = {
+    slug: string;
+    orgName: string;
+    email: string;
+    address: string;
+    region: string;
+    gradeScale: Omit<Grade, "id">[];
+}
 type UserInvite = {
     userOrganizationId: string;
     email: string;
@@ -135,7 +142,6 @@ export const addGrades = async ({organizationId, gradeScale}: { organizationId: 
     }
     return res
 }
-
 export const updateGradesScale = async (gradeScale: Array<Pick<Grade, "letterGrade" | "minScore" | "maxScore">>) => {
     const res = await fetch("/api/patch-calls/grades/update-grade-scale", {
         method: "PATCH",
@@ -155,6 +161,20 @@ export const updateGradesScale = async (gradeScale: Array<Pick<Grade, "letterGra
     }
 
     return resData;
+}
+export const addOrganization = async ({slug, orgName, email, address, region, gradeScale}: Organization) => {
+    const data = {slug, orgName, email, address, region, gradeScale}
+    const res = await fetch("/api/post-calls/organization/add-organization", {
+        method: "POST",
+        headers: {"content-type": "application/json"},
+        body: JSON.stringify({data})
+    })
+
+    if (!res.ok) {
+        throw new Error('Failed to create organization')
+    }
+
+    return res
 }
 
 
@@ -603,7 +623,6 @@ export const addApplication = async (application: ApplicationData) => {
     formData.set("classId", classId);
     formData.append("guardians", JSON.stringify(guardians))
 
-
     const res = await fetch('/api/post-calls/applications/add-application', {
         method: 'POST',
         body: formData,
@@ -806,6 +825,15 @@ export const removeExam = async (id: string) => {
         throw new Error('Failed to remove exam')
     }
 }
+export const archiveExam = async (id: string) => {
+    const res = await fetch(`/api/patch-calls/exams/archive-exam/${id}`, {
+        method: 'PATCH',
+    });
+
+    if (!res.ok) {
+        throw new Error('Failed to archive exam')
+    }
+}
 
 type PeriodData = {
     periods: {
@@ -873,14 +901,13 @@ export const addResult = async (data: ResultData) => {
     return resData
 }
 export const archiveResults = async (id: string) => {
-    const res = await fetch("/api/post-calls/results/archive-results", {
-        method: 'POST',
+    const res = await fetch(`/api/patch-calls/results/archive-results/${id}`, {
+        method: 'PATCH',
         headers: {'content-type': 'application/json'},
-        body: JSON.stringify({id})
     });
 
     if (!res.ok) {
-        throw new Error('Failed to archive results')
+        throw new Error('Failed to delete results')
     }
 }
 

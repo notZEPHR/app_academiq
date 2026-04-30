@@ -13,16 +13,11 @@ const ChartWrapper = dynamic(
 const TeacherDashboard = () => {
     return (
         <>
-            {/*<div>*/}
-            {/*    <StatsCardWrapper/>*/}
-            {/*</div>*/}
-
             <div>
-                <ChartWrapper/>
+                <ChartWrapper id={"charts"}/>
             </div>
-
             <div>
-                <InfoCardWrapper/>
+                <InfoCardWrapper id={"info-cards"}/>
             </div>
         </>
     );

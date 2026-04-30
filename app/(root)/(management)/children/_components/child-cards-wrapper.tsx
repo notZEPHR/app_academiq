@@ -17,7 +17,7 @@ function ChildCardsWrapper() {
             id: child.id,
             name: child.name,
             image: child.image,
-            class: child.class
+            class: child.classId
         }))
     )) || []
 

@@ -112,8 +112,8 @@ export const PATCH = async (req: NextRequest) => {
                     ::timestamp`,
                     status: status as Status,
                     classId,
-                    photo: imgUrl ?? undefined,
-                    photoKey: imgPath ?? undefined
+                    image: imgUrl ?? undefined,
+                    imageKey: imgPath ?? undefined
                 })
                 .where(eq(student.id, id))
 
@@ -127,11 +127,11 @@ export const PATCH = async (req: NextRequest) => {
                 })
         })
 
-        if (imgUrl && existingStudent?.photoKey) {
+        if (imgUrl && existingStudent?.imageKey) {
             await s3.send(
                 new DeleteObjectCommand({
                     Bucket: bucketName,
-                    Key: existingStudent.photoKey
+                    Key: existingStudent.imageKey
                 })
             )
         }

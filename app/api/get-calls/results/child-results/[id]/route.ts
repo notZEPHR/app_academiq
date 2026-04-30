@@ -26,46 +26,6 @@ export const GET = async (
     }
 
     try {
-        // const res = await db
-        //     .select({
-        //         id: studentResult.id,
-        //         name: student.name,
-        //         assessment: result.name,
-        //         class: classes.name,
-        //         classPosition: studentResultSummary.classPosition,
-        //         totalStudents: sql<number>`
-        //             (SELECT COUNT(*)
-        //              FROM ${student} s
-        //              WHERE s.class_id = ${classes.id})
-        //         `,
-        //         averageScore: studentResultSummary.averageScore,
-        //         averageGrade: grades.letterGrade,
-        //     })
-        //     .from(studentResult)
-        //     .innerJoin(student, eq(student.id, studentResult.studentId))
-        //     .innerJoin(guardianStudent, eq(guardianStudent.studentId, student.id))
-        //     .innerJoin(guardian, eq(guardian.id, guardianStudent.guardianId))
-        //     .innerJoin(classes, eq(classes.id, student.classId))
-        //     .innerJoin(result, eq(result.id, studentResult.resultId))
-        //     .leftJoin(
-        //         studentResultSummary,
-        //         and(
-        //             eq(studentResultSummary.studentId, studentResult.studentId),
-        //             eq(studentResultSummary.resultId, result.id),
-        //             eq(studentResultSummary.classId, classes.id),
-        //         )
-        //     )
-        //     .leftJoin(grades, eq(grades.id, studentResultSummary.averageGradeId))
-        //     .where(
-        //         and(
-        //             eq(student.organizationId, organizationId),
-        //             eq(guardian.organizationId, organizationId),
-        //             eq(classes.organizationId, organizationId),
-        //             eq(student.id, studentId),
-        //             eq(guardian.userId, userId)
-        //         )
-        //     )
-
         const res = await db
             .select({
                 id: studentResultSummary.id,

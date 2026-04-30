@@ -1,4 +1,4 @@
-import {check, integer, pgTable, text, timestamp, uniqueIndex, uuid} from "drizzle-orm/pg-core";
+import {boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
 import {relations, sql} from "drizzle-orm";
 
@@ -11,6 +11,8 @@ export const grades = pgTable("grades", {
         minScore: integer("min_score").notNull(),
         maxScore: integer("max_score").notNull(),
         points: integer("points").notNull(),
+        archived: boolean("archived").notNull().default(false),
+        archivedAt: timestamp("archived_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -22,7 +24,10 @@ export const grades = pgTable("grades", {
             table.organizationId,
             table.letterGrade
         ),
-
+        orgGradeArchived: index("org_grade_archived")
+            .on(table.organizationId)
+            .where(sql`${table.archived}
+            = false`),
         validScoreRange: check(
             "grades_min_less_than_max",
             sql`${table.minScore}

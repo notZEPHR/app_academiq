@@ -19,8 +19,7 @@ export const GET = async () => {
             .from(expense)
             .where(eq(expense.organizationId, organizationId))
             .orderBy(desc(expense.expenseDate))
-
-        console.log(expenses)
+        
         return NextResponse.json({success: true, expenses})
     } catch (error: any) {
         console.error(error)

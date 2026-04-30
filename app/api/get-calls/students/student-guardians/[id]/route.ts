@@ -2,7 +2,7 @@ import {db} from "@/drizzle";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextRequest, NextResponse} from "next/server";
 import {and, eq} from "drizzle-orm";
-import {user} from "@/drizzle/schema/auth-schema";
+import {member, user} from "@/drizzle/schema/auth-schema";
 import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
 import {guardian} from "@/drizzle/schema/guardian-schema";
 
@@ -32,10 +32,12 @@ export const GET = async (
         .from(guardianStudent)
         .innerJoin(guardian, eq(guardian.id, guardianStudent.guardianId))
         .innerJoin(user, eq(user.id, guardian.userId))
+        .innerJoin(member, eq(member.userId, user.id))
         .where(
             and(
-                eq(guardian.organizationId, organizationId),
+                eq(member.organizationId, organizationId),
                 eq(guardianStudent.studentId, studentId),
+                eq(guardian.archived, false)
             )
         )
 

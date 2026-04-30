@@ -7,13 +7,15 @@ import {SidebarMenu, SidebarMenuButton, SidebarMenuItem,} from "@/components/ui/
 import Image from "next/image";
 import {capitalizeFirstLetter, cn, isRole} from "@/lib/utils";
 import {authClient} from "@/lib/auth/auth-client";
-import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
 import {toast} from "sonner";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
+import {useOrganization} from "@/components/providers/organization-provider";
+import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
+import {useTourStore} from "@/lib/store/tour-store";
 
 type Organization = {
     id: string;
@@ -26,12 +28,11 @@ type Organization = {
 
 
 export function OrganizationSwitcher() {
-    const {data: organizations} = authClient.useListOrganizations();
-    const {data: activeOrganization, isPending} = authClient.useActiveOrganization();
-
+    const {organizations, activeOrganization, isPending} = useOrganization();
     const setOrgLoading = useOrgStore((state) => state.setLoading);
-
     const userId = useAuthStore((state) => state.user?.id)
+    const organizationsList = organizations ?? []
+    const isActive = useTourStore((state) => state.isActive)
 
     const {data: role} = useQuery({
         queryKey: ["user_role", userId],
@@ -43,7 +44,7 @@ export function OrganizationSwitcher() {
 
     const derivedActiveOrg =
         activeOrganization?.name ??
-        (organizations?.length ?
+        (organizationsList.length ?
                 user_role === "admin"
                     ? "Loading organization..."
                     : "Select Organization"
@@ -65,7 +66,7 @@ export function OrganizationSwitcher() {
         })
     }
 
-    if (isPending || !organizations) {
+    if (isPending) {
         return <SidebarBrandingSkeleton/>
     }
 
@@ -111,9 +112,10 @@ export function OrganizationSwitcher() {
                         className="w-[--radix-dropdown-menu-trigger-width]"
                         align="start"
                     >
-                        {organizations.length ? (
-                            organizations.map((organization) => (
+                        {organizationsList.length ? (
+                            organizationsList.map((organization) => (
                                 <DropdownMenuItem
+                                    disabled={isActive}
                                     key={organization.id}
                                     onSelect={() => handleOrganizationChange(organization)}
                                     className=" cursor-pointer text-wrap"

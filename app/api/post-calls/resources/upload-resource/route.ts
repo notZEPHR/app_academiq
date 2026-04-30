@@ -32,7 +32,7 @@ export const POST = async (req: NextRequest) => {
     }
 
     if (!type) {
-        return NextResponse.json({success: false, error: "Invalid or no Class ID"}, {status: 400})
+        return NextResponse.json({success: false, error: "Invalid file type"}, {status: 400})
     }
 
     if (!file) {

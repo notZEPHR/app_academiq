@@ -1,7 +1,6 @@
 import {
     Award,
     BadgePercent,
-    BarChart3,
     Bell,
     Building2,
     Calendar,
@@ -113,7 +112,6 @@ export const getSidebarData = (user_role: Role, announcements?: number | null, m
                 {
                     title: "System",
                     items: [
-                        {title: "Analytics", url: "/analytics", icon: BarChart3},
                         {title: "Settings", url: "/settings", icon: Settings},
                     ],
                 },

@@ -8,12 +8,16 @@ import {cn} from "@/lib/utils";
 
 interface AnimatedThemeTogglerProps
     extends React.ComponentPropsWithoutRef<"button"> {
+    id: string;
     duration?: number;
+    disabled?: boolean;
 }
 
 export const AnimatedThemeToggler = ({
+                                         id,
                                          className,
                                          duration = 400,
+                                         disabled,
                                          ...props
                                      }: AnimatedThemeTogglerProps) => {
     const [isDark, setIsDark] = useState(false);
@@ -72,19 +76,22 @@ export const AnimatedThemeToggler = ({
     }, [isDark, duration]);
 
     return (
-        <button
-            ref={buttonRef}
-            onClick={toggleTheme}
-            className={cn(
-                "inline-flex items-center justify-center size-9 rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 relative",
-                className
-            )}
-            {...props}
-        >
-            <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"/>
-            <Moon
-                className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"/>
-            <span className="sr-only">Toggle theme</span>
-        </button>
+        <div id={id}>
+            <button
+                ref={buttonRef}
+                onClick={toggleTheme}
+                className={cn(
+                    "inline-flex items-center justify-center size-9 rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 relative",
+                    className
+                )}
+                disabled={disabled}
+                {...props}
+            >
+                <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"/>
+                <Moon
+                    className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"/>
+                <span className="sr-only">Toggle theme</span>
+            </button>
+        </div>
     );
 };

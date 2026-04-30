@@ -1,8 +1,8 @@
-import {date, index, pgTable, text, timestamp, uniqueIndex, uuid} from "drizzle-orm/pg-core";
+import {boolean, date, index, pgTable, text, timestamp, uniqueIndex, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 import {student} from "@/drizzle/schema/student-schema";
-import {relations} from "drizzle-orm";
+import {relations, sql} from "drizzle-orm";
 import {applicationGuardian} from "@/drizzle/schema/application-guardian-schema";
 import {applicationStatus, genders} from "@/drizzle/enums";
 import {department} from "@/drizzle/schema/department-schema";
@@ -32,6 +32,8 @@ export const application = pgTable("application", {
         reviewedBy: text("reviewed_by")
             .references(() => user.id, {onDelete: "set null"}),
         reviewedOn: timestamp("reviewed_on"),
+        archived: boolean("archived").notNull().default(false),
+        archivedAt: timestamp("archived_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -39,23 +41,26 @@ export const application = pgTable("application", {
             .notNull(),
     },
     (t) => ({
-        applicationOrgIndex: index("application_org_idx").on(
-            t.organizationId
-        ),
-        applicationNameIndex: index("application_name_idx").on(
-            t.name
-        ),
-        applicationStatusIndex: index("application_status_idx").on(
-            t.organizationId,
-            t.status
-        ),
-        applicationCreatedAtIndex: index("application_created_at_idx").on(
-            t.createdAt
-        ),
-        applicationNumberUniqueIndex: uniqueIndex("application_number_unique_idx").on(
-            t.organizationId,
-            t.applicationNumber
-        )
+        applicationOrgIndex: index("application_org_idx")
+            .on(t.organizationId)
+            .where(sql`${t.archived}
+            = false`),
+        applicationNameIndex: index("application_name_idx")
+            .on(t.name)
+            .where(sql`${t.archived}
+            = false`),
+        applicationStatusIndex: index("application_status_idx")
+            .on(t.organizationId, t.status)
+            .where(sql`${t.archived}
+            = false`),
+        applicationCreatedAtIndex: index("application_created_at_idx")
+            .on(t.createdAt)
+            .where(sql`${t.archived}
+            = false`),
+        applicationNumberUniqueIndex: uniqueIndex("application_number_unique_idx")
+            .on(t.organizationId, t.applicationNumber)
+            .where(sql`${t.archived}
+            = false`),
     }))
 
 export const applicationRelations = relations(application, ({one, many}) => ({

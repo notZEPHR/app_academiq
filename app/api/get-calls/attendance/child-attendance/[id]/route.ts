@@ -85,7 +85,6 @@ export const GET = async (
                 and(
                     eq(studentAttendance.attendanceSessionId, sessionRes.id),
                     eq(student.organizationId, organizationId),
-                    eq(guardian.organizationId, organizationId),
                 )
             )
 

@@ -12,7 +12,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import {Archive, ChevronLeft, ChevronRight, FileTextIcon} from "lucide-react";
+import {ChevronLeft, ChevronRight, FileTextIcon, Trash2} from "lucide-react";
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -62,6 +62,7 @@ export default function ResultsTable() {
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [selectedResult, setSelectedResult] = useState<string | null>(null);
+    const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
     const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
     const [pendingAction, setPendingAction] = useState<{
@@ -97,18 +98,27 @@ export default function ResultsTable() {
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const {mutate: archive, isPending: archiving} = useMutation({
+    const {mutate: archive} = useMutation({
         mutationFn: archiveResults,
-        mutationKey: ["archive-results", selectedClassId],
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["class-results", selectedClassId]});
-            toast.success("The results has been archived.");
+        mutationKey: ["delete-results", selectedClassId],
+        onMutate: async (id) => {
+            await queryClient.cancelQueries({queryKey: ["class-results", selectedClassId]});
+            const previous = queryClient.getQueryData<ClassResults[]>(["class-results", selectedClassId]);
+            queryClient.setQueryData<ClassResults[]>(["class-results", selectedClassId], (old) =>
+                old?.filter(a => a.id !== id)
+            );
             setArchiveDialogOpen(false);
+            toast.success("Results deleted!")
+            return {previous};
         },
-        onError: (error) => {
-            console.error("Error archiving results:", error);
-            toast.error(error.message);
+        onError: (error, _id, context) => {
+            console.error(error)
+            toast.error(error.message || "Failed to delete results. Please try again later.")
+            queryClient.setQueryData(["class-results", selectedClassId], context?.previous);
         },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: ["class-results", selectedClassId]});
+        }
     })
 
     const tableData = useMemo(
@@ -133,6 +143,7 @@ export default function ResultsTable() {
         }
 
         if (actionType === "delete") {
+            setSelectedResultId(resultId);
             setArchiveDialogOpen(true);
         }
 
@@ -142,8 +153,8 @@ export default function ResultsTable() {
     }, []);
 
     const handleArchive = () => {
-        if (!selectedClassId) return;
-        const id = selectedClassId;
+        if (!selectedResultId) return;
+        const id = selectedResultId;
         setPendingAction({id, type: "delete"})
         archive(id)
     }
@@ -177,9 +188,9 @@ export default function ResultsTable() {
             accessorKey: "class",
             header: "Class",
             cell: ({row}) => {
-                const classname = row.getValue("class") as string;
+                const classData = row.getValue("class") as ResultsTable["class"];
                 return (
-                    <span className="font-medium truncate">{capitalizeFirstLetter(classname)}</span>
+                    <span className="font-medium truncate">{capitalizeFirstLetter(classData.name)}</span>
                 )
             },
         },
@@ -246,17 +257,16 @@ export default function ResultsTable() {
                                         size="icon"
                                         className="cursor-pointer h-8 w-8 text-destructive hover:bg-destructive hover:text-white"
                                         onClick={() => handleAction(results, row.original.id, "delete")}
-                                        disabled
-                                        // disabled={busy}
+                                        disabled={busy}
                                     >
                                         {busy && pendingAction?.type === "delete" ? (
                                             <CustomLoader className="size-3 border-foreground"/>
                                         ) : (
-                                            <Archive className="size-4"/>
+                                            <Trash2 className="size-4"/>
                                         )}
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>Archive</TooltipContent>
+                                <TooltipContent>Delete</TooltipContent>
                             </Tooltip>
                         </div>
                     </TooltipProvider>
@@ -279,7 +289,6 @@ export default function ResultsTable() {
         globalFilterFn: (row, _columnId, filterValue) => {
             const search = filterValue.toLowerCase();
             return (
-                row.original.class.toLowerCase().includes(search) ||
                 row.original.exam.toLowerCase().includes(search) ||
                 row.original.grade.toLowerCase().includes(search)
             );
@@ -479,8 +488,8 @@ export default function ResultsTable() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This document will only be found in the Library under the
-                            Resources section.
+                            This action cannot be undone. This will permanently delete the results
+                            and remove all associated data.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -488,16 +497,8 @@ export default function ResultsTable() {
                         <Button
                             onClick={handleArchive}
                             className="bg-destructive cursor-pointer text-white hover:bg-destructive/90"
-                            disabled={archiving}
                         >
-                            {archiving ? (
-                                <>
-                                    <CustomLoader className="h-4 w-4"/>
-                                    &nbsp;Archiving...
-                                </>
-                            ) : (
-                                "Archive"
-                            )}
+                            Delete
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

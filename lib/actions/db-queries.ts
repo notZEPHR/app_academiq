@@ -1,6 +1,7 @@
 import {
     Announcement,
     Application,
+    ApplicationFunnelData,
     Assignment,
     Attendance,
     AttendanceData,
@@ -34,6 +35,7 @@ import {
     Resource,
     ResultsEntry,
     RevenueData,
+    RevenueVsExpensesData,
     Salary,
     Staff,
     StudentGuardian,
@@ -289,12 +291,8 @@ export const getStudentGuardians = async (id: string): Promise<StudentGuardian[]
 
     return await response.json();
 }
-export const getStudentsPerformance = async ({subjectName}: { subjectName?: string }): Promise<PerformanceData[]> => {
-    if (!subjectName) {
-        throw new Error('Subject name is required')
-    }
-
-    const response = await fetch(`/api/get-calls/charts/student-performance/${name}`, {
+export const getStudentsPerformance = async (): Promise<PerformanceData[]> => {
+    const response = await fetch("/api/get-calls/charts/student-performance", {
         method: 'GET',
         headers: {"content-type": "application/json"},
         credentials: 'include',
@@ -304,9 +302,9 @@ export const getStudentsPerformance = async ({subjectName}: { subjectName?: stri
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
 
-    const data = await response.json();
+    const {res} = await response.json();
 
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(res) ? res : [];
 }
 export const getChildAttendanceData = async ({childId: id}: { childId?: string }): Promise<ChildAttendanceData[]> => {
     if (!id) {
@@ -374,9 +372,9 @@ export const getStudentMonth = async (): Promise<EnrollmentData[]> => {
     if (!response.ok) {
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
-    const data = await response.json();
+    const {res} = await response.json();
 
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(res) ? res : [];
 }
 export const getChildTimetable = async ({childId: id, classId}: {
     childId?: string,
@@ -387,6 +385,19 @@ export const getChildTimetable = async ({childId: id, classId}: {
     }
 
     const response = await fetch(`/api/get-calls/timetable/child-timetable/${id}?classId=${classId}`, {
+        method: 'GET',
+        credentials: 'include',
+    })
+
+    if (!response.ok) {
+        throw new Error(response.statusText || 'An unexpected error occurred')
+    }
+
+    const {res} = await response.json();
+    return res ? res : []
+}
+export const getApplicationFunnel = async (): Promise<ApplicationFunnelData[]> => {
+    const response = await fetch("/api/get-calls/charts/application-funnel", {
         method: 'GET',
         credentials: 'include',
     })
@@ -533,7 +544,6 @@ export const getAllClasses = async (): Promise<Class[]> => {
 
     const {res} = await response.json();
 
-    console.log("the res is:", res)
     return Array.isArray(res) ? res : [];
 }
 export const getChildClasses = async (): Promise<Class[]> => {
@@ -993,9 +1003,9 @@ export const getRevenuePerMonth = async (): Promise<RevenueData[]> => {
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
 
-    const data = await response.json();
+    const {res} = await response.json();
 
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(res) ? res : [];
 }
 export const getAttendancePerMonth = async (): Promise<AttendanceData[]> => {
     const response = await fetch('/api/get-calls/charts/attendance', {
@@ -1007,12 +1017,12 @@ export const getAttendancePerMonth = async (): Promise<AttendanceData[]> => {
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
 
-    const data = await response.json();
+    const {res} = await response.json();
 
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(res) ? res : [];
 }
-export const getRevenueAndExpense = async () => {
-    const response = await fetch('/api/get-calls/charts/revenue-expense', {
+export const getRevenueAndExpense = async (): Promise<RevenueVsExpensesData[]> => {
+    const response = await fetch("/api/get-calls/charts/revenue-expense", {
         method: 'GET',
         credentials: 'include',
     })
@@ -1021,9 +1031,9 @@ export const getRevenueAndExpense = async () => {
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
 
-    const data = await response.json();
+    const {distribution} = await response.json();
 
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(distribution) ? distribution : [];
 }
 export const getOutstandingFees = async () => {
     const response = await fetch('/api/get-calls/charts/outstanding-fees', {
@@ -1035,9 +1045,9 @@ export const getOutstandingFees = async () => {
         throw new Error(response.statusText || 'An unexpected error occurred')
     }
 
-    const data = await response.json();
+    const {res} = await response.json();
 
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(res) ? res : [];
 }
 export const getUserRecentActivities = async (): Promise<RecentActivityData[]> => {
     const response = await fetch('/api/get-calls/recent-activity-logs', {

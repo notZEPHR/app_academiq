@@ -3,6 +3,7 @@ import Link from "next/link";
 import {Route} from "next";
 import {capitalizeFirstLetter, cn, formatTimeAgo} from "@/lib/utils";
 import {Badge} from "@/components/ui/badge";
+import {useTourStore} from "@/lib/store/tour-store";
 
 interface Data {
     id?: string;
@@ -19,6 +20,7 @@ type InfoCardProps = {
 
 const InfoCards = ({type, heading, data}: InfoCardProps) => {
     const hasData = data && data.length > 0;
+    const isActive = useTourStore((state) => state.isActive)
 
     return (
         <div>
@@ -54,7 +56,7 @@ const InfoCards = ({type, heading, data}: InfoCardProps) => {
                                 ) : (
                                     <Link
                                         key={item.link}
-                                        href={item.link as Route}
+                                        href={isActive ? "" as Route : item.link as Route}
                                         className="w-full text-left text-sm hover:text-primary"
                                     >
                                         {item.title}

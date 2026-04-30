@@ -1,7 +1,7 @@
 "use client";
 
 import {Card, CardDescription, CardTitle} from "@/components/ui/card";
-import {useState} from "react";
+import {useCallback, useMemo, useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -49,26 +49,15 @@ import {TableSkeleton} from "@/components/global-skeletons";
 import {Role} from "@/lib/sidebar-data";
 import {isRole} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
-interface ActiveOrganization {
-    id: string
-    name: string
-    slug: string
-    createdAt: Date
-    logo?: string | null | undefined
-    metadata?: any
-    email: string
-    address: string
-    region: string
-    invitations: Invitation[]
-}
-
-export default function InvitationsTable({activeOrganization}: { activeOrganization: ActiveOrganization | null }) {
+export default function InvitationsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
     const [action, setAction] = useState<"accept" | "reject" | "cancel" | null>(null);
+    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork();
 
     const userId = useAuthStore((state) => state.user?.id)
@@ -79,7 +68,8 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
         staleTime: Infinity,
         enabled: !!userId,
     })
-    const user_role: Role = isRole(role) ? role : "user"
+
+    const user_role = useMemo<Role>(() => isRole(role) ? role : "user", [role])
 
     const queryClient = useQueryClient();
     const {data: invitations = [], isLoading: invitationsLoading} = useQuery({
@@ -89,15 +79,16 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
         enabled: user_role === "admin"
     })
 
-    const userInvites = invitations?.filter(
+    const userInvites = useMemo(() => invitations?.filter(
         invitation => invitation.status === "pending"
-    )
+    ), [invitations])
 
-    const pendingInvitations = activeOrganization?.invitations?.filter(
+    const pendingInvitations = useMemo(() => activeOrganization?.invitations.filter(
         invite => invite.status === "pending"
-    )
-    const totalInvites = pendingInvitations?.length ?? 0
-    const totalUserInvites = userInvites?.length ?? 0
+    ), [activeOrganization])
+
+    const totalInvites = useMemo(() => pendingInvitations?.length ?? 0, [pendingInvitations])
+    const totalUserInvites = useMemo(() => userInvites?.length ?? 0, [userInvites])
 
     const data = user_role === "admin" ? pendingInvitations : userInvites
     const total = user_role === "admin" ? totalInvites : totalUserInvites
@@ -117,9 +108,9 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
             toast.error(error.message || "Failed to cancel invitation");
         }
     })
-    const handleCancelInvitation = ({invitationId}: { invitationId: string }) => {
+    const handleCancelInvitation = useCallback(({invitationId}: { invitationId: string }) => {
         cancelInvitation(invitationId)
-    }
+    }, [cancelInvitation,])
 
     const {mutate: rejectInvitation, isPending: rejectingInvitation} = useMutation({
         mutationFn: (invitationId: string) => rejectUserInvitation({invitationId}),
@@ -136,9 +127,9 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
             toast.error(error.message || "Failed to reject invitation");
         }
     })
-    const handleRejectInvitation = ({invitationId}: { invitationId: string }) => {
+    const handleRejectInvitation = useCallback(({invitationId}: { invitationId: string }) => {
         rejectInvitation(invitationId)
-    }
+    }, [rejectInvitation])
 
     const {mutate: acceptInvitation} = useMutation({
         mutationFn: (invitationId: string) => acceptUserInvitation({invitationId}),
@@ -158,13 +149,13 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
             toast.error(error.message || "Failed to accept invitation");
         }
     })
-    const handleAcceptInvitation = ({invitationId}: { invitationId: string }) => {
+    const handleAcceptInvitation = useCallback(({invitationId}: { invitationId: string }) => {
         acceptInvitation(invitationId)
-    }
+    }, [acceptInvitation])
 
     const isAction = !!action
 
-    const columns: ColumnDef<Invitation>[] = [
+    const columns = useMemo<ColumnDef<Invitation>[]>(() => [
         {
             accessorKey: "email",
             header: "Email",
@@ -301,12 +292,23 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
                 )
             }
         },
-    ];
+    ], [action, isAction, cancelingInvitation, rejectingInvitation, user_role, handleAcceptInvitation, handleCancelInvitation, handleRejectInvitation,])
+
+    const tableData = useMemo(() => data ?? [], [data]);
+
+    const tableState = useMemo(
+        () => ({
+            sorting,
+            rowSelection,
+            globalFilter,
+        }),
+        [sorting, rowSelection, globalFilter]
+    )
 
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data: data ?? [],
+        data: tableData,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -316,11 +318,7 @@ export default function InvitationsTable({activeOrganization}: { activeOrganizat
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: "includesString",
-        state: {
-            sorting,
-            rowSelection,
-            globalFilter,
-        },
+        state: tableState,
         initialState: {
             pagination: {pageSize: 5},
         },

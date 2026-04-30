@@ -23,8 +23,16 @@ export const GET = async (
     try {
         const classStats = db
             .select({
-                id: classes.id,
-                className: sql<string>`${classes.name}`.as("class_name"),
+                id: result.id,
+                class: sql`
+                    jsonb_build_object
+                    (
+                        'id',
+                    ${classes.id},
+                    'name',
+                    ${classes.name}
+                    )
+                `.as("class"),
                 exam: sql<string>`${result.name}`.as("exam"),
                 students: sql<number>`COUNT(
                 DISTINCT
@@ -43,16 +51,17 @@ export const GET = async (
             .where(
                 and(
                     eq(result.organizationId, organizationId),
-                    eq(classes.id, classId)
+                    eq(classes.id, classId),
+                    eq(result.archived, false),
                 )
             )
-            .groupBy(classes.id, classes.name, result.name)
+            .groupBy(result.id, classes.id, classes.name, result.name)
             .as("class_stats")
 
         const res = await db
             .select({
                 id: classStats.id,
-                class: classStats.className,
+                class: classStats.class,
                 exam: classStats.exam,
                 students: classStats.students,
                 score: classStats.score,
@@ -70,7 +79,7 @@ export const GET = async (
                     )
                 )
             )
-            .orderBy(classStats.className)
+            .orderBy(classStats.exam)
 
         return NextResponse.json({success: true, res});
     } catch (error: any) {

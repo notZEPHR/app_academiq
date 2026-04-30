@@ -71,7 +71,7 @@ export default function UploadResultForm({
             toast.success("Result uploaded successfully!");
             setIsComplete(true);
             onCompleteChange?.(true);
-            queryClient.invalidateQueries({queryKey: ['class-results']});
+            queryClient.invalidateQueries({queryKey: ["class-results"]});
         },
         onError: (error) => {
             console.error("Error uploading result:", error);

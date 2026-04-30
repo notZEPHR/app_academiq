@@ -1,6 +1,7 @@
 import {Role} from "@/lib/sidebar-data";
 import {
     getAllChildren,
+    getApplicationFunnel,
     getAttendancePerMonth,
     getOutstandingFees,
     getRevenueAndExpense,
@@ -9,21 +10,46 @@ import {
     getStudentsPerformance
 } from "@/lib/actions/db-queries";
 import {useQuery} from "@tanstack/react-query";
+import {getMonth} from "@/lib/utils";
 
-export const useDashboardChartData = (role: Role | null, subjectName?: string) => {
-    const {data: enrollmentChartData, isPending: enrollmentDataPending} = useQuery({
+export const useDashboardChartData = (role: Role | null) => {
+    const {data: enrollmentData = [], isPending: enrollmentDataPending} = useQuery({
         queryKey: ['enrollment-chart-data'],
         queryFn: getStudentMonth,
-        enabled: role === "admin",
+        enabled: role === "admin" || role === "secretary",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const {data: revenueChartData, isPending: revenueDataPending} = useQuery({
+    const enrollmentChartData = enrollmentData.map((d) => ({
+        name: getMonth(d.name),
+        students: d.students
+    }))
+
+    const {data: revenueData = [], isPending: revenueDataPending} = useQuery({
         queryKey: ['revenue-chart-data'],
         queryFn: getRevenuePerMonth,
-        enabled: role === "admin",
+        enabled: role === "admin" || role === "secretary",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
+
+    const revenueChartData = revenueData.map((r) => ({
+        name: getMonth(r.name),
+        revenue: r.revenue
+    }))
+
+    const {data: applicationData = [], isPending: applicationDataPending} = useQuery({
+        queryKey: ['applications', 'application-funnel-data'],
+        queryFn: getApplicationFunnel,
+        enabled: role === "admin" || role === "secretary",
+        staleTime: 7 * 24 * 60 * 60 * 1000
+    })
+
+    const applicationFunnelData = applicationData?.map((data) => ({
+        name: getMonth(data.name),
+        accepted: Number(data.accepted),
+        pending: Number(data.pending),
+        rejected: Number(data.rejected),
+    }))
 
     const {data: attendanceChartData, isPending: attendanceDataPending} = useQuery({
         queryKey: ['attendance-chart-data'],
@@ -36,9 +62,9 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string) =
         data: performanceChartData,
         isPending: performanceDataPending
     } = useQuery({
-        queryKey: ['performance-chart-data', subjectName],
-        queryFn: () => getStudentsPerformance({subjectName}),
-        enabled: role === "teacher" && !!subjectName,
+        queryKey: ['performance-chart-data'],
+        queryFn: getStudentsPerformance,
+        enabled: role === "teacher",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -49,19 +75,30 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string) =
         staleTime: Infinity,
     })
 
-    const {data: revenueVsExpensesData, isPending: revenueExpensesPending} = useQuery({
+    const {data: revenueVsExpenses = [], isPending: revenueExpensesPending} = useQuery({
         queryKey: ['revenue-expenses-data'],
         queryFn: getRevenueAndExpense,
         enabled: role === "accountant",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const {data: outstandingFeesData, isPending: outstandingFeesPending} = useQuery({
+    const revenueVsExpensesData = revenueVsExpenses.map((rve) => ({
+        name: getMonth(rve.name),
+        revenue: rve.revenue,
+        expenses: rve.expenses,
+    }))
+
+    const {data: outstandingFees = [], isPending: outstandingFeesPending} = useQuery({
         queryKey: ['outstanding-fees-data'],
         queryFn: getOutstandingFees,
         enabled: role === "accountant",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
+
+    const outstandingFeesData = outstandingFees.map((of) => ({
+        name: of.name,
+        amount: of.amount,
+    }))
 
     return {
         enrollmentChartData,
@@ -71,6 +108,7 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string) =
         childrenData,
         revenueVsExpensesData,
         outstandingFeesData,
+        applicationFunnelData,
 
         enrollmentDataPending,
         revenueDataPending,
@@ -79,5 +117,6 @@ export const useDashboardChartData = (role: Role | null, subjectName?: string) =
         childrenDataPending,
         revenueExpensesPending,
         outstandingFeesPending,
+        applicationDataPending
     }
 }

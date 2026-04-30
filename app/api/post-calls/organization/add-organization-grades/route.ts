@@ -1,15 +1,27 @@
 import {NextRequest, NextResponse} from "next/server";
 import {db} from "@/drizzle";
 import {grades} from "@/drizzle/schema/grade-schema";
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 import {member} from "@/drizzle/schema/auth-schema";
 import {and, eq} from "drizzle-orm";
+import {auth} from "@/lib/auth/auth";
+import {headers} from "next/headers";
 
 type updatedMember = Partial<typeof member.$inferInsert>
 
 export const POST = async (req: NextRequest) => {
-    const {userId} = await apiAuthentication();
+    const session = await auth.api.getSession({
+        headers: await headers()
+    })
+
+    if (!session) {
+        throw new Error("Unauthorized")
+    }
+
+    const userId = session.user.id;
+    if (!userId) {
+        throw new Error("User ID not found")
+    }
 
     try {
         const {gradeScale, organizationId} = await req.json();

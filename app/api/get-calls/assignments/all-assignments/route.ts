@@ -1,7 +1,7 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
-import {eq} from "drizzle-orm";
+import {and, eq} from "drizzle-orm";
 import {assignment} from "@/drizzle/schema/assignment-schema";
 
 export const GET = async () => {
@@ -9,7 +9,10 @@ export const GET = async () => {
 
     try {
         const data = await db.query.assignment.findMany({
-            where: eq(assignment.organizationId, organizationId),
+            where: and(
+                eq(assignment.organizationId, organizationId),
+                eq(assignment.archived, false)
+            ),
             with: {
                 classAssignment: {
                     with: {

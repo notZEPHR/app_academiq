@@ -5,15 +5,19 @@ import {NextResponse} from "next/server";
 import {student} from "@/drizzle/schema/student-schema";
 
 export const GET = async () => {
-    const {organizationId} = await apiAuthentication();
+    const {role, organizationId} = await apiAuthentication();
+
+    if (role !== "admin" && role !== "secretary") {
+        return NextResponse.json({success: false, error: "Unauthorized role"}, {status: 401})
+    }
 
     const res = await db
         .select({
-            month: sql<string>`date_trunc
+            name: sql<string>`date_trunc
             ('month',
             ${student.enrollmentDate}
             )`,
-            count: sql<number>`count(*)`
+            students: sql<number>`count(*)`
         })
         .from(student)
         .where(eq(student.organizationId, organizationId))

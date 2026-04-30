@@ -11,8 +11,8 @@ export const GET = async () => {
 
     const res = await db
         .select({
-            class: classes.name,
-            totalOutstanding: sql<number>`sum(
+            name: classes.name,
+            amount: sql<number>`SUM(
             ${studentFee.toPay}
             -
             ${studentFee.amountPaid}

@@ -122,10 +122,11 @@ export const POST = async (req: Request) => {
             const guardianRecords = await Promise.all(
                 newUsers.map(async (item) => {
                     const [insertedGuardian] = await tx.insert(guardian).values({
-                        organizationId,
                         userId: item.user.id,
                         nida: item.guardian.nida,
                         address: item.guardian.address,
+                        zipCode: item.guardian.zipCode,
+                        region: item.guardian.region,
                     })
                         .returning({id: guardian.id})
 

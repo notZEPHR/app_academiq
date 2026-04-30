@@ -23,7 +23,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/compon
 import {examStatusConfig} from "@/constants/utils";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
-import {postponeExam, removeExam} from "@/lib/actions/user-actions";
+import {archiveExam, postponeExam, removeExam} from "@/lib/actions/user-actions";
 
 interface ExamCardProps {
     examItem: Exam;
@@ -56,29 +56,6 @@ function ExamStatusBadge({status}: { status: string }) {
     )
 }
 
-const getExamStatus = (
-    date: string,
-    startTime: string,
-    endTime: string,
-    status?: string
-): ExamStatus => {
-    if (status === "postponed") return "postponed";
-
-    const now = new Date()
-    const start = new Date(`${date}T${startTime}`)
-    const end = new Date(`${date}T${endTime}`)
-
-    if (now < start) {
-        return "upcoming"
-    }
-
-    if (now >= start && now < end) {
-        return "inProgress"
-    }
-
-    return "completed"
-}
-
 const ExamCards = ({examItem, user_role}: ExamCardProps) => {
     const [postponeDialogOpen, setPostponeDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -86,29 +63,73 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
     const [expanded, setExpanded] = useState(false);
     const setExam = useExamStore(s => s.setExam)
     const openDialog = useExamStore(s => s.openDialog)
-    const [status, setStatus] = useState<ExamStatus>("upcoming")
+    const [now, setNow] = useState(() => Date.now())
+    const hasArchivedRef = React.useRef(false);
 
     React.useEffect(() => {
-        const updateStatus = () => {
-            setStatus(
-                getExamStatus(
-                    examItem.date,
-                    examItem.startTime,
-                    examItem.endTime,
-                    examItem.status
-                )
-            )
+        const interval = setInterval(() => {
+            setNow(Date.now())
+        }, 10000)
+
+        return () => clearInterval(interval);
+    }, [])
+
+    const status: ExamStatus = React.useMemo(() => {
+        if (examItem.status === "postponed") return "postponed";
+
+        const start = new Date(`${examItem.date}T${examItem.startTime}`).getTime()
+        const end = new Date(`${examItem.date}T${examItem.endTime}`).getTime()
+
+        if (now < start) return "upcoming"
+
+        if (now >= start && now < end) return "inProgress"
+
+        return "completed"
+    }, [now, examItem])
+
+    const archiveInfo = React.useMemo(() => {
+        const endTime = new Date(`${examItem.date}T${examItem.endTime}`).getTime();
+        const archiveTime = endTime + 24 * 60 * 60 * 1000;
+
+        const diff = archiveTime - now;
+
+        return {
+            isCompleted: now >= endTime,
+            shouldArchive: now >= archiveTime,
+            timeLeft:
+                diff <= 0
+                    ? "Archiving..."
+                    : `${Math.floor(diff / (1000 * 60 * 60))}h ${Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))}m`
         }
-
-        updateStatus()
-        const interval = setInterval(updateStatus, 60000)
-        return () => clearInterval(interval)
-    }, [examItem])
-
+    }, [examItem.date, examItem.endTime, now])
 
     const classes = user_role === "admin" ? examItem.classes.map(c => c.name) : [];
 
     const queryClient = useQueryClient();
+    const {mutate: archive} = useMutation({
+        mutationFn: archiveExam,
+        mutationKey: ["archive-exam", examItem.id],
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ["all-exams"]})
+        },
+        onError: (error) => {
+            console.error(error)
+            toast.error(error.message || "Failed to archive exam. Please try again later.")
+        },
+    })
+
+    React.useEffect(() => {
+        if (
+            archiveInfo.shouldArchive &&
+            !hasArchivedRef.current &&
+            examItem.id &&
+            !examItem.archived
+        ) {
+            hasArchivedRef.current = true;
+            archive(examItem.id)
+        }
+    }, [archiveInfo.shouldArchive, examItem.archived, examItem.id, archive])
+
     const {mutate: deleteExam, isPending: deletingExam} = useMutation({
         mutationFn: removeExam,
         mutationKey: ["delete-exam", examItem.id],
@@ -177,14 +198,15 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <ExamStatusBadge status={status}/>
-                                    {status === "completed" && (
+                                    {archiveInfo.isCompleted && !archiveInfo.shouldArchive && (
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Info
                                                         className="h-4 w-4 my-1 stroke-primary cursor-help"/>
                                                 </TooltipTrigger>
-                                                <TooltipContent>This entry will archive in 24 hours</TooltipContent>
+                                                <TooltipContent>This entry will archive
+                                                    in {archiveInfo.timeLeft}</TooltipContent>
                                             </Tooltip>
                                         </TooltipProvider>
                                     )}

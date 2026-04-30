@@ -10,6 +10,7 @@ import {
     ResourceType,
     Status,
 } from "@/types/utils";
+import {Tour} from "nextstepjs";
 
 export const socialIcons = [
     {name: "facebook", src: "/facebook", alt: "Facebook"},
@@ -276,38 +277,8 @@ export const resourceTypeConfig: Record<
     },
 };
 
-export const lineData = [
-    {year: "2020", averageScore: 62, passRate: 68, enrollment: 120},
-    {year: "2021", averageScore: 65, passRate: 72, enrollment: 100},
-    {year: "2022", averageScore: 78, passRate: 70, enrollment: 108},
-    {year: "2023", averageScore: 81, passRate: 73, enrollment: 97},
-    {year: "2024", averageScore: 85, passRate: 76, enrollment: 90},
-];
-
-export const barData = [
-    {name: "Jan", students: 400, teachers: 50},
-    {name: "Feb", students: 300, teachers: 45},
-    {name: "Mar", students: 500, teachers: 60},
-    {name: "Apr", students: 450, teachers: 55},
-    {name: "May", students: 600, teachers: 70},
-    {name: "Jun", students: 550, teachers: 65},
-];
-
-export const pieData = [
-    {name: "Active", value: 1200, color: "#6C5CE7"},
-    {name: "Inactive", value: 34, color: "#A1C9F2"},
-];
-
-export const stackedBarData = [
-    {year: "2020", A: 44, B: 80, C: 2, D: 10, F: 52},
-    {year: "2021", A: 70, B: 50, C: 31, D: 8, F: 34},
-    {year: "2022", A: 97, B: 78, C: 30, D: 10, F: 22},
-    {year: "2023", A: 102, B: 90, C: 18, D: 10, F: 10},
-    {year: "2024", A: 150, B: 88, C: 40, D: 8, F: 2},
-];
-
 export const adminQuickActions = [
-    {title: "Add New Student", link: "/admissions"},
+    {title: "Add New Student", link: "/applications"},
     {title: "Create Announcement", link: "/announcements"},
     {title: "Schedule Exam", link: "/exams"},
     {title: "Send Message", link: "/messages"},
@@ -327,7 +298,7 @@ export const parentQuickActions = [
 ]
 
 export const secretaryQuickActions = [
-    {title: "Add Student Application", link: "/admissions"},
+    {title: "Add Student Application", link: "/applications"},
     {title: "Update Schedule", link: "/timetable"},
     {title: "Create Announcement", link: "/announcements"},
 ];
@@ -339,15 +310,6 @@ export const accountantQuickActions = [
 ];
 
 export const categories = ["all", "roles"];
-
-export const classTeacher = [
-    {class: "7A", teacher: "Mrs.Sarah Johnson"},
-    {class: "6C", teacher: "Mr.Benedict Sanga"},
-    {class: "5B", teacher: "Mr.Aloyce Luchiga"},
-    {class: "7C", teacher: "Mrs.Jane Doe"},
-    {class: "5A", teacher: "Mr.Kajuna Mbosso"},
-    {class: "7D", teacher: "Mrs.Catherine Mbugani"},
-];
 
 export const days = [
     "monday",
@@ -363,3 +325,122 @@ export const resourceTypes = [
     {label: "Word Document", value: "docs"},
     {label: "Excel", value: "excel"},
 ];
+
+export const steps: Tour[] = [
+    {
+        tour: "dashboard-tour",
+        steps: [
+            {
+                icon: "👋",
+                title: "Welcome to Academiq!",
+                content: "This is your main dashboard",
+                selector: "#dashboard",
+                showControls: true,
+                showSkip: true,
+                pointerRadius: 10,
+                pointerPadding: 8,
+
+            },
+            {
+                icon: "🔔",
+                title: "Notifications",
+                content: "Check out your notifications here.",
+                selector: "#notification-dialog",
+                showControls: true,
+                showSkip: true,
+                blockKeyboardControl: true,
+                side: "bottom",
+                pointerRadius: 10,
+                pointerPadding: 8,
+
+            },
+            {
+                icon: "☀️",
+                title: "Theme Toggle",
+                content: "Toggle between light mode and dark mode.",
+                selector: "#theme-toggle",
+                showControls: true,
+                showSkip: true,
+                side: "bottom-right",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "🥸",
+                title: "Profile Info",
+                content: "Show a summary of your profile info",
+                selector: "#profile-summary",
+                showControls: true,
+                showSkip: true,
+                side: "bottom-right",
+                pointerPadding: 8,
+            },
+            {
+                icon: "🔢",
+                title: "Numbers",
+                content: "This is where you see the number of students, teachers, classes and other info concerned with your role",
+                selector: "#stats-cards",
+                showControls: true,
+                showSkip: true,
+                side: "bottom",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "📊",
+                title: "Analytics",
+                content: "This shows the graphical analysis based on the user's role in the organization",
+                selector: "#charts",
+                showControls: true,
+                showSkip: true,
+                side: "top",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "",
+                title: "Activities and Actions",
+                content: "This segment shows the recent activities by the user, upcoming events and quick actions",
+                selector: "#info-cards",
+                showControls: true,
+                showSkip: true,
+                side: "top",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "",
+                title: "Sidebar",
+                content: "The sidebar shows all the links that will point you towards various pages",
+                selector: "#sidebar",
+                showControls: true,
+                showSkip: true,
+                side: "right",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "",
+                title: "Organization Switcher",
+                content: "Multiple organizations, No problem. This switcher allows you to switch between your organizations",
+                selector: "#sidebar-header",
+                showControls: true,
+                showSkip: true,
+                side: "bottom-right",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "",
+                title: "Sidebar Links",
+                content: "These are the links to all pages in the applications",
+                selector: "#sidebar-content",
+                showControls: true,
+                showSkip: true,
+                side: "right",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+        ]
+    }
+]

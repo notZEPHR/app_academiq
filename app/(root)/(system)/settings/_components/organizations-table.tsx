@@ -1,7 +1,7 @@
 "use client";
 
 import {Card, CardDescription, CardTitle} from "@/components/ui/card";
-import {useState} from "react";
+import {useMemo, useState} from "react";
 import {
     type ColumnDef,
     flexRender,
@@ -17,6 +17,12 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "@/components/ui/select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
+import {useAuthStore} from "@/lib/store/auth-store";
+import {capitalizeFirstLetter, isRole} from "@/lib/utils";
+import {useQuery} from "@tanstack/react-query";
+import {getActiveUserRole, getUserOrganizations} from "@/lib/actions/db-queries";
+import {Role} from "@/lib/sidebar-data";
+import {useNetwork} from "@/components/providers/network-provider";
 import {
     Dialog,
     DialogContent,
@@ -25,13 +31,8 @@ import {
     DialogTitle,
     DialogTrigger
 } from "@/components/ui/dialog";
-import AddOrganizationForm from "@/app/onboarding/_components/add-organization-form";
-import {useAuthStore} from "@/lib/store/auth-store";
-import {capitalizeFirstLetter, isRole} from "@/lib/utils";
-import {useQuery} from "@tanstack/react-query";
-import {getActiveUserRole} from "@/lib/actions/db-queries";
-import {Role} from "@/lib/sidebar-data";
-import {useNetwork} from "@/components/providers/network-provider";
+import NewOrganizationForm from "@/app/(root)/(system)/settings/_components/new-organization-form";
+import {TableSkeleton} from "@/components/global-skeletons";
 
 interface Organization {
     id: string
@@ -42,12 +43,7 @@ interface Organization {
     metadata?: any
 }
 
-interface OrganizationData {
-    data?: Organization[]
-    total?: number,
-}
-
-export default function OrganizationsTable({data, total}: OrganizationData) {
+export default function OrganizationsTable() {
     const {isOnline} = useNetwork();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
@@ -63,7 +59,15 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
         staleTime: Infinity,
         enabled: !!userId,
     })
-    const user_role: Role = isRole(role) ? role : "user"
+
+    const user_role = useMemo<Role>(() => isRole(role) ? role : "user", [role])
+
+    const {data: organizations = [], isLoading: organizationsLoading} = useQuery({
+        queryKey: ["organizations"],
+        queryFn: getUserOrganizations,
+        staleTime: 5 * 60 * 1000,
+    })
+    const totalOrganizations = organizations.length
 
     // const handleRemoveMember = (id: string) => {
     //     setLoading(true);
@@ -81,7 +85,7 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
     //     })
     // }
 
-    const columns: ColumnDef<Organization>[] = [
+    const columns = useMemo<ColumnDef<Organization>[]>(() => [
         {
             accessorKey: "name",
             header: "Name",
@@ -174,12 +178,24 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
         //         }
         //     }
         // },
-    ];
+    ], []);
+
+
+    const tableData = useMemo(() => organizations ?? [], [organizations]);
+
+    const tableState = useMemo(
+        () => ({
+            sorting,
+            rowSelection,
+            globalFilter,
+        }),
+        [sorting, rowSelection, globalFilter]
+    )
 
 
     // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
-        data: data ?? [],
+        data: tableData,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
@@ -189,11 +205,7 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
         onRowSelectionChange: setRowSelection,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: "includesString",
-        state: {
-            sorting,
-            rowSelection,
-            globalFilter,
-        },
+        state: tableState,
         initialState: {
             pagination: {pageSize: 5},
         },
@@ -208,7 +220,7 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
                 <div className="flex justify-between p-4">
                     <div className="space-y-2">
                         <CardTitle className="inline-flex gap-2 items-center font-semibold text-2xl">
-                            <Building/> Organizations ({total})
+                            <Building/> Organizations ({totalOrganizations})
                         </CardTitle>
                         <CardDescription className="text-sm">All your organization subscriptions</CardDescription>
                     </div>
@@ -228,12 +240,12 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
                                     )}
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-4xl">
+                            <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
                                 <DialogHeader>
-                                    <DialogTitle className="text-3xl"></DialogTitle>
+                                    <DialogTitle className="text-2xl"></DialogTitle>
                                     <DialogDescription></DialogDescription>
                                 </DialogHeader>
-                                <AddOrganizationForm/>
+                                <NewOrganizationForm/>
                             </DialogContent>
                         </Dialog>
                     )}
@@ -286,7 +298,15 @@ export default function OrganizationsTable({data, total}: OrganizationData) {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {organizationsLoading ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}

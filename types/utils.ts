@@ -227,6 +227,7 @@ export interface Exam {
     endTime: string;
     classes: Pick<Class, "id" | "name">[];
     status: ExamStatus;
+    archived: boolean;
     description?: string;
 }
 
@@ -241,7 +242,7 @@ export interface Result {
     grade: Grades;
 }
 
-export type ClassResults = Omit<Result, "studentName" | "position">
+export type ClassResults = Omit<Result, "studentName" | "position" | "class"> & { class: Pick<Class, "id" | "name"> }
 
 export type Assignment = {
     id: string;
@@ -412,6 +413,7 @@ export type AttendanceData = {
 
 export type PerformanceData = {
     name: string;
+    score: number;
     students: number;
 }
 
@@ -436,6 +438,13 @@ export type RevenueVsExpensesData = {
 export type OutstandingFeesData = {
     name: string;
     amount: number;
+}
+
+export type ApplicationFunnelData = {
+    name: string;
+    accepted: number;
+    pending: number;
+    rejected: number;
 }
 
 export type RecentActivityData = {

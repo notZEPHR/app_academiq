@@ -16,6 +16,8 @@ export const GET = async (
         return NextResponse.json({success: false, error: "Role is required"})
     }
 
+    console.log("The role is: ", role)
+
     const {searchParams} = new URL(req.url);
     const rawId = searchParams.get("id")
 
@@ -27,27 +29,28 @@ export const GET = async (
         eq(member.userRole, role),
     ]
 
-    if (id !== null) {
-        filters.push(eq(guardian.id, id))
-    }
-
-    const res = await db
-        .select({
+    let query = db
+        .selectDistinct({
             id: user.id,
             name: user.name,
         })
         .from(user)
-        .innerJoin(
-            member,
-            eq(user.id, member.userId)
-        )
-        .innerJoin(
-            guardian,
-            eq(guardian.userId, user.id)
-        )
-        .where(
-            and(...filters)
-        )
+        .innerJoin(member, eq(member.userId, user.id))
 
-    return NextResponse.json({success: true, res})
+    if (role === "parent") {
+        query = query.innerJoin(guardian, eq(guardian.userId, user.id))
+
+        if (id !== null) {
+            filters.push(eq(guardian.id, id))
+        }
+    }
+
+    try {
+        const res = await query.where(and(...filters))
+
+        return NextResponse.json({success: true, res})
+    } catch (error) {
+        console.error(error)
+        return NextResponse.json({success: false, error: "Failed to fetch recipients from the database"}, {status: 400})
+    }
 }

@@ -4,6 +4,7 @@ import {Role} from "@/lib/sidebar-data";
 import {useUserData} from "@/app/(root)/_components/dashboard-component";
 import Charts from "@/app/(root)/_components/charts";
 import {
+    ApplicationFunnelData,
     AttendanceData,
     ChildAttendanceData,
     ChildPerformanceData,
@@ -23,14 +24,8 @@ import {getMonth} from "@/lib/utils";
 
 // const Charts = dynamic(() => import("./charts"), {ssr: false});
 
-interface WrapperProps {
-    subjectName?: string;
-    studentId?: string;
-    className?: string;
-}
-
 type ChartConfig = {
-    type: "bar-chart" | "line-chart" | "stacked-bar-chart";
+    type: "bar-chart" | "line-chart" | "stacked-bar-chart" | "stacked-application-bar-chart";
     title: string;
     description: string;
     data?: any[];
@@ -48,6 +43,7 @@ type ChartInfoProps = {
     childPerformanceChartData?: ChildPerformanceData[];
     revenueVsExpensesData?: RevenueVsExpensesData[];
     outstandingFeesData?: OutstandingFeesData[];
+    applicationFunnelData?: ApplicationFunnelData[];
 };
 
 type ChartInfoFlags = {
@@ -59,6 +55,7 @@ type ChartInfoFlags = {
     childPerformancePending: boolean;
     revenueExpensesPending: boolean;
     outstandingFeesPending: boolean;
+    applicationDataPending: boolean;
 }
 
 const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
@@ -97,7 +94,7 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
                     title: "Performance Distribution",
                     description: "Student Grade Distribution",
                     data: props.performanceChartData,
-                    dataKey: "students",
+                    dataKey: "score",
                     isPending: props.performanceDataPending
                 },
             ];
@@ -143,11 +140,19 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
             return [
                 {
                     type: "bar-chart",
-                    title: "New Enrollments",
-                    description: "Student enrollment per month",
+                    title: "Student Enrollment",
+                    description: "Monthly student enrollment trends",
                     data: props.enrollmentChartData,
                     dataKey: "students",
                     isPending: props.enrollmentDataPending
+                },
+                {
+                    type: "stacked-application-bar-chart",
+                    title: "Admission Funnel",
+                    description: "Application status breakdown",
+                    data: props.applicationFunnelData,
+                    dataKey: "count",
+                    isPending: props.applicationDataPending
                 },
             ];
         default:
@@ -155,7 +160,7 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
     }
 };
 
-const ChartWrapper = ({subjectName}: WrapperProps) => {
+const ChartWrapper = ({id}: { id: string }) => {
     const [childId, setChildId] = useState<string | undefined>()
     const {role} = useUserData();
 
@@ -167,6 +172,7 @@ const ChartWrapper = ({subjectName}: WrapperProps) => {
         childrenData,
         revenueVsExpensesData,
         outstandingFeesData,
+        applicationFunnelData,
         enrollmentDataPending,
         revenueDataPending,
         attendanceDataPending,
@@ -174,7 +180,8 @@ const ChartWrapper = ({subjectName}: WrapperProps) => {
         childrenDataPending,
         revenueExpensesPending,
         outstandingFeesPending,
-    } = useDashboardChartData(role, subjectName)
+        applicationDataPending,
+    } = useDashboardChartData(role)
 
     const children = useMemo(() => (
         childrenData?.flatMap((child) => (
@@ -222,6 +229,7 @@ const ChartWrapper = ({subjectName}: WrapperProps) => {
         childPerformanceChartData,
         revenueVsExpensesData,
         outstandingFeesData,
+        applicationFunnelData,
         enrollmentDataPending,
         revenueDataPending,
         attendanceDataPending,
@@ -230,10 +238,11 @@ const ChartWrapper = ({subjectName}: WrapperProps) => {
         childPerformancePending,
         revenueExpensesPending,
         outstandingFeesPending,
+        applicationDataPending,
     }) : [];
 
     return (
-        <div className="space-y-6">
+        <div id={id} className="space-y-6">
             {role === "parent" && (
                 <div className="flex justify-end">
                     {childrenDataPending ? (

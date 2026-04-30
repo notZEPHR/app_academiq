@@ -84,6 +84,8 @@ const SendMessageForm = ({id, className, onCompleteChange}: SendMessageProps) =>
             return {label: r.name, value: r.id}
         }) ?? []
 
+    console.log("The recipients are:", recipients)
+
     const {mutate, isPending} = useMutation({
         mutationFn: sendMessage,
         mutationKey: ['send-message', selectedCategory],

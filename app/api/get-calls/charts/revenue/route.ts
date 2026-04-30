@@ -5,15 +5,21 @@ import {NextResponse} from "next/server";
 import {revenue} from "@/drizzle/schema/revenue-schema";
 
 export const GET = async () => {
-    const {organizationId} = await apiAuthentication();
+    const {role, organizationId} = await apiAuthentication();
+
+    if (role !== "admin" && role !== "secretary") {
+        return NextResponse.json({success: false, error: "Unauthorized role"}, {status: 401})
+    }
 
     const res = await db
         .select({
-            month: sql<string>`date_trunc
+            name: sql<string>`date_trunc
             ('month',
             ${revenue.createdAt}
             )`,
-            count: sql<number>`count(*)`
+            revenue: sql<number>`SUM(
+            ${revenue.amount}
+            )`
         })
         .from(revenue)
         .where(eq(revenue.organizationId, organizationId))

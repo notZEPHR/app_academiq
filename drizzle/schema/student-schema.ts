@@ -1,6 +1,6 @@
-import {date, index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
+import {boolean, date, index, pgTable, text, timestamp, unique, uuid} from "drizzle-orm/pg-core";
 import {organization} from "@/drizzle/schema/auth-schema";
-import {relations} from "drizzle-orm";
+import {relations, sql} from "drizzle-orm";
 import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
 import {classes} from "@/drizzle/schema/class-schema";
 import {studentAttendance} from "@/drizzle/schema/student-attendance-schema";
@@ -25,6 +25,8 @@ export const student = pgTable("student", {
         admissionNumber: text("admission_number").notNull(),
         enrollmentDate: timestamp("enrollment_date").defaultNow().notNull(),
         status: studentStatus("status").notNull(),
+        archived: boolean("archived").notNull().default(false),
+        archivedAt: timestamp("archived_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
         updatedAt: timestamp("updated_at")
             .defaultNow()
@@ -33,15 +35,19 @@ export const student = pgTable("student", {
     },
     (t) => ({
         studentOrgIdx: index("student_org_idx").on(t.organizationId),
-        studentOrgAdmissionUnique: unique("student_org_admission_unique").on(
-            t.organizationId,
-            t.admissionNumber
-        ),
-        orgEnrollmentIdx: index("student_org_enrollment_idx").on(
-            t.organizationId,
-            t.enrollmentDate
-        ),
-        studentClassIdx: index("student_class_idx").on(t.classId)
+        studentOrgAdmissionUnique: unique("student_org_admission_unique")
+            .on(
+                t.organizationId,
+                t.admissionNumber
+            ),
+        orgEnrollmentIdx: index("student_org_enrollment_idx")
+            .on(t.organizationId, t.enrollmentDate)
+            .where(sql`${t.archived}
+            = false`),
+        studentClassIdx: index("student_class_idx")
+            .on(t.classId)
+            .where(sql`${t.archived}
+            = false`),
     }))
 
 export const studentRelations = relations(student, ({many, one}) => ({

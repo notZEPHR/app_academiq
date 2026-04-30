@@ -58,7 +58,7 @@ const Scheduletable = ({role}: { role: Role }) => {
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
         queryKey: ["all-classes"],
         queryFn: getAllClasses,
-        enabled: role === "admin",
+        enabled: role === "admin" || role === "secretary",
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -83,7 +83,7 @@ const Scheduletable = ({role}: { role: Role }) => {
     )), [allChildren])
 
     React.useEffect(() => {
-        if (role === "admin" && (allClasses?.length && !selectedClassId)) {
+        if ((role === "admin" || role === "secretary") && (allClasses?.length && !selectedClassId)) {
             setSelectedClassId(allClasses[0]?.id);
         }
     }, [role, allClasses, selectedClassId]);
@@ -111,7 +111,7 @@ const Scheduletable = ({role}: { role: Role }) => {
             if (!selectedClassId) return Promise.resolve([]);
             return getClassTimetable(selectedClassId)
         },
-        enabled: role === "admin" && !!selectedClassId,
+        enabled: (role === "admin" || role === "secretary") && !!selectedClassId,
         staleTime: Infinity,
     })
 
@@ -182,14 +182,14 @@ const Scheduletable = ({role}: { role: Role }) => {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Timetable</h1>
                     <p className="text-muted-foreground">
-                        {role === "admin" ? (
+                        {(role === "admin" || role === "secretary") ? (
                             "View and manage class schedules"
                         ) : (
                             "Stay updated with the class timetables"
                         )}
                     </p>
                 </div>
-                {role === "admin" && (
+                {(role === "admin" || role === "secretary") && (
                     <div className="flex gap-2">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

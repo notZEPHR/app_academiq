@@ -15,7 +15,7 @@ import {formatAmount, isRole} from "@/lib/utils";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {Role} from "@/lib/sidebar-data";
 
-const StatsCardWrapper = () => {
+const StatsCardWrapper = ({id}: { id: string }) => {
     const userId = useAuthStore((state) => state.user)?.id
 
     const {data: role} = useQuery({
@@ -31,25 +31,25 @@ const StatsCardWrapper = () => {
         queryKey: ['student-count'],
         queryFn: getStudentCount,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin"
+        enabled: user_role === "admin" || user_role === "secretary"
     })
     const {data: teacherCount, isLoading: loadingTeacherCountPending} = useQuery({
         queryKey: ['teacher-count'],
         queryFn: getTeacherCount,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin"
+        enabled: user_role === "admin" || user_role === "secretary"
     })
     const {data: totalRevenue, isLoading: loadingRevenuePending} = useQuery({
         queryKey: ['total-revenue'],
         queryFn: getTotalRevenue,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin" || user_role === "accountant"
+        enabled: user_role === "admin" || user_role === "accountant" || user_role === "secretary"
     })
     const {data: classCount, isLoading: loadingClassPending} = useQuery({
         queryKey: ['class-count'],
         queryFn: getClassCount,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin"
+        enabled: user_role === "admin" || user_role === "secretary"
     })
     const revenue = (formatAmount(totalRevenue ?? 0))
 
@@ -81,7 +81,7 @@ const StatsCardWrapper = () => {
     // })
 
     return (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div id={id} className="grid gap-4 md:grid-cols-4">
             {loadingStudentPending ? (<Skeleton className="h-[100px] w-full rounded-md"/>) : (
                 <StatsCards title={"Total Students"} value={studentCount} change={"+12%"} Icon={Users}/>)}
             {loadingTeacherCountPending ? (<Skeleton className="h-[100px] w-full rounded-md"/>) : (

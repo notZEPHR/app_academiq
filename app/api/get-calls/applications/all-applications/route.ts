@@ -2,7 +2,7 @@ import {apiAuthentication} from "@/lib/server/api-authentication";
 import {NextResponse} from "next/server";
 import {db} from "@/drizzle";
 import {application} from "@/drizzle/schema/application-schema";
-import {desc, eq, sql} from "drizzle-orm";
+import {and, desc, eq, sql} from "drizzle-orm";
 import {classes} from "@/drizzle/schema/class-schema";
 import {applicationGuardian} from "@/drizzle/schema/application-guardian-schema";
 import {alias} from "drizzle-orm/pg-core";
@@ -50,7 +50,12 @@ export const GET = async () => {
             })
             .from(application)
             .leftJoin(g, eq(g.applicationId, application.id))
-            .where(eq(application.organizationId, organizationId))
+            .where(
+                and(
+                    eq(application.organizationId, organizationId),
+                    eq(application.archived, false)
+                )
+            )
             .groupBy(application.id)
             .orderBy(desc(application.createdAt))
             .limit(50)
