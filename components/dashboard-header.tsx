@@ -13,7 +13,7 @@ import {
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
 import {Building, LogOut, Settings} from "lucide-react";
-import {useRouter} from "next/navigation";
+import {usePathname, useRouter} from "next/navigation";
 import {toast} from "sonner";
 import {AnimatedThemeToggler} from "./ui/animated-theme-toggler";
 import {Badge} from "@/components/ui/badge";
@@ -34,6 +34,7 @@ export function DashboardHeader() {
     const [open, setOpen] = useState(false);
     const {data} = authClient.useSession();
     const user = data?.user
+    const pathname = usePathname();
 
     const {data: role} = useQuery({
         queryKey: ["user_role", data?.user?.id],
@@ -73,7 +74,9 @@ export function DashboardHeader() {
             <SidebarTrigger className="cursor-pointer"/>
             <div className="flex-1"/>
             <div className="flex items-center gap-4">
-                <StartTourButton/>
+                {pathname === "/" && (
+                    <StartTourButton/>
+                )}
                 <NotificationDialog
                     id="notification-dialog"
                     isOpen={open}

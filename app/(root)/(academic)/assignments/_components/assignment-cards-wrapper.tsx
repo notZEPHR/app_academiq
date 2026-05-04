@@ -13,6 +13,7 @@ import React, {useMemo, useState} from "react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 
 const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
@@ -20,6 +21,7 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
     const closeDialog = useAssignmentStore(s => s.closeDialog);
     const selectedAssignment = useAssignmentStore(s => s.assignment);
     const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
 
     const isAdmin = user_role === "admin" || user_role === "teacher";
     const isParent = user_role === "parent";
@@ -55,15 +57,6 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
         }
     }, [children, selectedChildId, isParent]);
 
-    // const assignments = allAssignments?.map((assignment) => {
-    //     const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignment.deadlineDate);
-    //     return {
-    //         ...assignment,
-    //         deadlineDate,
-    //         deadlineTime,
-    //     }
-    // }) ?? []
-
     const {data: childrenAssignments, isLoading: loadingChildrenAssignments} = useQuery({
         queryKey: ['all-assignments', 'child-assignments', selectedChildId],
         queryFn: ({queryKey}) => {
@@ -75,20 +68,10 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
-    console.log("The child assignments are: ", childrenAssignments)
-    // const childAssignments = childrenAssignments?.map((assignment) => {
-    //     const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignment.deadlineDate);
-    //     return {
-    //         ...assignment,
-    //         deadlineDate,
-    //         deadlineTime,
-    //     }
-    // })
-
     const data = (isAdmin ? allAssignments : childrenAssignments) ?? [];
     const isLoading = isAdmin ? loadingAllAssignments : loadingChildrenAssignments;
 
-    if (isLoading) {
+    if (isLoading || isOrgLoading) {
         return <AssignmentsSkeleton/>
     }
 

@@ -10,6 +10,8 @@ import {useQuery} from "@tanstack/react-query";
 import {getTotalExpenses, getTotalRevenue} from "@/lib/actions/db-queries";
 import {formatAmount} from "@/lib/utils";
 import {Skeleton} from "@/components/ui/skeleton";
+import {useOrgStore} from "@/lib/store/organization-store";
+import {FinanceTabsSkeleton} from "@/components/global-skeletons";
 
 interface FinanceTabProps {
     payments: Payment[],
@@ -24,6 +26,13 @@ const PaymentsTable = dynamic(() => import("./payments-table"), {ssr: false})
 export const FinanceTabs = (props: FinanceTabProps) => {
     const {payments, user_role} = props;
     const isAllowed = user_role === "admin" || user_role === "accountant";
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
+
+    if (isOrgLoading) {
+        return (
+            <FinanceTabsSkeleton/>
+        )
+    }
 
     return (
         <Tabs defaultValue="overview" className="w-full">

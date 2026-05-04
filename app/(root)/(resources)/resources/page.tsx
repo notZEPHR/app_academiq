@@ -1,7 +1,7 @@
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import ResourceTable from "@/app/(root)/(resources)/resources/_components/resource-table";
+import ResourceTableWrapper from "./_components/resource-table-wrapper";
 
 export default async function ResourcesPage() {
     const {role} = await requireAuth()
@@ -11,7 +11,7 @@ export default async function ResourcesPage() {
 
     return (
         <main>
-            <ResourceTable role={user_role}/>
+            <ResourceTableWrapper role={user_role}/>
         </main>
     );
 }

@@ -1,7 +1,7 @@
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import ApplicationTable from "./_components/application-table";
+import ApplicationTableWrapper from "./_components/application-table-wrapper";
 
 
 export default async function AdmissionsPage() {
@@ -12,7 +12,7 @@ export default async function AdmissionsPage() {
 
     return (
         <div className="space-y-6">
-            <ApplicationTable/>
+            <ApplicationTableWrapper/>
         </div>
     );
 }

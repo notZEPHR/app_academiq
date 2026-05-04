@@ -1,8 +1,7 @@
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import ResultsTable from "./_components/results-table";
-import ChildrenResultsTable from "./_components/children-results-table";
+import ResultsTableWrapper from "@/app/(root)/(academic)/results/_components/results-table-wrapper";
 
 export default async function ResultsPage() {
     const {role} = await requireAuth()
@@ -12,11 +11,7 @@ export default async function ResultsPage() {
 
     return (
         <div>
-            {user_role === "admin" || user_role === "teacher" || user_role === "secretary" ? (
-                <ResultsTable/>
-            ) : (
-                <ChildrenResultsTable/>
-            )}
+            <ResultsTableWrapper user_role={user_role}/>
         </div>
     );
 }

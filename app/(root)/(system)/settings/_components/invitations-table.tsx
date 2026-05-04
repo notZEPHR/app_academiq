@@ -50,8 +50,10 @@ import {Role} from "@/lib/sidebar-data";
 import {isRole} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
 import {useOrganization} from "@/components/providers/organization-provider";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 export default function InvitationsTable() {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -424,7 +426,7 @@ export default function InvitationsTable() {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {invitationsLoading ? (
+                                {(invitationsLoading || isOrgLoading) ? (
                                     Array.from({length: 5}).map((_, i) => (
                                         <TableRow key={i}>
                                             <TableCell colSpan={columns.length}>

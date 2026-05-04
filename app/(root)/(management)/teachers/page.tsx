@@ -2,7 +2,7 @@ import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
 import {forbidden} from "next/navigation";
-import TeachersTable from "./_components/teachers-table";
+import TeachersTableWrapper from "@/app/(root)/(management)/teachers/_components/teachers-table-wrapper";
 
 const TeachersPage = async () => {
     const {role} = await requireAuth()
@@ -13,7 +13,7 @@ const TeachersPage = async () => {
 
     return (
         <main>
-            <TeachersTable/>
+            <TeachersTableWrapper/>
         </main>
     );
 };

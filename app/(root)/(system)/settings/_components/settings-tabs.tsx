@@ -45,6 +45,7 @@ const SettingsTabs = ({
                           currentSessionId,
                           isTwoFactorEnabled,
                       }: SettingsTabsProps) => {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [selectedTab, setSelectedTab] = useState(activeTab);
     const {activeOrganization, isPending} = useOrganization()
     const userId = useAuthStore((state) => state.user?.id)
@@ -174,7 +175,7 @@ const SettingsTabs = ({
                 </TabsContent>
 
                 <TabsContent value="security" className="space-y-4">
-                    {accountsLoading ? (
+                    {(accountsLoading || isOrgLoading) ? (
                         <div className="space-y-4">
                             <Skeleton className="h-40 w-full"/>
                             <Skeleton className="h-49 w-full"/>

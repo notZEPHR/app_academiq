@@ -10,6 +10,7 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {revokeOtherSessions} from "@/lib/actions/user-actions";
 import {getAllUserSessions,} from "@/lib/actions/db-queries";
 import {Skeleton} from "@/components/ui/skeleton";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 
 interface SessionsTabProps {
@@ -17,6 +18,7 @@ interface SessionsTabProps {
 }
 
 const SessionsTab = ({currentSessionId}: SessionsTabProps) => {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const {data: allUserSessions = [], isLoading: sessionsLoading} = useQuery<Session[]>({
         queryKey: ["sessions"],
         queryFn: getAllUserSessions,
@@ -43,7 +45,7 @@ const SessionsTab = ({currentSessionId}: SessionsTabProps) => {
         mutate()
     }
 
-    if (sessionsLoading) {
+    if (sessionsLoading || isOrgLoading) {
         return (
             <div className="space-y-6">
                 <Skeleton className="h-37 w-full"/>

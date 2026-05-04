@@ -1,7 +1,7 @@
 import {requireAuth} from "@/lib/server/user-authentication";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import DepartmentsTable from "./_components/departments-table";
+import DepartmentsTableWrapper from "./_components/departments-table-wrapper";
 
 const DepartmentsPage = async () => {
     const {role} = await requireAuth()
@@ -11,7 +11,7 @@ const DepartmentsPage = async () => {
 
     return (
         <main>
-            <DepartmentsTable/>
+            <DepartmentsTableWrapper/>
         </main>
     );
 };

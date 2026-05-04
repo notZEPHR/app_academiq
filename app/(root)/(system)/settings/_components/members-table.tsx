@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import CustomLoader from "@/components/custom-loader";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {useOrgStore} from "@/lib/store/organization-store";
+import {TableSkeleton} from "@/components/global-skeletons";
 
 interface Member {
     id: string
@@ -61,6 +63,7 @@ interface MemberData {
 
 
 export default function MembersTable({data, total, selfId}: MemberData) {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -292,7 +295,15 @@ export default function MembersTable({data, total, selfId}: MemberData) {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {table.getRowModel().rows.length ? (
+                                {isOrgLoading ? (
+                                    Array.from({length: 5}).map((_, i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={columns.length}>
+                                                <TableSkeleton/>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : table.getRowModel().rows.length ? (
                                     table.getRowModel().rows.map((row) => (
                                         <TableRow
                                             key={row.id}

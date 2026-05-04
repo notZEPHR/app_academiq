@@ -2,7 +2,7 @@ import {requireAuth} from "@/lib/server/user-authentication";
 import {forbidden} from "next/navigation";
 import {unauthorized} from "next/dist/client/components/unauthorized";
 import {Role} from "@/lib/sidebar-data";
-import StudentsTable from "./_components/students-table";
+import StudentsTableWrapper from "@/app/(root)/(management)/students/_components/students-table-wrapper";
 
 export default async function StudentsPage() {
     const {role} = await requireAuth()
@@ -13,7 +13,7 @@ export default async function StudentsPage() {
 
     return (
         <main>
-            <StudentsTable/>
+            <StudentsTableWrapper/>
         </main>
     );
 }

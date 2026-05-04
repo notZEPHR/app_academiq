@@ -8,12 +8,14 @@ import {ClassesSkeleton} from "@/components/global-skeletons";
 import EditClassForm from "./edit-class-form";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {useClassStore} from "@/lib/store/class-store";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 
 const ClassCardsWrapper = ({user_role}: { user_role: Role }) => {
     const open = useClassStore(s => s.open);
     const closeDialog = useClassStore(s => s.closeDialog);
     const selectedClass = useClassStore(s => s.class);
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
 
     const isAdmin = user_role === "admin" || user_role === "secretary";
     const isParent = user_role === "parent";
@@ -36,7 +38,7 @@ const ClassCardsWrapper = ({user_role}: { user_role: Role }) => {
     const data = isAdmin ? allClasses : childrenClasses;
     const isLoading = isAdmin ? loadingAllClasses : loadingChildrenClasses;
 
-    if (isLoading) {
+    if (isLoading || isOrgLoading) {
         return <ClassesSkeleton/>
     }
 

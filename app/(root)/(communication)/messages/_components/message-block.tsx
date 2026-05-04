@@ -18,11 +18,12 @@ import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {getActiveUserRole, getReceivedMessages, getSentMessages} from "@/lib/actions/db-queries";
 import MessageList from "@/app/(root)/(communication)/messages/_components/message-list";
-import {ReceivedMessageSkeleton, SentMessageSkeleton} from "@/components/global-skeletons";
+import {MessageBlockSkeleton, ReceivedMessageSkeleton, SentMessageSkeleton} from "@/components/global-skeletons";
 import {Message, UnreadCounts} from "@/types/utils";
 import {toast} from "sonner";
 import {markMessageAsRead} from "@/lib/actions/user-actions";
 import {Role} from "@/lib/sidebar-data";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 type InboxMessage = ReturnType<typeof formattedInbox>[number]
 
@@ -30,6 +31,7 @@ const MessageBlock = ({userId}: { userId: string }) => {
     const [searchQuery, setSearchQuery] = useState("");
     const [, setNow] = useState(new Date().toISOString())
     const [mounted, setMounted] = useState(false)
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
 
     useEffect(() => {
         const interval = setInterval(() => setNow(new Date().toISOString()), 60 * 1000);
@@ -136,6 +138,12 @@ const MessageBlock = ({userId}: { userId: string }) => {
 
     if (!mounted) return null;
 
+    if (isOrgLoading) {
+        return (
+            <MessageBlockSkeleton/>
+        )
+    }
+
     return (
         <>
             <Card className="lg:col-span-1 order-2 lg:order-1 flex flex-col">
@@ -160,7 +168,7 @@ const MessageBlock = ({userId}: { userId: string }) => {
                             </TabsList>
                         )}
                         <TabsContent value="received" className="flex-1 overflow-y-auto mt-0">
-                            {loadingReceived ? (
+                            {(loadingReceived || isOrgLoading) ? (
                                 <ReceivedMessageSkeleton/>
                             ) : (
                                 <MessageList
@@ -172,7 +180,7 @@ const MessageBlock = ({userId}: { userId: string }) => {
                         </TabsContent>
                         {isAdmin && (
                             <TabsContent value="sent" className="flex-1 overflow-y-auto mt-0">
-                                {loadingSent ? (
+                                {(loadingSent || isOrgLoading) ? (
                                     <SentMessageSkeleton/>
                                 ) : (
                                     <MessageList

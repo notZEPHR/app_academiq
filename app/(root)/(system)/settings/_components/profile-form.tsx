@@ -18,6 +18,8 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {UserIdentity} from "@/types/utils";
 import {revertPhoneNumber} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrgStore} from "@/lib/store/organization-store";
+import {ProfilePageSkeleton} from "@/components/global-skeletons";
 
 type formSchema = z.infer<typeof userProfileSchema>;
 
@@ -27,6 +29,7 @@ interface ProfileFormProps {
 }
 
 const ProfileForm = ({className, user}: ProfileFormProps) => {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [previewUrl, setPreviewUrl] = useState<string>(user?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const {isOnline} = useNetwork();
@@ -114,6 +117,10 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
     const handleRemoveImage = () => {
         removeImage()
     }
+
+    if (isOrgLoading) return (
+        <ProfilePageSkeleton/>
+    )
 
 
     return (

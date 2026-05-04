@@ -8,8 +8,10 @@ import {AnnouncementsSkeleton} from "@/components/global-skeletons";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import EditAnnouncementForm from "@/app/(root)/(communication)/announcements/_components/edit-announcement-form";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 const AnnouncementCardsWrapper = ({user_role}: { user_role: Role }) => {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const open = useAnnouncementStore(s => s.open);
     const closeDialog = useAnnouncementStore(s => s.closeDialog);
     const selectedAnnouncement = useAnnouncementStore(s => s.announcement);
@@ -22,7 +24,7 @@ const AnnouncementCardsWrapper = ({user_role}: { user_role: Role }) => {
 
     const announcements = allAnnouncements ?? []
 
-    if (loadingAnnouncements) {
+    if (loadingAnnouncements || isOrgLoading) {
         return <AnnouncementsSkeleton/>
     }
 

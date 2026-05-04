@@ -13,12 +13,14 @@ import React, {useMemo, useState} from "react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {capitalizeFirstLetter} from "@/lib/utils";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 
 const ExamCardsWrapper = ({user_role}: { user_role: Role }) => {
     const open = useExamStore(s => s.open);
     const closeDialog = useExamStore(s => s.closeDialog);
     const selectedExam = useExamStore(s => s.exam);
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [selectedChildId, setSelectedChildId] = useState<string | undefined>();
 
     const isAdmin = user_role === "admin" || user_role === "secretary";
@@ -68,7 +70,7 @@ const ExamCardsWrapper = ({user_role}: { user_role: Role }) => {
     const data = isAdmin ? allExams : childrenExams;
     const isLoading = isAdmin ? loadingAllExams : loadingChildrenExams;
 
-    if (isLoading) {
+    if (isLoading || isOrgLoading) {
         return <ExamsSkeleton/>
     }
 

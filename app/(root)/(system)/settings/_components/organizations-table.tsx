@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import NewOrganizationForm from "@/app/(root)/(system)/settings/_components/new-organization-form";
 import {TableSkeleton} from "@/components/global-skeletons";
+import {useOrgStore} from "@/lib/store/organization-store";
 
 interface Organization {
     id: string
@@ -44,6 +45,7 @@ interface Organization {
 }
 
 export default function OrganizationsTable() {
+    const isOrgLoading = useOrgStore((state) => state.isLoading)
     const {isOnline} = useNetwork();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
@@ -298,7 +300,7 @@ export default function OrganizationsTable() {
                                 ))}
                             </TableHeader>
                             <TableBody>
-                                {organizationsLoading ? (
+                                {(organizationsLoading || isOrgLoading) ? (
                                     Array.from({length: 5}).map((_, i) => (
                                         <TableRow key={i}>
                                             <TableCell colSpan={columns.length}>
