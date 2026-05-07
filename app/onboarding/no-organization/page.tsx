@@ -21,7 +21,7 @@ const NoOrganization = async () => {
                 <EmptyContent>
                     <div className="flex gap-2">
                         <a
-                            href="/"
+                            href="https://academiq.store/contact-us"
                             className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-background px-5 py-2 rounded font-semibold"
                         >
                             <Phone className="h-5 w-5"/>

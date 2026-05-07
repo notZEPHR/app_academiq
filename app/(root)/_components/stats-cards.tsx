@@ -1,5 +1,6 @@
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {AdminStats} from "@/types/utils";
+import {formatAmount} from "@/lib/utils";
 
 const StatsCards = ({title, Icon, value}: AdminStats) => {
     return (
@@ -12,7 +13,7 @@ const StatsCards = ({title, Icon, value}: AdminStats) => {
                     <Icon className="h-4 w-4 text-muted-foreground"/>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">{value}</div>
+                    <div className="text-2xl font-bold">{formatAmount(value)}</div>
                     {/*<p className="text-xs text-muted-foreground">*/}
                     {/*    <span className="text-green-600">{stat.change}</span> from*/}
                     {/*    last month*/}

@@ -18,7 +18,13 @@ export const GET = async (req: NextRequest) => {
     })
 
     const {searchParams} = new URL(req.url);
-    const invitationId = searchParams.get("invitationId")
+    const rawInvitationId = searchParams.get("invitationId")
+    const invitationId =
+        rawInvitationId &&
+        rawInvitationId !== "undefined" &&
+        rawInvitationId !== "null"
+            ? rawInvitationId
+            : null
 
     if (!session) {
         if (invitationId) {
