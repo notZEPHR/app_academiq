@@ -8,6 +8,7 @@ import {StudentTabsSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getStudentById} from "@/lib/actions/db-queries";
 import {StudentHeader} from "./student-header";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const EditStudentDialog = dynamic(
     () =>
@@ -18,11 +19,14 @@ const EditStudentDialog = dynamic(
 );
 
 export function StudentPageClient({id}: { id: string }) {
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data, isPending} = useQuery({
-        queryKey: ['student', id],
+        queryKey: ['student', orgId, id],
         queryFn: () => getStudentById(id),
-        staleTime: Infinity
+        staleTime: Infinity,
+        enabled: !!orgId,
     })
 
     const studentInfo = data?.[0]

@@ -23,6 +23,7 @@ type UserInvite = {
     user_role: Role;
 }
 export const updateUserPassword = async ({data}: { data: updatePasswordInput }) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const {confirmPassword, ...payload} = data;
     const {data: newUser, error} = await authClient.changePassword({...payload})
 
@@ -182,7 +183,6 @@ type TeacherData = {
     name: string
     email: string
     gender?: "male" | "female"
-    phone: string
     address: string
     zipCode?: string
     region: string
@@ -212,7 +212,6 @@ export const addTeacher = async (data: TeacherData) => {
         name,
         email,
         gender,
-        phone,
         address,
         zipCode,
         region,
@@ -235,7 +234,6 @@ export const addTeacher = async (data: TeacherData) => {
     if (zipCode) {
         formData.set("zipCode", zipCode);
     }
-    formData.set("phone", phone);
     formData.set("region", region);
     formData.set("nida", nida);
     formData.set("dateOfBirth", dateOfBirth);
@@ -637,7 +635,6 @@ export const addApplication = async (application: ApplicationData) => {
     return resData
 }
 export const acceptApplication = async (application: Application) => {
-
     const res = await fetch('/api/post-calls/applications/accept-application', {
         method: 'POST',
         headers: {'content-type': 'application/json'},

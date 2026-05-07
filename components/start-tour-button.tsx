@@ -4,7 +4,7 @@ import {Map} from "lucide-react";
 import {useTourStore} from "@/lib/store/tour-store";
 import {useEffect} from "react";
 
-const StartTourButton = () => {
+const StartTourButton = ({id}: { id: string }) => {
     const {startNextStep, isNextStepVisible} = useNextStep()
     const setTour = useTourStore((state) => state.setTour)
 
@@ -20,6 +20,7 @@ const StartTourButton = () => {
 
     return (
         <Button
+            id={id}
             variant="outline"
             onClick={handleStartTour}
             className="cursor-pointer shadow-lg"

@@ -34,6 +34,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import EditPeriodsForm from "@/app/(root)/(academic)/timetable/_components/edit-periods-form";
 import {Role} from "@/lib/sidebar-data";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type TeacherInfo = {
@@ -54,11 +55,14 @@ const Scheduletable = ({role}: { role: Role }) => {
     const [selectedChildId, setSelectedChildId] = useState<string | undefined>();
     const [selectedChildClassId, setSelectedChildClassId] = useState<string | undefined>();
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization();
 
+
+    const orgId = activeOrganization?.id
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ["all-classes"],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
-        enabled: role === "admin" || role === "secretary",
+        enabled: (role === "admin" || role === "secretary") && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -68,9 +72,9 @@ const Scheduletable = ({role}: { role: Role }) => {
     }))
 
     const {data: allChildren, isLoading: loadingChildren} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
-        enabled: role === "parent",
+        enabled: role === "parent" && !!orgId,
         staleTime: Infinity,
     })
 
@@ -96,8 +100,9 @@ const Scheduletable = ({role}: { role: Role }) => {
     }, [role, children, selectedChildId]);
 
     const {data: periodData} = useQuery({
-        queryKey: ["periods"],
+        queryKey: ["periods", orgId],
         queryFn: getAllPeriods,
+        enabled: !!orgId,
         staleTime: Infinity,
     })
 
@@ -105,13 +110,13 @@ const Scheduletable = ({role}: { role: Role }) => {
 
     // CLASS TIMETABLE
     const {data: classTimetable = [], isLoading: loadingClassTimetable} = useQuery({
-        queryKey: ["timetable", "class-timetable", selectedClassId],
+        queryKey: ["timetable", orgId, "class-timetable", selectedClassId],
         queryFn: ({queryKey}) => {
             const selectedClassId = queryKey[2];
             if (!selectedClassId) return Promise.resolve([]);
             return getClassTimetable(selectedClassId)
         },
-        enabled: (role === "admin" || role === "secretary") && !!selectedClassId,
+        enabled: (role === "admin" || role === "secretary") && !!selectedClassId && !!orgId,
         staleTime: Infinity,
     })
 
@@ -134,14 +139,14 @@ const Scheduletable = ({role}: { role: Role }) => {
 
     // STUDENT TIMETABLE
     const {data: childTimetable = [], isLoading: loadingChildTimetable} = useQuery({
-        queryKey: ["timetable", "child-timetable", selectedChildId, selectedChildClassId],
+        queryKey: ["timetable", orgId, "child-timetable", selectedChildId, selectedChildClassId],
         queryFn: ({queryKey}) => {
             const childId = queryKey[2];
             const classId = queryKey[3];
             if (!selectedChildId) return Promise.resolve([]);
             return getChildTimetable({childId, classId})
         },
-        enabled: role === "parent" && !!selectedChildId,
+        enabled: role === "parent" && !!selectedChildId && !!orgId,
         staleTime: Infinity,
     })
 

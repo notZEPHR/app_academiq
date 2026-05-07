@@ -40,6 +40,7 @@ import {DatePicker} from "@/components/date-picker";
 import EditAttendanceForm from "@/app/(root)/(academic)/attendance/_components/edit-attendance-form";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type AttendanceRow = {
@@ -88,10 +89,14 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
     const [selectedDate, setSelectedDate] = useState<string | undefined>();
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ["all-classes"],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 
@@ -113,14 +118,14 @@ export default function AttendanceTable({user_role}: { user_role: string }) {
         data: rawTableData,
         isLoading: loadingClassAttendance,
     } = useQuery({
-        queryKey: ["class-attendance", selectedClassId, selectedDate],
+        queryKey: ['class-attendance', orgId, selectedClassId, selectedDate],
         queryFn: ({queryKey}) => {
             const id = queryKey[1];
             const date = queryKey[2];
             if (!id || typeof id !== "string") return Promise.resolve([]);
             return getClassAttendance({id, date});
         },
-        enabled: !!selectedClassId,
+        enabled: !!selectedClassId && !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
         select: (data) =>
             data.flatMap((attendance) =>

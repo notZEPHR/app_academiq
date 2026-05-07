@@ -26,6 +26,7 @@ import {toast} from "sonner";
 import {markAttendance} from "@/lib/actions/user-actions";
 import {AttendanceNamesSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 export type AttendanceFormData = z.infer<typeof addAttendanceSchema>;
 
@@ -41,6 +42,7 @@ const defaultValues: AttendanceFormData = {
 };
 
 export default function AddAttendanceForm({className, onCompleteChange}: AttendanceFormProps) {
+    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork()
     const [isComplete, setIsComplete] = useState(false);
     const [noteState, setNoteState] = useState<{
@@ -62,9 +64,12 @@ export default function AddAttendanceForm({className, onCompleteChange}: Attenda
 
     const queryClient = useQueryClient()
 
+    const orgId = activeOrganization?.id
+
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -76,7 +81,7 @@ export default function AddAttendanceForm({className, onCompleteChange}: Attenda
     const {data: allClassStudents, isLoading: loadingClassStudents} = useQuery({
         queryKey: ['all-classes', 'class-students', selectedClass],
         queryFn: () => getClassStudents(selectedClass),
-        enabled: !!selectedClass,
+        enabled: !!selectedClass && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

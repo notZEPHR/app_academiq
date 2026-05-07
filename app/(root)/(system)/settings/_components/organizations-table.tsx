@@ -44,7 +44,7 @@ interface Organization {
     metadata?: any
 }
 
-export default function OrganizationsTable() {
+export default function OrganizationsTable({orgId}: { orgId?: string }) {
     const isOrgLoading = useOrgStore((state) => state.isLoading)
     const {isOnline} = useNetwork();
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -56,18 +56,19 @@ export default function OrganizationsTable() {
     const userId = useAuthStore((state) => state.user?.id)
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
 
     const user_role = useMemo<Role>(() => isRole(role) ? role : "user", [role])
 
     const {data: organizations = [], isLoading: organizationsLoading} = useQuery({
-        queryKey: ["organizations"],
+        queryKey: ["organizations", orgId],
         queryFn: getUserOrganizations,
         staleTime: 5 * 60 * 1000,
+        enabled: !!orgId,
     })
     const totalOrganizations = organizations.length
 
@@ -87,100 +88,106 @@ export default function OrganizationsTable() {
     //     })
     // }
 
-    const columns = useMemo<ColumnDef<Organization>[]>(() => [
-        {
-            accessorKey: "name",
-            header: "Name",
-            cell: ({row}) => {
-                const orgName = row.getValue("name") as string;
-                return (
-                    <span className="font-medium truncate">{capitalizeFirstLetter(orgName)}</span>
+    const columns = useMemo<ColumnDef<Organization>[]>(() => {
+        const baseColumns: ColumnDef<Organization>[] = [
+            {
+                accessorKey: "name",
+                header: "Name",
+                cell: ({row}) => {
+                    const orgName = row.getValue("name") as string;
+                    return (
+                        <span className="font-medium truncate">{capitalizeFirstLetter(orgName)}</span>
+                    )
+                },
+            },
+            {
+                accessorKey: "email",
+                header: "Email",
+                cell: ({row}) => (
+                    <span className="font-medium">{row.getValue("email")}</span>
                 )
             },
-        },
-        {
-            accessorKey: "email",
-            header: "Email",
-            cell: ({row}) => (
-                <span className="font-medium">{row.getValue("email")}</span>
-            )
-        },
-        {
-            accessorKey: "region",
-            header: "Region",
-            cell: ({row}) => {
-                const region = row.getValue("region") as string;
-                return (
-                    <span className="font-medium truncate">{capitalizeFirstLetter(region)}</span>
-                )
-            }
-        },
-        {
-            accessorKey: "createdAt",
-            header: "Created",
-            cell: ({row}) => {
-                const date = row.getValue("createdAt") as Date;
+            {
+                accessorKey: "region",
+                header: "Region",
+                cell: ({row}) => {
+                    const region = row.getValue("region") as string;
+                    return (
+                        <span className="font-medium truncate">{capitalizeFirstLetter(region)}</span>
+                    )
+                }
+            },
+            // {
+            //     id: "actions",
+            //     cell: ({row}) => {
+            //         const user = row.getValue("user") as {
+            //             id: string;
+            //         };
+            //
+            //         if (user.id !== selfId) {
+            //             return (
+            //                 <AlertDialog>
+            //                     <TooltipProvider>
+            //                         <div className="flex gap-1 justify-evenly">
+            //                             <Tooltip>
+            //                                 <TooltipTrigger asChild>
+            //                                     <AlertDialogTrigger asChild>
+            //                                         <Button
+            //                                             variant="outline"
+            //                                             className="hover:bg-destructive hover:text-white dark:hover:bg-destructive cursor-pointer"
+            //                                             disabled={loading}
+            //                                         >
+            //                                             <Trash2 className="size-4"/>
+            //                                         </Button>
+            //                                     </AlertDialogTrigger>
+            //                                 </TooltipTrigger>
+            //                                 <TooltipContent>Remove</TooltipContent>
+            //                             </Tooltip>
+            //                         </div>
+            //                     </TooltipProvider>
+            //                     <AlertDialogContent>
+            //                         <AlertDialogHeader>
+            //                             <AlertDialogTitle>Remove Member</AlertDialogTitle>
+            //                             <AlertDialogDescription>
+            //                                 Are you sure you want to remove this user from your organization? This action
+            //                                 cannot
+            //                                 be undone.
+            //                             </AlertDialogDescription>
+            //                         </AlertDialogHeader>
+            //                         <AlertDialogFooter>
+            //                             <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+            //                             <AlertDialogAction
+            //                                 onClick={() => handleRemoveMember(user.id)}
+            //                                 className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+            //                             >
+            //                                 Remove
+            //                             </AlertDialogAction>
+            //                         </AlertDialogFooter>
+            //                     </AlertDialogContent>
+            //                 </AlertDialog>
+            //             )
+            //         }
+            //     }
+            // },
+        ];
 
-                return (
-                    <time dateTime={date.toISOString()} className="font-medium">
-                        {date.toLocaleDateString()}
-                    </time>
-                )
-            }
-        },
-        // {
-        //     id: "actions",
-        //     cell: ({row}) => {
-        //         const user = row.getValue("user") as {
-        //             id: string;
-        //         };
-        //
-        //         if (user.id !== selfId) {
-        //             return (
-        //                 <AlertDialog>
-        //                     <TooltipProvider>
-        //                         <div className="flex gap-1 justify-evenly">
-        //                             <Tooltip>
-        //                                 <TooltipTrigger asChild>
-        //                                     <AlertDialogTrigger asChild>
-        //                                         <Button
-        //                                             variant="outline"
-        //                                             className="hover:bg-destructive hover:text-white dark:hover:bg-destructive cursor-pointer"
-        //                                             disabled={loading}
-        //                                         >
-        //                                             <Trash2 className="size-4"/>
-        //                                         </Button>
-        //                                     </AlertDialogTrigger>
-        //                                 </TooltipTrigger>
-        //                                 <TooltipContent>Remove</TooltipContent>
-        //                             </Tooltip>
-        //                         </div>
-        //                     </TooltipProvider>
-        //                     <AlertDialogContent>
-        //                         <AlertDialogHeader>
-        //                             <AlertDialogTitle>Remove Member</AlertDialogTitle>
-        //                             <AlertDialogDescription>
-        //                                 Are you sure you want to remove this user from your organization? This action
-        //                                 cannot
-        //                                 be undone.
-        //                             </AlertDialogDescription>
-        //                         </AlertDialogHeader>
-        //                         <AlertDialogFooter>
-        //                             <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
-        //                             <AlertDialogAction
-        //                                 onClick={() => handleRemoveMember(user.id)}
-        //                                 className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
-        //                             >
-        //                                 Remove
-        //                             </AlertDialogAction>
-        //                         </AlertDialogFooter>
-        //                     </AlertDialogContent>
-        //                 </AlertDialog>
-        //             )
-        //         }
-        //     }
-        // },
-    ], []);
+        if (user_role === "admin") {
+            baseColumns.push({
+                accessorKey: "createdAt",
+                header: "Created",
+                cell: ({row}) => {
+                    const date = row.getValue("createdAt") as Date;
+
+                    return (
+                        <time dateTime={date.toISOString()} className="font-medium">
+                            {date.toLocaleDateString()}
+                        </time>
+                    )
+                }
+            })
+        }
+        return baseColumns
+    }, [user_role]);
 
 
     const tableData = useMemo(() => organizations ?? [], [organizations]);

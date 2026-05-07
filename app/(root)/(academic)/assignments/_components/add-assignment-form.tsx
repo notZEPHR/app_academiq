@@ -20,6 +20,7 @@ import {z} from "zod";
 import {Textarea} from "@/components/ui/textarea";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof addAssignmentSchema>
 
@@ -31,6 +32,8 @@ interface ClassFormProps {
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization();
+    const orgId = activeOrganization?.id;
 
     const defaultValues: FormSchema = {
         name: "",
@@ -41,8 +44,9 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
 
     const queryClient = useQueryClient()
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

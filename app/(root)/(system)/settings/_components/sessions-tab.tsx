@@ -15,14 +15,17 @@ import {useOrgStore} from "@/lib/store/organization-store";
 
 interface SessionsTabProps {
     currentSessionId: string;
+    orgId?: string;
 }
 
-const SessionsTab = ({currentSessionId}: SessionsTabProps) => {
+const SessionsTab = ({currentSessionId, orgId}: SessionsTabProps) => {
     const isOrgLoading = useOrgStore((state) => state.isLoading)
+
     const {data: allUserSessions = [], isLoading: sessionsLoading} = useQuery<Session[]>({
-        queryKey: ["sessions"],
+        queryKey: ["sessions", orgId],
         queryFn: getAllUserSessions,
-        staleTime: 5 * 60 * 1000
+        staleTime: 5 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const otherSessions = allUserSessions?.filter((s: Session) => s.id !== currentSessionId);
@@ -31,10 +34,10 @@ const SessionsTab = ({currentSessionId}: SessionsTabProps) => {
     const queryClient = useQueryClient();
     const {mutate, isPending: revokingSessions} = useMutation({
         mutationFn: revokeOtherSessions,
-        mutationKey: ["revokeOtherSessions"],
+        mutationKey: ["revokeOtherSessions", orgId],
         onSuccess: () => {
             toast.success("All sessions revoked successfully.");
-            queryClient.invalidateQueries({queryKey: ["sessions"]});
+            queryClient.invalidateQueries({queryKey: ["sessions", orgId]});
         },
         onError: error => {
             toast.error(error.message || "Failed to revoke sessions")

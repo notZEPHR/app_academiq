@@ -24,6 +24,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 import {deleteAnnouncement, markAnnouncementAsRead} from "@/lib/actions/user-actions";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface AnnouncementCardProps {
     announcement: Announcement;
@@ -63,28 +64,31 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
     const [expanded, setExpanded] = useState(false);
     const setAnnouncement = useAnnouncementStore(s => s.setAnnouncement)
     const openDialog = useAnnouncementStore(s => s.openDialog)
+    const {activeOrganization} = useOrganization()
 
     const {id} = announcement;
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
+
     const {mutate: removeAnnouncement, isPending: deletingAnnouncement} = useMutation({
         mutationFn: deleteAnnouncement,
         mutationKey: ["delete-announcement", announcement.id],
         onMutate: async (id) => {
-            await queryClient.cancelQueries({queryKey: ["all-announcements"]});
-            await queryClient.cancelQueries({queryKey: ["upcoming-events"]});
+            await queryClient.cancelQueries({queryKey: ["all-announcements", orgId]});
+            await queryClient.cancelQueries({queryKey: ["upcoming-events", orgId]});
 
-            const previousAnnouncements = queryClient.getQueryData<Announcement[]>(["all-announcements"]);
-            const previousEvents = queryClient.getQueryData<UpcomingEventsData[]>(["upcoming-events"]);
-            const previousCounts = queryClient.getQueryData<UnreadCounts>(["unread-counts"]);
+            const previousAnnouncements = queryClient.getQueryData<Announcement[]>(["all-announcements", orgId]);
+            const previousEvents = queryClient.getQueryData<UpcomingEventsData[]>(["upcoming-events", orgId]);
+            const previousCounts = queryClient.getQueryData<UnreadCounts>(["unread-counts", orgId]);
 
-            queryClient.setQueryData<Announcement[]>(["all-announcements"], (old) =>
+            queryClient.setQueryData<Announcement[]>(["all-announcements", orgId], (old) =>
                 old?.filter(a => a.id !== id)
             );
-            queryClient.setQueryData<UpcomingEventsData[]>(["upcoming-events"], (old) =>
+            queryClient.setQueryData<UpcomingEventsData[]>(["upcoming-events", orgId], (old) =>
                 old?.filter(e => e.id !== id)
             )
-            queryClient.setQueryData<{ announcements: number }>(["unread-counts"], (old) => {
+            queryClient.setQueryData<{ announcements: number }>(["unread-counts", orgId], (old) => {
                 if (!old) return old;
 
                 const deletedAnnouncement = previousAnnouncements?.find(a => a.id === id);
@@ -103,13 +107,13 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
         onError: (error, _id, context) => {
             console.error(error)
             if (context?.previousAnnouncements) {
-                queryClient.setQueryData(["all-announcements"], context?.previousAnnouncements)
+                queryClient.setQueryData(["all-announcements", orgId], context?.previousAnnouncements)
             }
             if (context?.previousEvents) {
-                queryClient.setQueryData(["upcoming-events"], context?.previousEvents)
+                queryClient.setQueryData(["upcoming-events", orgId], context?.previousEvents)
             }
             if (context?.previousCounts) {
-                queryClient.setQueryData(["unread-counts"], context?.previousCounts)
+                queryClient.setQueryData(["unread-counts", orgId], context?.previousCounts)
             }
             toast.error(error.message || "Failed to delete announcement. Please try again later.")
         }
@@ -119,17 +123,17 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
         mutationFn: markAnnouncementAsRead,
         mutationKey: ["mark-announcement-as-read", announcement.id],
         onMutate: async (id) => {
-            await queryClient.cancelQueries({queryKey: ["all-announcements"]});
-            await queryClient.cancelQueries({queryKey: ["unread-counts"]});
+            await queryClient.cancelQueries({queryKey: ["all-announcements", orgId]});
+            await queryClient.cancelQueries({queryKey: ["unread-counts", orgId]});
 
-            const previousAnnouncements = queryClient.getQueryData<Announcement[]>(["all-announcements"]);
-            const previousCounts = queryClient.getQueryData<UnreadCounts>(["unread-counts"]);
-            queryClient.setQueryData<Announcement[]>(["all-announcements"], (old) =>
+            const previousAnnouncements = queryClient.getQueryData<Announcement[]>(["all-announcements", orgId]);
+            const previousCounts = queryClient.getQueryData<UnreadCounts>(["unread-counts", orgId]);
+            queryClient.setQueryData<Announcement[]>(["all-announcements", orgId], (old) =>
                 old?.map(a =>
                     a.id === id ? {...a, isRead: true} : a
                 )
             );
-            queryClient.setQueryData<{ announcements: number }>(["unread-counts"], (old) => {
+            queryClient.setQueryData<{ announcements: number }>(["unread-counts", orgId], (old) => {
                 if (!old) return old;
                 const target = previousAnnouncements?.find(a => a.id === id);
                 if (!target || target.isRead) return old;
@@ -141,16 +145,16 @@ const AnnouncementCards = ({announcement, user_role}: AnnouncementCardProps) => 
             return {previousAnnouncements, previousCounts};
         },
         onSettled: () => {
-            queryClient.invalidateQueries({queryKey: ["all-announcements"]});
-            queryClient.invalidateQueries({queryKey: ["unread-counts"]});
+            queryClient.invalidateQueries({queryKey: ["all-announcements", orgId]});
+            queryClient.invalidateQueries({queryKey: ["unread-counts", orgId]});
         },
         onError: (error, _id, context) => {
             console.error(error)
             if (context?.previousAnnouncements) {
-                queryClient.setQueryData(["all-announcements"], context.previousAnnouncements);
+                queryClient.setQueryData(["all-announcements", orgId], context.previousAnnouncements);
             }
             if (context?.previousCounts) {
-                queryClient.setQueryData(["unread-counts"], context.previousCounts);
+                queryClient.setQueryData(["unread-counts", orgId], context.previousCounts);
             }
             toast.error(error.message || "Failed to mark announcement as read. Please try again later.")
         },

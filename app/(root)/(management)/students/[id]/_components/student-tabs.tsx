@@ -49,6 +49,7 @@ import {useRouter} from "next/navigation";
 import {useNetwork} from "@/components/providers/network-provider";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {Role} from "@/lib/sidebar-data";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 export type StudentTabsProps = {
     student: StudentInfo;
@@ -65,18 +66,21 @@ function StatusBadge({grade}: { grade: Grades }) {
 
 export function StudentTabs(student: StudentTabsProps) {
     const userId = useAuthStore((state) => state.user?.id)
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data: results, isPending: loadingResults} = useQuery({
-        queryKey: ['results', 'recent-results', student.student.id],
+        queryKey: ['results', orgId, 'recent-results', student.student.id],
         queryFn: () => getStudentRecentResults(student.student.id),
-        staleTime: 7 * 24 * 60 * 60 * 1000
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
@@ -110,6 +114,7 @@ export function StudentTabs(student: StudentTabsProps) {
 
             <TabsContent value="overview" className="mt-6">
                 <OverviewTab
+                    orgId={orgId}
                     student={student.student}
                     averageScore={averageScore}
                     role={user_role}
@@ -117,7 +122,7 @@ export function StudentTabs(student: StudentTabsProps) {
             </TabsContent>
 
             <TabsContent value="subjects" className="mt-6">
-                <SubjectsTab classId={student.student.classId}/>
+                <SubjectsTab classId={student.student.classId} orgId={orgId}/>
             </TabsContent>
             <TabsContent value="performance" className="mt-6">
                 <PerformanceTab
@@ -126,11 +131,12 @@ export function StudentTabs(student: StudentTabsProps) {
                     loadingResults={loadingResults}
                     classPosition={classPosition}
                     averageGrade={averageGrade}
+                    orgId={orgId}
                 />
             </TabsContent>
 
             <TabsContent value="guardians" className="mt-6">
-                <GuardiansTab studentId={student.student.id} role={user_role}/>
+                <GuardiansTab studentId={student.student.id} role={user_role} orgId={orgId}/>
             </TabsContent>
         </Tabs>
     );
@@ -162,10 +168,11 @@ function Stat({
 }
 
 
-function OverviewTab({student, averageScore, role}: {
+function OverviewTab({student, averageScore, role, orgId}: {
     student: StudentInfo,
     averageScore: number
     role: Role
+    orgId?: string
 }) {
     const {isOnline} = useNetwork();
     const queryClient = useQueryClient();
@@ -182,13 +189,14 @@ function OverviewTab({student, averageScore, role}: {
     const isAllowed = role === "admin" || role === "teacher"
 
     const {data: behaviourNotes, isPending: loadingBehaviourNotes} = useQuery({
-        queryKey: ['behavior-notes', 'student-behavior-notes', student.id],
+        queryKey: ['behavior-notes', orgId, 'student-behavior-notes', student.id],
         queryFn: () => getStudentBehaviourNotes(student.id),
-        staleTime: 24 * 60 * 60 * 1000
+        staleTime: 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const {mutate: addNote, isPending: addingNote} = useMutation({
-        mutationKey: ['add-behavior-note', student.id],
+        mutationKey: ['add-behavior-note', orgId, student.id],
         mutationFn: addBehaviourNote,
         onSuccess: () => {
             toast.success("Note added successfully");
@@ -198,7 +206,7 @@ function OverviewTab({student, averageScore, role}: {
                 type: "neutral"
             });
             setOpenNoteEditor(false);
-            queryClient.invalidateQueries({queryKey: ['behavior-notes', 'student-behavior-notes', student.id]});
+            queryClient.invalidateQueries({queryKey: ['behavior-notes', orgId, 'student-behavior-notes', student.id]});
         },
         onError: (error) => {
             console.error("Error adding note:", error);
@@ -450,11 +458,12 @@ function Info({label, value}: { label: string; value: React.ReactNode }) {
     );
 }
 
-function SubjectsTab({classId}: { classId: string }) {
+function SubjectsTab({classId, orgId}: { classId: string, orgId?: string }) {
     const {data: subjects, isPending: loadingSubjects} = useQuery({
-        queryKey: ['subjects', 'student-subjects', classId],
+        queryKey: ['subjects', orgId, 'student-subjects', classId],
         queryFn: () => getClassSubjects(classId),
-        staleTime: 7 * 24 * 60 * 60 * 1000
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     return (
@@ -509,18 +518,20 @@ function SubjectsTab({classId}: { classId: string }) {
     );
 }
 
-function PerformanceTab({studentId, studentResults, loadingResults, classPosition, averageGrade}: {
+function PerformanceTab({studentId, studentResults, loadingResults, classPosition, averageGrade, orgId}: {
     studentId: string,
     studentResults: ResultsEntry[],
     loadingResults: boolean
     classPosition: number,
     averageGrade?: Grades
+    orgId?: string
 }) {
 
     const {data: attendanceData, isPending: loadingAttendance} = useQuery({
-        queryKey: ['attendance', 'student-attendance', studentId],
+        queryKey: ['attendance', orgId, 'student-attendance', studentId],
         queryFn: () => getStudentAttendance(studentId),
-        staleTime: 7 * 24 * 60 * 60 * 1000
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const attendance = attendanceData?.[0]
@@ -635,11 +646,12 @@ function MiniStat({
     );
 }
 
-function GuardiansTab({studentId, role}: { studentId: string, role: Role }) {
+function GuardiansTab({studentId, role, orgId}: { studentId: string, role: Role, orgId?: string }) {
     const {data: guardians, isPending: loadingGuardians} = useQuery({
-        queryKey: ['guardians', 'student-guardians', studentId],
+        queryKey: ['guardians', orgId, 'student-guardians', studentId],
         queryFn: () => getStudentGuardians(studentId),
-        staleTime: Infinity
+        staleTime: Infinity,
+        enabled: !!orgId,
     })
 
     const router = useRouter()

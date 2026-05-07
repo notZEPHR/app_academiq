@@ -8,9 +8,13 @@ import {addTeacherSchema} from "@/lib/formSchemas";
 import {z} from "zod";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
 import {apiAuthentication} from "@/lib/server/api-authentication";
+import {auth} from "@/lib/auth/auth";
+import {headers} from "next/headers";
+import {invitedUser} from "@/drizzle/schema/invited-user-schema";
+import {eq} from "drizzle-orm";
 
 type NewTeacher = typeof teacher.$inferInsert
-// type InvitedUser = typeof invitedUser.$inferInsert
+type InvitedUser = typeof invitedUser.$inferInsert
 
 export const POST = async (req: NextRequest) => {
     const {userId, organizationId} = await apiAuthentication();
@@ -27,7 +31,6 @@ export const POST = async (req: NextRequest) => {
     const zipCode = formData.get("zipCode")?.toString();
     const region = formData.get("region")?.toString() ?? "";
     const nida = formData.get("nida")?.toString();
-    const phone = formData.get("phone")?.toString();
     const dateOfBirth = formData.get("dateOfBirth")?.toString();
     const departmentId = formData.get("departmentId")?.toString();
     const hireDate = formData.get("hireDate")?.toString();
@@ -49,7 +52,6 @@ export const POST = async (req: NextRequest) => {
         zipCode,
         region,
         nida,
-        phone,
         dateOfBirth,
         departmentId,
         hireDate,
@@ -69,7 +71,9 @@ export const POST = async (req: NextRequest) => {
     let imgUrl: string | null = null;
     let imgKey: string | null = null;
     let resumeKey: string | null = null;
-    // let invitationId: string | undefined = undefined;
+    let invitationId: string | undefined = undefined;
+    let teacherCreated = false;
+    let inviteduserCreated = false;
     const publicBucketName = process.env.CLOUDFLARE_IMAGES_BUCKET_NAME!;
     const privateBucketName = process.env.CLOUDFLARE_BUCKET_NAME!;
 
@@ -145,39 +149,6 @@ export const POST = async (req: NextRequest) => {
             resumeKey = filePath
         }
 
-        // try {
-        //     const userInDB = await checkUser(validatedData.email)
-        //     if (userInDB.exists) {
-        //         if (!userInDB.user) {
-        //             throw new Error("An error occured while getting user")
-        //         }
-        //         userId = userInDB.user.id;
-        //     } else {
-        //         const generatedPassword = crypto.randomBytes(12).toString("base64url");
-        //         console.log("The generated password is:", generatedPassword)
-        //
-        //         const newUser = await auth.api.createUser({
-        //             body: {
-        //                 name: validatedData.name,
-        //                 email: validatedData.email,
-        //                 password: generatedPassword,
-        //                 role: "user",
-        //                 data: {
-        //                     userRole: "teacher",
-        //                     gender: validatedData.gender,
-        //                     phone: normalizePhoneNumber(validatedData.phone),
-        //                     image: imgUrl ?? undefined
-        //                 }
-        //             }
-        //         })
-        //
-        //         userId = newUser.user.id;
-        //     }
-        //
-        // } catch (error) {
-        //     console.error(error)
-        // }
-
         await db.transaction(async (tx) => {
             const newTeacher: NewTeacher = {
                 id: teacherId,
@@ -198,7 +169,8 @@ export const POST = async (req: NextRequest) => {
             await tx
                 .insert(teacher)
                 .values(newTeacher)
-                .returning({id: teacher.id})
+
+            teacherCreated = true
 
             await tx
                 .insert(recentActivity)
@@ -210,48 +182,38 @@ export const POST = async (req: NextRequest) => {
                 })
         })
 
-        // try {
-        //     // Send invitation email to the teacher
-        //     const data = await auth.api.createInvitation({
-        //         body: {
-        //             email,
-        //             role: "member",
-        //             organizationId,
-        //         },
-        //         headers: await headers()
-        //     })
-        //    
-        //     invitationId = data.id
-        // } catch (error) {
-        //     console.error(error)
-        //     return NextResponse.json({
-        //         success: false,
-        //         error: "Failed to send invitation email. Please try again later."
-        //     }, {status: 400})
-        // }
-        //
-        // if (!invitationId) {
-        //     throw new Error("Invitation ID missing")
-        // }
-        //
-        // const newInvitedUser: InvitedUser = {
-        //     organizationId,
-        //     invitationId,
-        //     email,
-        //     userRole: role as Role,
-        // }
-        // await db
-        //     .insert(invitedUser)
-        //     .values(newInvitedUser)
-        //
-        // await db
-        //     .insert(recentActivity)
-        //     .values({
-        //         organizationId,
-        //         userId,
-        //         title: `Email sent to ${email}`,
-        //         type: "invite.sent"
-        //     })
+        try {
+            // Send invitation email to the teacher
+            const data = await auth.api.createInvitation({
+                body: {
+                    email,
+                    role: "member",
+                    organizationId,
+                },
+                headers: await headers()
+            })
+
+            invitationId = data.id
+        } catch (error) {
+            console.error("Invitation failed:", error)
+            throw error
+        }
+
+        if (!invitationId) {
+            throw new Error("Invitation ID missing")
+        }
+
+        const newInvitedUser: InvitedUser = {
+            organizationId,
+            invitationId,
+            email,
+            userRole: "teacher",
+        }
+        await db
+            .insert(invitedUser)
+            .values(newInvitedUser)
+
+        inviteduserCreated = true
 
         return NextResponse.json({success: true})
     } catch (error: any) {
@@ -273,13 +235,26 @@ export const POST = async (req: NextRequest) => {
             await s3.send(new DeleteObjectCommand({Bucket: privateBucketName, Key: resumeKey}))
         }
 
-        // if (invitationId) {
-        //     await auth.api.cancelInvitation({
-        //         body: {invitationId},
-        //         headers: await headers()
-        //     })
-        // }
+        if (teacherCreated) {
+            await db
+                .delete(teacher)
+                .where(eq(teacher.id, teacherId))
+        }
+
+        if (inviteduserCreated && invitationId) {
+            await db
+                .delete(invitedUser)
+                .where(eq(invitedUser.invitationId, invitationId))
+        }
+
+        if (invitationId) {
+            await auth.api.cancelInvitation({
+                body: {invitationId},
+                headers: await headers()
+            })
+        }
 
         return NextResponse.json({error: (error as Error).message || "Failed"}, {status: 500})
     }
 }
+

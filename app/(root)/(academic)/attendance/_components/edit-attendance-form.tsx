@@ -21,6 +21,7 @@ import {toast} from "sonner";
 import {updateAttendance} from "@/lib/actions/user-actions";
 import {Textarea} from "@/components/ui/textarea";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 export type EditAttendanceFormData = z.infer<typeof editAttendanceSchema>;
 
@@ -54,6 +55,7 @@ export default function EditAttendanceForm({
                                            }: EditAttendanceFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const defaultValues: EditAttendanceFormData = useMemo(() => {
         return {
@@ -72,6 +74,8 @@ export default function EditAttendanceForm({
 
     const queryClient = useQueryClient()
 
+    const orgId = activeOrganization?.id
+
     const {mutate, isPending} = useMutation({
         mutationFn: updateAttendance,
         mutationKey: ['update-attendance'],
@@ -79,7 +83,7 @@ export default function EditAttendanceForm({
             setIsComplete(true);
             onCompleteChange?.(true);
             toast.success("Attendance updated successfully!");
-            queryClient.invalidateQueries({queryKey: ['class-attendance', classId, initialData?.date]})
+            queryClient.invalidateQueries({queryKey: ['class-attendance', orgId, classId, initialData?.date]})
         },
         onError: (error) => {
             console.error("Error updating attendance:", error);

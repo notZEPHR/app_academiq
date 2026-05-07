@@ -2,7 +2,9 @@
 
 import React, {useEffect, useRef} from 'react'
 import {NextStep, NextStepProvider, useNextStep} from "nextstepjs";
+import type {CardComponentProps} from "nextstepjs";
 import {steps} from "@/constants/utils";
+import NextStepTourCard from "@/components/ui/nextstep-tour-card";
 
 const TourScrollLock = () => {
     const {isNextStepVisible, currentTour} = useNextStep();
@@ -46,7 +48,10 @@ const AppTour = ({children}: { children: React.ReactNode }) => {
 
     return (
         <NextStepProvider>
-            <NextStep steps={steps}>
+            <NextStep
+                steps={steps}
+                cardComponent={NextStepTourCard as React.ComponentType<CardComponentProps>}
+            >
                 <TourScrollLock/>
                 {children}
             </NextStep>

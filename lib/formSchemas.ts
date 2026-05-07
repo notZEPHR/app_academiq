@@ -202,9 +202,6 @@ export const addTeacherSchema = z.object({
     email: z
         .email("Invalid email address")
         .transform(v => v.toLowerCase()),
-    phone: z
-        .string()
-        .regex(/^\d{10}$/, "Phone number must be 10 digits"),
     gender: z
         .enum(["male", "female"])
         .optional(),

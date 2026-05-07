@@ -23,6 +23,7 @@ import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type FormSchema = z.infer<typeof addAnnouncementSchema>
@@ -46,12 +47,14 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
     const [isComplete, setIsComplete] = useState(false);
     const userId = useAuthStore((state) => state.user?.id)
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const userRole: Role = isRole(role) ? role : "user"
 
@@ -94,7 +97,7 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
 
             const isVisibleToUser = !roles || roles.includes(userRole)
             if (isVisibleToUser) {
-                queryClient.setQueryData<UnreadCounts>(['unread-counts'], (old) => {
+                queryClient.setQueryData<UnreadCounts>(['unread-counts', orgId], (old) => {
                     if (!old) return old;
                     return {
                         ...old,
@@ -102,9 +105,9 @@ export default function AddAnnouncementForm({className, onCompleteChange}: Annou
                     }
                 })
             }
-            queryClient.invalidateQueries({queryKey: ['all-announcements']})
-            queryClient.invalidateQueries({queryKey: ['upcoming-events']})
-            queryClient.invalidateQueries({queryKey: ["unread-counts"]});
+            queryClient.invalidateQueries({queryKey: ['all-announcements', orgId]})
+            queryClient.invalidateQueries({queryKey: ['upcoming-events', orgId]})
+            queryClient.invalidateQueries({queryKey: ['unread-counts', orgId]});
 
             return newAnnouncement;
         },

@@ -7,6 +7,7 @@ interface PasswordResetData {
 
 export const sendPasswordResetEmail = async ({user, url}: PasswordResetData) => {
     await sendEmail({
+        from: process.env.POSTMARK_AUTH_EMAIL!,
         to: user.email,
         subject: "Reset your password",
         html: `

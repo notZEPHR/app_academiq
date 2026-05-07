@@ -21,6 +21,7 @@ import {sendMessage} from "@/lib/actions/user-actions";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {toast} from "sonner";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type formSchema = z.infer<typeof sendMessageSchema>
 
@@ -43,6 +44,7 @@ const SendMessageForm = ({id, className, onCompleteChange}: SendMessageProps) =>
     const userId = useAuthStore((state) => state.user?.id)
     const queryClient = useQueryClient();
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
 
     const defaultValues: formSchema = {
@@ -66,15 +68,16 @@ const SendMessageForm = ({id, className, onCompleteChange}: SendMessageProps) =>
         selectedCategory == "teacher"
 
 
+    const orgId = activeOrganization?.id
     const {data, isLoading} = useQuery({
-        queryKey: ['users', selectedCategory, id],
+        queryKey: ['users', orgId, selectedCategory, id],
         queryFn: async ({queryKey}) => {
             const selectedCategory = queryKey[1];
             const recipientId = queryKey[2];
             if (!selectedCategory) return Promise.resolve([]);
             return getUsersByRole(selectedCategory, recipientId);
         },
-        enabled: isCategorySelected,
+        enabled: isCategorySelected && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -93,9 +96,9 @@ const SendMessageForm = ({id, className, onCompleteChange}: SendMessageProps) =>
             setIsComplete(true);
             onCompleteChange?.(true);
             toast.success("Message sent successfully!");
-            queryClient.invalidateQueries({queryKey: ['sent-messages']});
-            queryClient.invalidateQueries({queryKey: ['received-messages']});
-            queryClient.invalidateQueries({queryKey: ['unread-counts']});
+            queryClient.invalidateQueries({queryKey: ['sent-messages', orgId]});
+            queryClient.invalidateQueries({queryKey: ['received-messages', orgId]});
+            queryClient.invalidateQueries({queryKey: ['unread-counts', orgId]});
         },
         onError: (error) => {
             console.error("Error sending message:", error);

@@ -42,6 +42,7 @@ import {getAllClasses, getClassResults} from "@/lib/actions/db-queries";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {archiveResults} from "@/lib/actions/user-actions";
 import {Skeleton} from "@/components/ui/skeleton";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const ResultsPreview = dynamic(() => import("./results-preview"));
 
@@ -57,6 +58,7 @@ function StatusBadge({grade}: { grade: Grades }) {
 }
 
 export default function ResultsTable() {
+    const {activeOrganization} = useOrganization()
     const [selectedClassId, setSelectedClassId] = useState<string | undefined>();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
@@ -71,9 +73,12 @@ export default function ResultsTable() {
     } | null>(null);
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id;
+
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ["all-classes"],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
     const classes = (allClasses ?? []).map((cls) => ({
@@ -88,13 +93,13 @@ export default function ResultsTable() {
     }, [allClasses]);
 
     const {data: classResults, isLoading: loadingClassResults} = useQuery({
-        queryKey: ["class-results", selectedClassId],
+        queryKey: ["class-results", orgId, selectedClassId],
         queryFn: ({queryKey}) => {
             const id = queryKey[1];
             if (!id || typeof id !== "string") return Promise.resolve([]);
             return getClassResults(id)
         },
-        enabled: !!selectedClassId,
+        enabled: !!selectedClassId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

@@ -24,6 +24,7 @@ import {examStatusConfig} from "@/constants/utils";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {archiveExam, postponeExam, removeExam} from "@/lib/actions/user-actions";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface ExamCardProps {
     examItem: Exam;
@@ -65,6 +66,7 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
     const openDialog = useExamStore(s => s.openDialog)
     const [now, setNow] = useState(() => Date.now())
     const hasArchivedRef = React.useRef(false);
+    const {activeOrganization} = useOrganization()
 
     React.useEffect(() => {
         const interval = setInterval(() => {
@@ -106,11 +108,13 @@ const ExamCards = ({examItem, user_role}: ExamCardProps) => {
     const classes = user_role === "admin" ? examItem.classes.map(c => c.name) : [];
 
     const queryClient = useQueryClient();
+
+    const orgId = activeOrganization?.id
     const {mutate: archive} = useMutation({
         mutationFn: archiveExam,
         mutationKey: ["archive-exam", examItem.id],
         onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["all-exams"]})
+            queryClient.invalidateQueries({queryKey: ["all-exams", orgId]})
         },
         onError: (error) => {
             console.error(error)

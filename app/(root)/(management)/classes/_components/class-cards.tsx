@@ -22,6 +22,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {removeClass} from "@/lib/actions/user-actions";
 import {Badge} from "@/components/ui/badge";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface ClassCardsProps {
     classItem: Class;
@@ -29,6 +30,7 @@ interface ClassCardsProps {
 }
 
 const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
+    const {activeOrganization} = useOrganization()
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [expanded, setExpanded] = useState(false);
@@ -36,13 +38,15 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
     const openDialog = useClassStore(s => s.openDialog)
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
+
     const {mutate: deleteClass, isPending: deletingClass} = useMutation({
         mutationFn: removeClass,
-        mutationKey: ["delete-class", classItem.id],
+        mutationKey: ["delete-class", orgId, classItem.id],
         onMutate: async (id) => {
-            await queryClient.cancelQueries({queryKey: ["all-classes"]});
-            const previous = queryClient.getQueryData<Class[]>(["all-classes"]);
-            queryClient.setQueryData<Class[]>(["all-classes"], (old) =>
+            await queryClient.cancelQueries({queryKey: ["all-classes", orgId]});
+            const previous = queryClient.getQueryData<Class[]>(["all-classes", orgId]);
+            queryClient.setQueryData<Class[]>(["all-classes", orgId], (old) =>
                 old?.filter(a => a.id !== id)
             );
             toast.success("Class deleted!")
@@ -51,7 +55,7 @@ const ClassCards = ({classItem, user_role}: ClassCardsProps) => {
         onError: (error, _id, context) => {
             console.error(error)
             toast.error(error.message || "Failed to delete class. Please try again later.")
-            queryClient.setQueryData(["all-classes"], context?.previous);
+            queryClient.setQueryData(["all-classes", orgId], context?.previous);
         },
     })
 

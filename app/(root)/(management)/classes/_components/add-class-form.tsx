@@ -18,6 +18,7 @@ import {toast} from "sonner";
 import {getDepartmentTeachers} from "@/lib/actions/db-queries";
 import {addClass} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type formSchema = z.infer<typeof addClassSchema>
@@ -29,6 +30,7 @@ interface ClassFormProps {
 }
 
 export default function AddClassForm({departmentId, className, onCompleteChange}: ClassFormProps) {
+    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork();
     const [isComplete, setIsComplete] = useState(false);
 
@@ -44,9 +46,11 @@ export default function AddClassForm({departmentId, className, onCompleteChange}
         defaultValues,
     });
 
+    const orgId = activeOrganization?.id
     const {data: departmentsTeachers, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments', 'teachers'],
+        queryKey: ['departments', orgId, 'teachers'],
         queryFn: getDepartmentTeachers,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -68,8 +72,8 @@ export default function AddClassForm({departmentId, className, onCompleteChange}
             setIsComplete(true)
             onCompleteChange?.(true)
             toast.success("Class added successfully")
-            queryClient.invalidateQueries({queryKey: ['all-classes']})
-            queryClient.invalidateQueries({queryKey: ['departments']})
+            queryClient.invalidateQueries({queryKey: ['all-classes', orgId]})
+            queryClient.invalidateQueries({queryKey: ['departments', orgId]})
         },
         onError: (error) => {
             toast.error(error.message || "Failed to add class")

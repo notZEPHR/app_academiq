@@ -19,6 +19,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {addRecord} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 export type FormSchema = z.infer<typeof uploadFinanceRecordSchema>
 
@@ -30,6 +31,7 @@ interface RecordFormProps {
 const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) => {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const getDefaultValues = (type: string): FormSchema => {
         switch (type) {
@@ -90,16 +92,18 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
     }, [selectedType, reset, clearErrors]);
 
     const queryClient = useQueryClient()
+    const orgId = activeOrganization?.id
+
     const {mutate, isPending} = useMutation({
-        mutationKey: ["record", selectedType],
+        mutationKey: ["record", orgId, selectedType],
         mutationFn: addRecord,
         onSuccess: () => {
             setIsComplete(true)
             onCompleteChange?.(true);
             toast.success("Record added!")
-            queryClient.invalidateQueries({queryKey: ["records"]})
-            queryClient.invalidateQueries({queryKey: ["total-revenue"]})
-            queryClient.invalidateQueries({queryKey: ["total-expenses"]})
+            queryClient.invalidateQueries({queryKey: ["records", orgId]})
+            queryClient.invalidateQueries({queryKey: ["total-revenue", orgId]})
+            queryClient.invalidateQueries({queryKey: ["total-expenses", orgId]})
         },
         onError: (error: any) => {
             console.error(error)
@@ -155,6 +159,7 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
 
                                             {selectedType === "salary" && (
                                                 <SalarySection
+                                                    orgId={orgId}
                                                     control={control}
                                                     selectedCategory={selectedCategory}
                                                     setValue={setValue}
@@ -168,6 +173,7 @@ const AddFinanceRecordForm = ({className, onCompleteChange}: RecordFormProps) =>
 
                                             {selectedType === "fee" && (
                                                 <FeeSection
+                                                    orgId={orgId}
                                                     control={control}
                                                     selectedClass={selectedClass}
                                                     setValue={setValue}

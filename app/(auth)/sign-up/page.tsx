@@ -3,13 +3,13 @@ import {requireNoAuth} from "@/lib/server/user-authentication";
 
 const SignUp = async (props: PageProps<"/sign-up">) => {
     await requireNoAuth()
-    const url = await props.searchParams;
-    const redirectTo = url.redirectTo as string;
+    const searchParams = await props.searchParams;
+    const invitationId = searchParams.invitationId as string | undefined;
 
     return (
         <main>
             <AuthForm
-                redirectTo={redirectTo}
+                invitationId={invitationId}
             />
         </main>
     )

@@ -11,6 +11,7 @@ import {
     Status,
 } from "@/types/utils";
 import {Tour} from "nextstepjs";
+import {InvitationStatus} from "better-auth/client";
 
 export const socialIcons = [
     {name: "facebook", src: "/facebook", alt: "Facebook"},
@@ -44,6 +45,32 @@ export const statusConfig: Record<
 };
 
 export type TeacherStatus = Exclude<Status, "expelled">;
+
+export const invitationStatusConfig: Record<
+    InvitationStatus,
+    { label: string; className: string }
+> = {
+    pending: {
+        label: "Pending",
+        className:
+            "bg-amber-500/15 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+    },
+    accepted: {
+        label: "Accepted",
+        className:
+            "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    },
+    rejected: {
+        label: "Rejected",
+        className:
+            "bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+    },
+    canceled: {
+        label: "Canceled",
+        className:
+            "bg-zinc-500/15 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-400",
+    },
+};
 
 export const teacherStatusConfig: Record<
     TeacherStatus,
@@ -349,7 +376,7 @@ export const steps: Tour[] = [
                 showControls: true,
                 showSkip: true,
                 blockKeyboardControl: true,
-                side: "bottom",
+                side: "bottom-right",
                 pointerRadius: 10,
                 pointerPadding: 8,
 
@@ -375,17 +402,39 @@ export const steps: Tour[] = [
                 side: "bottom-right",
                 pointerPadding: 8,
             },
-            // {
-            //     icon: "📈",
-            //     title: "Key Metrics",
-            //     content: "Track important numbers like students, teachers, and classes—tailored to your role.",
-            //     selector: "#stats-cards",
-            //     showControls: true,
-            //     showSkip: true,
-            //     side: "bottom",
-            //     pointerRadius: 10,
-            //     pointerPadding: 8,
-            // },
+            {
+                icon: "🏢",
+                title: "Organization Switcher",
+                content: "Easily switch between organizations if you manage more than one.",
+                selector: "#sidebar-header",
+                showControls: true,
+                showSkip: true,
+                side: "top-left",
+                pointerRadius: 10,
+                pointerPadding: 1,
+            },
+            {
+                icon: "📂",
+                title: "Sidebar Links",
+                content: "Access all pages and features of the application from here.",
+                selector: "#sidebar-content",
+                showControls: true,
+                showSkip: true,
+                side: "right",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
+            {
+                icon: "👣",
+                title: "App Tour",
+                content: "You can always start the tour at your own time to get a walkthrough of the app",
+                selector: "#tour-start",
+                showControls: true,
+                showSkip: true,
+                side: "bottom",
+                pointerRadius: 10,
+                pointerPadding: 8,
+            },
             // {
             //     icon: "📊",
             //     title: "Analytics",
@@ -419,28 +468,6 @@ export const steps: Tour[] = [
             //     pointerRadius: 10,
             //     pointerPadding: 8,
             // },
-            {
-                icon: "🏢",
-                title: "Organization Switcher",
-                content: "Easily switch between organizations if you manage more than one.",
-                selector: "#sidebar-header",
-                showControls: true,
-                showSkip: true,
-                side: "bottom-right",
-                pointerRadius: 10,
-                pointerPadding: 8,
-            },
-            {
-                icon: "📂",
-                title: "Sidebar Links",
-                content: "Access all pages and features of the application from here.",
-                selector: "#sidebar-content",
-                showControls: true,
-                showSkip: true,
-                side: "right",
-                pointerRadius: 10,
-                pointerPadding: 8,
-            },
         ]
     }
 ]

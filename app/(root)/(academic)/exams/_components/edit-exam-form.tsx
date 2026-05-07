@@ -20,6 +20,7 @@ import {Exam} from "@/types/utils";
 import {editExam} from "@/lib/actions/user-actions";
 import {useExamStore} from "@/lib/store/exam-store";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type formSchema = z.infer<typeof editExamSchema>
@@ -32,6 +33,7 @@ export default function EditExamForm({initialData}: ExamFormProps) {
     const open = useExamStore((s) => s.open)
     const closeDialog = useExamStore((s) => s.closeDialog)
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
 
     // Setup form with the current step schema
@@ -64,9 +66,13 @@ export default function EditExamForm({initialData}: ExamFormProps) {
 
     const watchStartTime = useWatch({control, name: "startTime"})
     const queryClient = useQueryClient();
+
+    const orgId = activeOrganization?.id
+
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

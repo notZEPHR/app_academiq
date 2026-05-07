@@ -19,6 +19,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {uploadResource} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof uploadResourceSchema>
 
@@ -33,6 +34,7 @@ const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) =>
     const [isUploading, setIsUploading] = useState(false);
     const [uploaded, setUploaded] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
     const uploadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const defaultValues: FormSchema = {
@@ -48,14 +50,16 @@ const UploadResourceForm = ({className, onCompleteChange}: ResourceFormProps) =>
     });
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
+
     const {mutate, isPending} = useMutation({
-        mutationKey: ["uploadResource"],
+        mutationKey: ["uploadResource", orgId],
         mutationFn: uploadResource,
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true);
             toast.success("Resource uploaded successfully");
-            queryClient.invalidateQueries({queryKey: ["all-resources"]});
+            queryClient.invalidateQueries({queryKey: ["all-resources", orgId]});
         },
         onError: (error) => {
             console.error("Error uploading resource:", error);

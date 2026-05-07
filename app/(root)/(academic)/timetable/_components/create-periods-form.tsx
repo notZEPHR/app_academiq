@@ -16,6 +16,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {createPeriods} from "@/lib/actions/user-actions";
 import {toast} from "sonner";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof createPeriodsSchema>;
 
@@ -27,6 +28,7 @@ interface CreatePeriodsFormProps {
 export default function CreatePeriodsForm({className, onCompleteChange}: CreatePeriodsFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization();
 
     const defaultValues: FormSchema = {
         periods: [
@@ -39,6 +41,8 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
     };
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id;
+
     const {mutate, isPending} = useMutation({
         mutationFn: createPeriods,
         mutationKey: ["create-periods",],
@@ -46,7 +50,7 @@ export default function CreatePeriodsForm({className, onCompleteChange}: CreateP
             toast.success("Periods created successfully!");
             setIsComplete(true);
             onCompleteChange?.(true);
-            queryClient.invalidateQueries({queryKey: ["periods"]})
+            queryClient.invalidateQueries({queryKey: ["periods", orgId]})
         },
         onError: (error) => {
             console.error("Error creating periods:", error)

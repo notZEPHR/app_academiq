@@ -6,6 +6,7 @@ import {useQuery} from "@tanstack/react-query";
 import {getDepartmentById} from "@/lib/actions/db-queries";
 import {DepartmentTabsSkeleton} from "@/components/global-skeletons";
 import dynamic from "next/dynamic";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const EditDepartmentDialog = dynamic(
     () =>
@@ -16,10 +17,13 @@ const EditDepartmentDialog = dynamic(
 );
 
 const DepartmentPageClient = ({id}: { id: string }) => {
+    const {activeOrganization} = useOrganization()
+    const orgId = activeOrganization?.id
 
     const {data = [], isPending} = useQuery({
-        queryKey: ['departments', id],
+        queryKey: ['departments', orgId, id],
         queryFn: () => getDepartmentById(id),
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

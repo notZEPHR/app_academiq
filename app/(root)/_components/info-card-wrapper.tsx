@@ -14,28 +14,33 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {formatEventDate, formatEventTime, isRole} from "@/lib/utils";
 import {Role} from "@/lib/sidebar-data";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const InfoCardWrapper = ({id}: { id: string }) => {
+    const {activeOrganization} = useOrganization()
 
     const userId = useAuthStore((state) => state.user)?.id
+    const orgId = activeOrganization?.id
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
     const {data: recentActivities, isPending: loadingRecentActivities} = useQuery({
-        queryKey: ['recent-activities'],
+        queryKey: ['recent-activities', orgId],
         queryFn: getUserRecentActivities,
+        enabled: !!orgId,
     })
 
     const {data: upcomingEvents, isPending: loadingUpcomingEvents} = useQuery({
-        queryKey: ['upcoming-events'],
+        queryKey: ['upcoming-events', orgId],
         queryFn: getUpcomingEvents,
-        staleTime: 24 * 60 * 60 * 1000
+        staleTime: 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const events = upcomingEvents?.map(event => {

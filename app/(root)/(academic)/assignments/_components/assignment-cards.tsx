@@ -24,6 +24,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {assignmentStatusConfig} from "@/constants/utils";
 import {removeAssignment} from "@/lib/actions/user-actions";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface AssignmentCardProps {
     assignmentItem: Assignment
@@ -79,6 +80,9 @@ const AssignmentCards = ({assignmentItem, user_role}: AssignmentCardProps) => {
     const setAssignment = useAssignmentStore(s => s.setAssignment)
     const openDialog = useAssignmentStore(s => s.openDialog)
     const [status, setStatus] = useState<AssignmentStatus>("active")
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id;
 
     const {date: deadlineDate, time: deadlineTime} = splitDateTime(assignmentItem.deadlineDate)
 
@@ -104,9 +108,9 @@ const AssignmentCards = ({assignmentItem, user_role}: AssignmentCardProps) => {
         mutationFn: removeAssignment,
         mutationKey: ["delete-assignment", assignmentItem.id],
         onMutate: async (id) => {
-            await queryClient.cancelQueries({queryKey: ["all-assignments"]});
-            const previous = queryClient.getQueryData<Assignment[]>(["all-assignments"]);
-            queryClient.setQueryData<Assignment[]>(["all-assignments"], (old) =>
+            await queryClient.cancelQueries({queryKey: ["all-assignments", orgId]});
+            const previous = queryClient.getQueryData<Assignment[]>(["all-assignments", orgId]);
+            queryClient.setQueryData<Assignment[]>(["all-assignments", orgId], (old) =>
                 old?.filter(a => a.id !== id)
             );
             toast.success("Assignment deleted!")
@@ -115,7 +119,7 @@ const AssignmentCards = ({assignmentItem, user_role}: AssignmentCardProps) => {
         onError: (error, _id, context) => {
             console.error(error)
             toast.error(error.message || "Failed to delete assignment. Please try again later.")
-            queryClient.setQueryData(["all-assignments"], context?.previous);
+            queryClient.setQueryData(["all-assignments", orgId], context?.previous);
         },
     })
 

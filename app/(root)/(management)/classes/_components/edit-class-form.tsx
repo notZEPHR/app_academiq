@@ -18,6 +18,7 @@ import {getDepartmentTeachers} from "@/lib/actions/db-queries";
 import {updateClass} from "@/lib/actions/user-actions";
 import {useClassStore} from "@/lib/store/class-store";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editClassSchema>;
 
@@ -32,6 +33,7 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
     const open = useClassStore((s) => s.open)
     const closeDialog = useClassStore((s) => s.closeDialog)
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrganization()
 
     const {control, reset, handleSubmit, setValue} = useForm<FormSchema>({
         resolver: zodResolver(editClassSchema),
@@ -43,9 +45,11 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
         },
     });
 
+    const orgId = activeOrganization?.id
     const {data: departmentsTeachers, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments', 'teachers'],
+        queryKey: ['departments', orgId, 'teachers'],
         queryFn: getDepartmentTeachers,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -76,7 +80,7 @@ export default function EditClassForm({initialData}: EditClassFormProps) {
             toast.success("Class updated!")
             closeDialog()
             queryClient.invalidateQueries({
-                queryKey: ['all-classes'],
+                queryKey: ['all-classes', orgId],
             })
         },
         onError: (error) => {

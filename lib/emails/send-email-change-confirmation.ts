@@ -9,6 +9,7 @@ interface EmailChangeData {
 
 export const sendEmailChangeConfirmation = async ({user, url, newEmail, token}: EmailChangeData) => {
     await sendEmail({
+        from: process.env.POSTMARK_AUTH_EMAIL!,
         to: user.email,
         subject: "Confirm your email change",
         html: `

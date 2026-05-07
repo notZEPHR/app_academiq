@@ -18,15 +18,17 @@ interface NotificationDialogProps {
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
     disabled?: boolean;
+    orgId?: string;
 }
 
-const NotificationDialog = ({id, isOpen, setIsOpen, disabled}: NotificationDialogProps) => {
+const NotificationDialog = ({id, isOpen, setIsOpen, disabled, orgId}: NotificationDialogProps) => {
     const [filter, setFilter] = useState<"all" | "unread">("all")
 
     const {data: notifications, isLoading: loadingNotification} = useQuery({
-        queryKey: ["notifications"],
+        queryKey: ["notifications", orgId],
         queryFn: getAllNotifications,
         staleTime: 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const unreadCount = notifications ? notifications.filter((n) => !n.read).length : 0
@@ -38,12 +40,12 @@ const NotificationDialog = ({id, isOpen, setIsOpen, disabled}: NotificationDialo
 
     const queryClient = useQueryClient();
     const {mutate: markAllAsRead} = useMutation({
-        mutationKey: ["mark-all-as-read"],
+        mutationKey: ["mark-all-as-read", orgId],
         mutationFn: markAllNotificationsAsRead,
         onMutate: async () => {
-            await queryClient.cancelQueries({queryKey: ["notifications"]});
-            const previous = queryClient.getQueryData<Notification[]>(["notifications"]);
-            queryClient.setQueryData<Notification[]>(["notifications"], (old) =>
+            await queryClient.cancelQueries({queryKey: ["notifications", orgId]});
+            const previous = queryClient.getQueryData<Notification[]>(["notifications", orgId]);
+            queryClient.setQueryData<Notification[]>(["notifications", orgId], (old) =>
                 old?.map((n) => ({...n, read: true})),
             );
             return {previous};
@@ -58,12 +60,12 @@ const NotificationDialog = ({id, isOpen, setIsOpen, disabled}: NotificationDialo
     })
 
     const {mutate: clearAll} = useMutation({
-        mutationKey: ["clear-all-notifications"],
+        mutationKey: ["clear-all-notifications", orgId],
         mutationFn: clearAllNotifications,
         onMutate: async () => {
-            await queryClient.cancelQueries({queryKey: ["notifications"]});
-            const previous = queryClient.getQueryData<Notification[]>(["notifications"]);
-            queryClient.setQueryData<Notification[]>(["notifications"], []);
+            await queryClient.cancelQueries({queryKey: ["notifications", orgId]});
+            const previous = queryClient.getQueryData<Notification[]>(["notifications", orgId]);
+            queryClient.setQueryData<Notification[]>(["notifications", orgId], []);
             return {previous};
         },
         onError: (error, _variables, context) => {
@@ -198,7 +200,7 @@ const NotificationDialog = ({id, isOpen, setIsOpen, disabled}: NotificationDialo
                                 <ScrollArea className="flex flex-col gap-10 h-96">
                                     {visibleNotifications?.map((notification) => (
                                         <div key={notification.id} className="p-2">
-                                            <NotificationItems notification={notification}/>
+                                            <NotificationItems notification={notification} orgId={orgId}/>
                                         </div>
                                     ))}
                                 </ScrollArea>

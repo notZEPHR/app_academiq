@@ -3,7 +3,6 @@
 import React, {useState} from 'react'
 import {authClient} from "@/lib/auth/auth-client";
 import {useRouter} from "next/navigation";
-import Loader from "@/components/loader";
 import {SidebarInset, SidebarProvider} from "@/components/ui/sidebar";
 import {AppSidebar} from "@/components/app-sidebar";
 import DashboardHeaderWrapper from "./dashboard-header-wrapper";
@@ -14,6 +13,7 @@ import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
 import {isRole} from "@/lib/utils";
 import AcademiqLoader from "@/components/academiq-loader";
+import Loader from "@/components/loader";
 
 
 interface SidebarWrapperProps {
@@ -34,12 +34,13 @@ const SidebarWrapper = ({children}: SidebarWrapperProps) => {
     const [value, setValue] = useState(0)
     const {data, isPending} = authClient.useSession()
     const router = useRouter();
+    const orgId = data?.session.activeOrganizationId
 
     const {data: role, isLoading} = useQuery({
-        queryKey: ["user_role", data?.user?.id],
+        queryKey: ["user_role", orgId, data?.user?.id],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!data,
+        enabled: !!data && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 

@@ -19,6 +19,7 @@ import {getAllTeachers} from "@/lib/actions/db-queries";
 import {toast} from "sonner";
 import {addDepartment} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type FormSchema = z.infer<typeof addDepartmentSchema>;
@@ -41,6 +42,9 @@ export default function AddDepartmentForm({
                                           }: AddDepartmentFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id
 
     const form = useForm<FormSchema>({
         resolver: zodResolver(addDepartmentSchema),
@@ -49,8 +53,9 @@ export default function AddDepartmentForm({
 
     const queryClient = useQueryClient()
     const {data: allTeachers, isLoading: loadingTeachers} = useQuery({
-        queryKey: ['teachers'],
+        queryKey: ['teachers', orgId],
         queryFn: getAllTeachers,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
@@ -58,12 +63,12 @@ export default function AddDepartmentForm({
 
     const {mutate, isPending} = useMutation({
         mutationFn: addDepartment,
-        mutationKey: ['add-department'],
+        mutationKey: ['add-department', orgId],
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true);
             toast.success("Department added successfully");
-            queryClient.invalidateQueries({queryKey: ['departments']})
+            queryClient.invalidateQueries({queryKey: ['departments', orgId]})
         },
         onError: (error) => {
             console.error("Error adding department:", error);

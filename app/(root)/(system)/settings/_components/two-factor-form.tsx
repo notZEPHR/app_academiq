@@ -23,9 +23,10 @@ type TwoFactorData = {
 
 interface TwoFactorFormProps {
     isEnabled: boolean;
+    orgId?: string;
 }
 
-const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
+const TwoFactorForm = ({isEnabled, orgId}: TwoFactorFormProps) => {
     const [twoFactorData, setTwoFactorData] = useState<TwoFactorData | null>(null)
     const [showPassword, setShowPassword] = useState(false);
     const {isOnline} = useNetwork();
@@ -44,13 +45,13 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
     const queryClient = useQueryClient();
     const {mutate: enableTwoFactor, isPending: enablingTwoFactor} = useMutation({
         mutationFn: (data: formSchema) => enable2FA({data}),
-        mutationKey: ["user-2fa-enable"],
+        mutationKey: ["user-2fa-enable", orgId],
         onSuccess: (data) => {
             toast.success("Two Factor Authentication enabled")
             setTwoFactorData(data)
             form.reset({password: ""})
             queryClient.invalidateQueries({
-                queryKey: ["user"]
+                queryKey: ["user", orgId]
             })
         },
         onError: (error) => {
@@ -63,12 +64,12 @@ const TwoFactorForm = ({isEnabled}: TwoFactorFormProps) => {
 
     const {mutate: disableTwoFactor, isPending: disablingTwoFactor} = useMutation({
         mutationFn: (data: formSchema) => disable2FA({data}),
-        mutationKey: ["user-2fa-disable"],
+        mutationKey: ["user-2fa-disable", orgId],
         onSuccess: () => {
             toast.success("Two Factor Authentication disabled")
             form.reset({password: ""})
             queryClient.invalidateQueries({
-                queryKey: ["user"]
+                queryKey: ["user", orgId]
             })
         },
         onError: (error) => {

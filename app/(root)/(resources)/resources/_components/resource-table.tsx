@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {deleteResource} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 function TypeBadge({type}: { type: ResourceType }) {
     const config = resourceTypeConfig[type];
@@ -54,6 +55,7 @@ function TypeBadge({type}: { type: ResourceType }) {
 }
 
 export default function ResourceTable({role}: { role: Role }) {
+    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork();
     const [sorting, setSorting] = React.useState<SortingState>([]);
     const [rowSelection, setRowSelection] = React.useState({});
@@ -65,33 +67,35 @@ export default function ResourceTable({role}: { role: Role }) {
     const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
     const isAllowed = role === "admin" || role === "secretary";
+    const orgId = activeOrganization?.id;
 
     const queryClient = useQueryClient();
     const {data: allResources, isLoading} = useQuery({
-        queryKey: ['all-resources'],
+        queryKey: ['all-resources', orgId],
         queryFn: getAllResources,
         staleTime: Infinity,
+        enabled: !!orgId,
     })
 
     const {data: resource, isLoading: loadingResource} = useQuery({
-        queryKey: ['resource', selectedFileKey],
+        queryKey: ['resource', orgId, selectedFileKey],
         queryFn: ({queryKey}) => {
             const key = queryKey[1];
             if (!key || typeof key !== "string") return Promise.resolve([])
             return getResourceByKey(key)
         },
-        enabled: !!selectedFileKey,
+        enabled: !!selectedFileKey && !!orgId,
         staleTime: Infinity,
     })
 
     const {mutate, isPending} = useMutation({
-        mutationKey: ['delete-resource', selectedResourceId],
+        mutationKey: ['delete-resource', orgId, selectedResourceId],
         mutationFn: deleteResource,
         onMutate: async (id) => {
             setDeleteDialogOpen(false);
-            await queryClient.cancelQueries({queryKey: ["all-resources"]});
-            const previous = queryClient.getQueryData<Resource[]>(["all-resources"]);
-            queryClient.setQueryData<Resource[]>(["all-resources"], (old) =>
+            await queryClient.cancelQueries({queryKey: ["all-resources", orgId]});
+            const previous = queryClient.getQueryData<Resource[]>(["all-resources", orgId]);
+            queryClient.setQueryData<Resource[]>(["all-resources", orgId], (old) =>
                 (old ?? []).filter(a => a.id !== id)
             );
             toast.success("Resource deleted!")
@@ -100,7 +104,7 @@ export default function ResourceTable({role}: { role: Role }) {
         onError: (error, _id, context) => {
             console.error(error)
             toast.error(error.message || "Failed to delete resource. Please try again later.")
-            queryClient.setQueryData(["all-resources"], context?.previous);
+            queryClient.setQueryData(["all-resources", orgId], context?.previous);
         },
         onSettled: () => {
             setSelectedResourceId(null);

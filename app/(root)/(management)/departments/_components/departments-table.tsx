@@ -48,6 +48,7 @@ import {TableSkeleton} from "@/components/global-skeletons";
 import {removeDepartment} from "@/lib/actions/user-actions";
 import CustomLoader from "@/components/custom-loader";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type DepartmentRow = Department
@@ -61,22 +62,25 @@ export default function DepartmentsTable() {
     const [selectedDepartment, setSelectedDepartment] = useState<DepartmentRow | null>(null);
     const [pendingAction, setPendingAction] = useState<{ id: string, type: "delete" } | null>(null);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const queryClient = useQueryClient()
+    const orgId = activeOrganization?.id
 
     const {data: allDepartments, isLoading: isLoading} = useQuery({
-        queryKey: ['departments'],
+        queryKey: ['departments', orgId],
         queryFn: getAllDepartments,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
     const {mutate: deleteDepartment, isPending: deletingDepartment} = useMutation({
         mutationFn: removeDepartment,
-        mutationKey: ['delete-department'],
+        mutationKey: ['delete-department', orgId],
         onSuccess: () => {
             setDeleteDialogOpen(false);
             toast.success("The department has been deleted.");
-            queryClient.invalidateQueries({queryKey: ['departments']})
+            queryClient.invalidateQueries({queryKey: ['departments', orgId]})
         },
         onError: (error) => {
             toast.error(error.message || "Failed to delete department.");

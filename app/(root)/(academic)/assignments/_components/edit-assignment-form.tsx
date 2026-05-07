@@ -21,6 +21,7 @@ import {Textarea} from "@/components/ui/textarea";
 import {editAssignment} from "@/lib/actions/user-actions";
 import {toDateTimeLocal} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editAssignmentSchema>;
 
@@ -32,6 +33,9 @@ export default function EditAssignmentForm({initialData}: EditAssignmentFormProp
     const open = useAssignmentStore((s) => s.open)
     const closeDialog = useAssignmentStore((s) => s.closeDialog)
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id
 
     const defaultValues: FormSchema = {
         id: initialData.id,
@@ -60,8 +64,9 @@ export default function EditAssignmentForm({initialData}: EditAssignmentFormProp
 
     const queryClient = useQueryClient();
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -78,7 +83,7 @@ export default function EditAssignmentForm({initialData}: EditAssignmentFormProp
         onSuccess: () => {
             toast.success("Assignment edited successfully!");
             closeDialog()
-            queryClient.invalidateQueries({queryKey: ['all-assignments']})
+            queryClient.invalidateQueries({queryKey: ['all-assignments', orgId]})
         },
         onError: (error) => {
             console.error("Error editing assignment:", error);

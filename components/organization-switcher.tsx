@@ -14,8 +14,9 @@ import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
 import {useOrganization} from "@/components/providers/organization-provider";
-import {SidebarBrandingSkeleton} from "@/components/sidebar-branding";
 import {useTourStore} from "@/lib/store/tour-store";
+import {SidebarBrandingSkeleton} from "./sidebar-branding";
+import React, {useState} from "react";
 
 type Organization = {
     id: string;
@@ -33,40 +34,68 @@ export function OrganizationSwitcher() {
     const userId = useAuthStore((state) => state.user?.id)
     const organizationsList = organizations ?? []
     const isActive = useTourStore((state) => state.isActive)
+    const [optimisticOrgId, setOptimisticOrgId] = useState<string | null>(null)
+    const orgId = activeOrganization?.id;
+    const isSwitching = optimisticOrgId !== null;
+
+    const displayedOrg = isSwitching
+        ? organizationsList.find((org) => org.id === optimisticOrgId) ?? activeOrganization
+        : activeOrganization;
+    // const [loading, setLoading] = useState(false)
+
+    // React.useEffect(() => {
+    //     if (loading) {
+    //         setLoading(false)
+    //     }
+    //     setLoading(true)
+    // }, [loading]);
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
-    const derivedActiveOrg =
-        activeOrganization?.name ??
-        (organizationsList.length ?
+    let derivedActiveOrg = "No organizations found.";
+
+    if (organizationsList.length) {
+        if (displayedOrg?.name) {
+            derivedActiveOrg = displayedOrg.name;
+        } else {
+            derivedActiveOrg =
                 user_role === "admin"
-                    ? "Loading organization..."
-                    : "Select Organization"
-                : "No organizations found."
-        )
-    const handleOrganizationChange = async (organization: Organization) => {
-        setOrgLoading(true);
-        await authClient.organization.setActive({
-            organizationId: organization.id,
-            organizationSlug: organization.slug
-        }, {
-            onError: (error) => {
-                toast.error(error.error.message || "Failed to switch organization");
-                setOrgLoading(false)
-            },
-            onSuccess: () => {
-                setOrgLoading(false);
-            }
-        })
+                    ? "Loading organizations..."
+                    : "Select Organizations";
+        }
     }
 
-    if (isPending) {
+
+    const handleOrganizationChange = async (organization: Organization) => {
+        try {
+            setOrgLoading(true);
+            setOptimisticOrgId(organization.id)
+            await authClient.organization.setActive({
+                organizationId: organization.id,
+                organizationSlug: organization.slug
+            })
+
+        } catch (error: any) {
+            setOptimisticOrgId(null)
+            toast.error(error?.error?.message || "Failed to switch organization");
+        } finally {
+            setOrgLoading(false);
+        }
+    }
+
+    React.useEffect(() => {
+        if (optimisticOrgId && activeOrganization?.id === optimisticOrgId) {
+            setOptimisticOrgId(null)
+        }
+    }, [activeOrganization?.id, optimisticOrgId]);
+
+    if (isPending && !isSwitching) {
         return <SidebarBrandingSkeleton/>
     }
 
@@ -121,7 +150,7 @@ export function OrganizationSwitcher() {
                                     className=" cursor-pointer text-wrap"
                                 >
                                     {organization.name}{" "}
-                                    {organization.id === activeOrganization?.id && <Check className="ml-auto"/>}
+                                    {organization.id === displayedOrg?.id && <Check className="ml-auto"/>}
                                 </DropdownMenuItem>
                             ))
                         ) : (

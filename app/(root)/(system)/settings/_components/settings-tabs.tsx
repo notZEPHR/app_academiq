@@ -51,34 +51,39 @@ const SettingsTabs = ({
     const userId = useAuthStore((state) => state.user?.id)
     const setOrgCount = useOrgStore((state) => state.setOrganizationsCount);
 
+    const orgId = activeOrganization?.id;
+
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
     const {data: activeUser} = useQuery({
-        queryKey: ["user"],
+        queryKey: ["user", orgId],
         queryFn: getUserFromSession,
         initialData: user,
         staleTime: 60 * 60 * 1000,
+        enabled: !!orgId,
     })
     const selfId = activeUser?.id;
     const email = activeUser?.email;
 
     const {data: accounts = [], isLoading: accountsLoading} = useQuery({
-        queryKey: ["accounts"],
+        queryKey: ["accounts", orgId],
         queryFn: getUserAccounts,
-        staleTime: 5 * 60 * 1000
+        staleTime: 5 * 60 * 1000,
+        enabled: !!orgId
     })
     const hasPasswordAccount = accounts.some((a => a.providerId === "credential"))
 
     const {data: organizations = [], isLoading: organizationsLoading} = useQuery({
-        queryKey: ["organizations"],
+        queryKey: ["organizations", orgId],
         queryFn: getUserOrganizations,
         staleTime: 5 * 60 * 1000,
+        enabled: !!orgId,
     })
     const totalOrganizations = organizations.length
 
@@ -119,14 +124,16 @@ const SettingsTabs = ({
         }
         return (
             <>
-                <InvitationsTable/>
-                <OrganizationsTable/>
+                {user_role === "admin" && (
+                    <InvitationsTable orgId={orgId}/>
+                )}
+                <OrganizationsTable orgId={orgId}/>
                 {user_role === "admin" && (
                     <MembersTable data={members} total={total} selfId={selfId}/>
                 )}
             </>
         )
-    }, [organizationsLoading, isPending, members, total, user_role, selfId])
+    }, [organizationsLoading, isPending, members, total, user_role, selfId, orgId])
 
     return (
         <div>
@@ -169,6 +176,7 @@ const SettingsTabs = ({
                         <CardContent className="space-y-4">
                             <ProfileFormMemo
                                 user={activeUser}
+                                orgId={orgId}
                             />
                         </CardContent>
                     </Card>
@@ -202,7 +210,7 @@ const SettingsTabs = ({
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     {hasPasswordAccount ? (
-                                        <PasswordUpdateForm/>
+                                        <PasswordUpdateForm orgId={orgId}/>
                                     ) : (
                                         <SetAccountPassword email={email}/>
                                     )}
@@ -227,7 +235,7 @@ const SettingsTabs = ({
                                 </CardHeader>
                                 <CardContent className="space-y-4 my-2">
                                     {hasPasswordAccount ? (
-                                        <TwoFactorForm isEnabled={isTwoFactorEnabled ?? false}/>
+                                        <TwoFactorForm isEnabled={isTwoFactorEnabled ?? false} orgId={orgId}/>
 
                                     ) : (
                                         <div className="flex items-start gap-4">
@@ -252,7 +260,7 @@ const SettingsTabs = ({
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4 my-2">
-                                    <PasskeyForm/>
+                                    <PasskeyForm orgId={orgId}/>
                                 </CardContent>
                             </Card>
                         </>
@@ -266,7 +274,7 @@ const SettingsTabs = ({
                             <CardDescription></CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <SessionsTab currentSessionId={currentSessionId}/>
+                            <SessionsTab currentSessionId={currentSessionId} orgId={orgId}/>
                         </CardContent>
                     </Card>
                 </TabsContent>

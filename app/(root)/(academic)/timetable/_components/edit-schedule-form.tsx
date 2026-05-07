@@ -19,6 +19,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/
 import {toast} from "sonner";
 import {Period, Timetable} from "@/types/utils";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editScheduleSchema>;
 const days = ["monday", "tuesday", "wednesday", "thursday", "friday"] as const;
@@ -82,6 +83,7 @@ export default function EditScheduleForm({
                                          }: EditScheduleFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const times = periods.flat().map((t) => {
         return {
@@ -106,11 +108,12 @@ export default function EditScheduleForm({
     };
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
 
     const {data: classSubjects, isPending: loadingSubjects} = useQuery({
-        queryKey: ['subjects', 'student-subjects', classId],
+        queryKey: ['subjects', orgId, 'student-subjects', classId],
         queryFn: () => getClassSubjects(classId),
-        enabled: !!classId,
+        enabled: !!classId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

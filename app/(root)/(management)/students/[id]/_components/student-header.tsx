@@ -14,6 +14,7 @@ import {Badge} from "@/components/ui/badge";
 import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 import {Role} from "@/lib/sidebar-data";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 function initials(name: string) {
     const parts = name.trim().split(/\s+/);
@@ -29,12 +30,14 @@ export function StudentHeader() {
     const status = student ? statusConfig[student.status] : null;
     const openDialog = useStudentStore((state) => state.openDialog)
     const userId = useAuthStore((state) => state.user?.id)
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 

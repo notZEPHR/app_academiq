@@ -14,6 +14,7 @@ import {updateTeacherResume} from "@/lib/actions/user-actions";
 import CustomLoader from "@/components/custom-loader";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 // Configure pdf.js worker (required by react-pdf)
 // pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -40,6 +41,7 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
     const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
     const uploadIntervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrganization()
     // const hasPrev = pageNumber > 1
     // const hasNext = numPages ? pageNumber < numPages : false
 
@@ -85,10 +87,11 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
         }
     }
 
+    const orgId = activeOrganization?.id
     const {data: resume, refetch, isLoading: downloadingResume} = useQuery({
-        queryKey: ['teacher', id, 'resume'],
+        queryKey: ['teacher', orgId, id, 'resume'],
         queryFn: () => getTeacherResume(id),
-        enabled: false,
+        enabled: false && !!orgId,
         staleTime: Infinity,
     })
 
@@ -104,7 +107,7 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
     const queryClient = useQueryClient()
     const {mutate: updateResume, isPending: updatingResume} = useMutation({
         mutationFn: ({id, resume}: { id: string, resume: File }) => updateTeacherResume({id, resume}),
-        mutationKey: ['teacher', id, 'resume'],
+        mutationKey: ['teacher', orgId, id, 'resume'],
         onError: (error) => {
             console.error(error.message)
             toast.error("Failed to update resume")
@@ -115,7 +118,7 @@ export default function ResumePreview({id, name, height = 360, className}: Resum
             setIsUploading(false);
             toast.success("Resume updated")
             queryClient.invalidateQueries({
-                queryKey: ['teacher', id, 'resume'],
+                queryKey: ['teacher', orgId, id, 'resume'],
             })
         }
     })

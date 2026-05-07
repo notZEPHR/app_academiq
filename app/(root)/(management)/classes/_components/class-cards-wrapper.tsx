@@ -9,9 +9,11 @@ import EditClassForm from "./edit-class-form";
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {useClassStore} from "@/lib/store/class-store";
 import {useOrgStore} from "@/lib/store/organization-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 const ClassCardsWrapper = ({user_role}: { user_role: Role }) => {
+    const {activeOrganization} = useOrganization()
     const open = useClassStore(s => s.open);
     const closeDialog = useClassStore(s => s.closeDialog);
     const selectedClass = useClassStore(s => s.class);
@@ -20,18 +22,20 @@ const ClassCardsWrapper = ({user_role}: { user_role: Role }) => {
     const isAdmin = user_role === "admin" || user_role === "secretary";
     const isParent = user_role === "parent";
 
+    const orgId = activeOrganization?.id
+    
     const {data: allClasses, isLoading: loadingAllClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
-        enabled: isAdmin,
+        enabled: isAdmin && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
 
     const {data: childrenClasses, isLoading: loadingChildrenClasses} = useQuery({
-        queryKey: ['all-classes', 'child-classes'],
+        queryKey: ['all-classes', orgId, 'child-classes'],
         queryFn: getChildClasses,
-        enabled: isParent,
+        enabled: isParent && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 

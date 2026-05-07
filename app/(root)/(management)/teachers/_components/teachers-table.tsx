@@ -38,6 +38,7 @@ import {TableSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getAllTeachers} from "@/lib/actions/db-queries";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type TeacherRow = {
     id: string;
@@ -148,10 +149,14 @@ export default function TeachersTable() {
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id
 
     const {data: allTeachers, isLoading} = useQuery({
-        queryKey: ['teachers'],
+        queryKey: ['teachers', orgId],
         queryFn: getAllTeachers,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

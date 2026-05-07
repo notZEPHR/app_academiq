@@ -22,6 +22,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {getAllClasses} from "@/lib/actions/db-queries";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 export type ResultsFormData = z.infer<typeof uploadResultSchema>;
 
@@ -40,6 +41,7 @@ export default function UploadResultForm({
                                              className,
                                              onCompleteChange,
                                          }: ResultsFormDataProps) {
+    const {activeOrganization} = useOrganization();
     const {isOnline} = useNetwork();
     const [isComplete, setIsComplete] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -53,10 +55,12 @@ export default function UploadResultForm({
     });
 
     const queryClient = useQueryClient()
+    const orgId = activeOrganization?.id
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

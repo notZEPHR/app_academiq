@@ -15,18 +15,19 @@ import {toast} from "sonner";
 interface NotificationItemProps {
     notification: Notification;
     className?: string;
+    orgId?: string;
 }
 
-const NotificationItems = ({notification, className}: NotificationItemProps) => {
+const NotificationItems = ({notification, className, orgId}: NotificationItemProps) => {
     const queryClient = useQueryClient();
 
     const {mutate} = useMutation({
-        mutationKey: ["mark-as-read"],
+        mutationKey: ["mark-as-read", orgId],
         mutationFn: (id: string) => markNotificationAsRead(id),
         onMutate: async (id) => {
-            await queryClient.cancelQueries({queryKey: ["notifications"]});
-            const previous = queryClient.getQueryData<Notification[]>(["notifications"]);
-            queryClient.setQueryData<Notification[]>(["notifications"], (old) =>
+            await queryClient.cancelQueries({queryKey: ["notifications", orgId]});
+            const previous = queryClient.getQueryData<Notification[]>(["notifications", orgId]);
+            queryClient.setQueryData<Notification[]>(["notifications", orgId], (old) =>
                 old?.map((n) => n.id === id ? {...n, read: true} : n),
             );
             return {previous};
@@ -34,7 +35,7 @@ const NotificationItems = ({notification, className}: NotificationItemProps) => 
         onError: (error, _variables, context) => {
             console.error(error)
             if (context?.previous) {
-                queryClient.setQueryData(["notifications"], context?.previous)
+                queryClient.setQueryData(["notifications", orgId], context?.previous)
             }
             toast.error(error.message || "Failed to mark notification as read.")
         },

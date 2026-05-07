@@ -14,9 +14,11 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {useOrgStore} from "@/lib/store/organization-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 const ExamCardsWrapper = ({user_role}: { user_role: Role }) => {
+    const {activeOrganization} = useOrganization()
     const open = useExamStore(s => s.open);
     const closeDialog = useExamStore(s => s.closeDialog);
     const selectedExam = useExamStore(s => s.exam);
@@ -26,17 +28,18 @@ const ExamCardsWrapper = ({user_role}: { user_role: Role }) => {
     const isAdmin = user_role === "admin" || user_role === "secretary";
     const isParent = user_role === "parent";
 
+    const orgId = activeOrganization?.id;
     const {data: allExams, isLoading: loadingAllExams} = useQuery({
-        queryKey: ['all-exams'],
+        queryKey: ['all-exams', orgId],
         queryFn: getAllExams,
-        enabled: isAdmin,
+        enabled: isAdmin && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
     const {data: allChildren, isLoading: loadingChildren} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
-        enabled: isParent,
+        enabled: isParent && !!orgId,
         staleTime: Infinity,
     })
 

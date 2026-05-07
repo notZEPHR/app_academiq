@@ -20,6 +20,7 @@ import {toast} from "sonner";
 import {addSubject} from "@/lib/actions/user-actions";
 import {getAllDepartments} from "@/lib/actions/db-queries";
 import {useTeacherStore} from "@/lib/store/teacher-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof addSubjectSchema>;
 
@@ -34,15 +35,18 @@ export default function AddSubjectForm({
                                            className,
                                            onCompleteChange,
                                        }: AddSubjectFormProps) {
+    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork();
     const [isComplete, setIsComplete] = useState(false);
     const teacherId = useTeacherStore((state) => state.data)?.id
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
 
     const {data: allDepartments, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments'],
+        queryKey: ['departments', orgId],
         queryFn: getAllDepartments,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

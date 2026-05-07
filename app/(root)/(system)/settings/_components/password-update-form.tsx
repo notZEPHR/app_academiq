@@ -26,9 +26,10 @@ type PasswordFields =
 
 interface PasswordUpdateFormProps {
     className?: string;
+    orgId?: string;
 }
 
-const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
+const PasswordUpdateForm = ({className, orgId}: PasswordUpdateFormProps) => {
     const {isOnline} = useNetwork();
     const [showPassword, setShowPassword] = useState<Record<PasswordFields, boolean>>({
         currentPassword: false,
@@ -53,13 +54,14 @@ const PasswordUpdateForm = ({className}: PasswordUpdateFormProps) => {
 
     // Form Submission
     const queryClient = useQueryClient()
+
     const {mutate, isPending} = useMutation({
         mutationFn: (data: formSchema) => updateUserPassword({data}),
-        mutationKey: ["user-password-update"],
+        mutationKey: ["user-password-update", orgId],
         onSuccess: () => {
             toast.success("Password updated successfully.");
             form.reset();
-            queryClient.invalidateQueries({queryKey: ["accounts"]})
+            queryClient.invalidateQueries({queryKey: ["accounts", orgId]})
         },
         onError: error => {
             toast.error(error.message || "Failed to change password")

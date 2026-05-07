@@ -21,6 +21,7 @@ import React, {useMemo, useState} from "react";
 import {getChildAttendanceData, getChildPerformance} from "@/lib/actions/db-queries";
 import {useQuery} from "@tanstack/react-query";
 import {getMonth} from "@/lib/utils";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 // const Charts = dynamic(() => import("./charts"), {ssr: false});
 
@@ -161,8 +162,10 @@ const chartInfo = (props: ChartInfoProps & ChartInfoFlags): ChartConfig[] => {
 };
 
 const ChartWrapper = ({id}: { id: string }) => {
+    const {activeOrganization} = useOrganization()
     const [childId, setChildId] = useState<string | undefined>()
     const {role} = useUserData();
+    const orgId = activeOrganization?.id
 
     const {
         enrollmentChartData,
@@ -181,7 +184,7 @@ const ChartWrapper = ({id}: { id: string }) => {
         revenueExpensesPending,
         outstandingFeesPending,
         applicationDataPending,
-    } = useDashboardChartData(role)
+    } = useDashboardChartData(role, orgId)
 
     const children = useMemo(() => (
         childrenData?.flatMap((child) => (
@@ -199,9 +202,9 @@ const ChartWrapper = ({id}: { id: string }) => {
     }, [children, childId])
 
     const {data: attendanceData, isPending: childAttendancePending} = useQuery({
-        queryKey: ['child-attendance-data', childId],
+        queryKey: ['child-attendance-data', orgId, childId],
         queryFn: () => getChildAttendanceData({childId}),
-        enabled: role === "parent" && !!childId,
+        enabled: role === "parent" && !!childId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -213,9 +216,9 @@ const ChartWrapper = ({id}: { id: string }) => {
     })) || []
 
     const {data: childPerformanceChartData, isPending: childPerformancePending} = useQuery({
-        queryKey: ['child-performance-data', childId],
+        queryKey: ['child-performance-data', orgId, childId],
         queryFn: () => getChildPerformance({childId}),
-        enabled: role === "parent" && !!childId,
+        enabled: role === "parent" && !!childId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

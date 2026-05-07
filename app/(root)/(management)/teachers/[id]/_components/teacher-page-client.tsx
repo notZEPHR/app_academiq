@@ -8,6 +8,7 @@ import {useQuery} from "@tanstack/react-query";
 import {getTeacherById} from "@/lib/actions/db-queries";
 import {TeacherTabsSkeleton} from "@/components/global-skeletons";
 import {useTeacherStore} from "@/lib/store/teacher-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const EditTeacherDialog = dynamic(
     () =>
@@ -18,10 +19,13 @@ const EditTeacherDialog = dynamic(
 );
 
 export function TeacherPageClient({id}: { id: string }) {
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data, isPending} = useQuery({
-        queryKey: ['teacher', id],
+        queryKey: ['teacher', orgId, id],
         queryFn: () => getTeacherById(id),
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

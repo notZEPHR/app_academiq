@@ -5,26 +5,19 @@ import {application} from "@/drizzle/schema/application-schema";
 import {student} from "@/drizzle/schema/student-schema";
 import {guardian} from "@/drizzle/schema/guardian-schema";
 import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
-import {auth} from "@/lib/auth/auth";
 import {eq} from "drizzle-orm";
 import {Guardian, Relationship} from "@/types/utils";
-import {headers} from "next/headers";
-import {User} from "better-auth";
-import crypto from "crypto";
-import {checkUser} from "@/lib/auth/actions";
 import {recentActivity} from "@/drizzle/schema/recent-activities-schema";
-
-type CreatedGuardianUser = {
-    user: User;
-    password?: string;
-    guardian: Guardian;
-}
+import {auth} from "@/lib/auth/auth";
+import {headers} from "next/headers";
+import {invitedUser} from "@/drizzle/schema/invited-user-schema";
 
 type NewStudent = typeof student.$inferInsert;
 type UpdatedApplication = Partial<typeof application.$inferInsert>;
+type NewGuardian = typeof guardian.$inferInsert;
+type InvitedUser = typeof invitedUser.$inferInsert
 
 export const POST = async (req: Request) => {
-    const headersList = await headers()
     const {userId, organizationId} = await apiAuthentication();
 
     const body = await req.json()
@@ -43,43 +36,7 @@ export const POST = async (req: Request) => {
         guardians,
     } = body
 
-    let newUsers: CreatedGuardianUser[] = []
-
     try {
-        newUsers = await Promise.all(
-            guardians.map(async (g: Guardian) => {
-                const userInDB = await checkUser(g.email)
-                if (userInDB.exists) {
-                    return {
-                        user: userInDB.user,
-                        guardian: g
-                    }
-                }
-                const generatedPassword = crypto.randomBytes(12).toString("base64url");
-                console.log(`The generated guardian password for ${g.name} is: `, generatedPassword)
-                const user = await auth.api.createUser({
-                    body: {
-                        email: g.email,
-                        password: generatedPassword,
-                        name: g.name,
-                        role: "user",
-                        data: {
-                            gender: g.gender,
-                            phone: g.phone,
-                            userRole: "parent",
-                            image: g.image,
-                        }
-                    },
-                    headers: headersList
-                });
-                return {
-                    user: user.user,
-                    password: generatedPassword,
-                    guardian: g
-                }
-            })
-        )
-
         await db.transaction(async (tx) => {
             // Insert to student table
             const newStudent: NewStudent = {
@@ -120,14 +77,17 @@ export const POST = async (req: Request) => {
 
             // Insert the guardians in the guardian table and user table
             const guardianRecords = await Promise.all(
-                newUsers.map(async (item) => {
-                    const [insertedGuardian] = await tx.insert(guardian).values({
-                        userId: item.user.id,
-                        nida: item.guardian.nida,
-                        address: item.guardian.address,
-                        zipCode: item.guardian.zipCode,
-                        region: item.guardian.region,
-                    })
+                guardians.map(async (g: Guardian) => {
+                    const newGuardian: NewGuardian = {
+                        nida: g.nida,
+                        address: g.address,
+                        zipCode: g.zipCode,
+                        region: g.region,
+                    }
+
+                    const [insertedGuardian] = await tx
+                        .insert(guardian)
+                        .values(newGuardian)
                         .returning({id: guardian.id})
 
                     if (!insertedGuardian) {
@@ -136,7 +96,7 @@ export const POST = async (req: Request) => {
 
                     return {
                         guardianId: insertedGuardian.id,
-                        relationship: item.guardian.relationship,
+                        relationship: g.relationship,
                     }
                 }))
 
@@ -160,25 +120,56 @@ export const POST = async (req: Request) => {
                 })
         });
 
-        try {
-            // Send the email
-        } catch (error: any) {
-            console.error("Error sending email:", error);
+        const failedInvitations: string[] = []
+        const invitationResults = await Promise.allSettled(
+            (guardians as Guardian[]).map(async (g) => {
+                const data = await auth.api.createInvitation({
+                    body: {
+                        email: g.email,
+                        role: "member",
+                        organizationId,
+                    },
+                    headers: await headers()
+                })
+
+                const invitationId = data.id
+
+                if (!invitationId) {
+                    throw new Error("Invitation ID missing")
+                }
+
+                const newInvitedUser: InvitedUser = {
+                    organizationId,
+                    invitationId,
+                    email: g.email,
+                    userRole: "parent",
+                }
+                await db
+                    .insert(invitedUser)
+                    .values(newInvitedUser)
+
+                return g.email;
+            })
+        )
+
+        invitationResults.forEach((r, i) => {
+            if (r.status === "rejected") {
+                failedInvitations.push((guardians)[i].email);
+            }
+        });
+
+        if (failedInvitations.length > 0) {
+            return NextResponse.json({
+                success: true,
+                warning: "Student added, but some invitations failed",
+                failedInvitations
+            })
         }
 
-        return NextResponse.json({success: true, message: "DB updated successfully"});
+        return NextResponse.json({success: true})
     } catch (error: any) {
         console.error("Error updating DB:", error);
-        if (newUsers.length > 0) {
-            await Promise.all(newUsers.map(async (item) =>
-                await auth.api.removeUser({
-                    body: {
-                        userId: item.user.id,
-                    },
-                    headers: headersList
-                })
-            ))
-        }
-        return NextResponse.json({success: false, error: error.message || "Failed to update DB"}, {status: 500});
+
+        return NextResponse.json({success: false, error: error.message || "Failed to process request"}, {status: 500});
     }
 }

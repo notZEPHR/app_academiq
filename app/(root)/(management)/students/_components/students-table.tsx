@@ -28,6 +28,7 @@ import Link from "next/link";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getAllStudents} from "@/lib/actions/db-queries";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type StudentRow = {
     id: string;
@@ -128,10 +129,13 @@ export default function StudentsTable() {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data: allStudents, isLoading} = useQuery<StudentRow[]>({
-        queryKey: ['students'],
+        queryKey: ['students', orgId],
         queryFn: getAllStudents,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

@@ -6,6 +6,7 @@ import {useQuery} from "@tanstack/react-query";
 import {getClassStudents, getClassSubjects} from "@/lib/actions/db-queries";
 import * as XLSX from "xlsx";
 import {toast} from "sonner";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface DownloadButtonProp {
     selectedClass: string
@@ -14,12 +15,13 @@ interface DownloadButtonProp {
 }
 
 const DownloadTemplateButton = ({selectedClass, examName, disabled}: DownloadButtonProp) => {
+    const {activeOrganization} = useOrganization()
 
-
+    const orgId = activeOrganization?.id
     const {data: allClassStudents, isLoading: loadingClassStudents} = useQuery({
-        queryKey: ['all-classes', 'class-students', selectedClass],
+        queryKey: ['all-classes', orgId, 'class-students', selectedClass],
         queryFn: () => getClassStudents(selectedClass),
-        enabled: !!selectedClass,
+        enabled: !!selectedClass && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -29,9 +31,9 @@ const DownloadTemplateButton = ({selectedClass, examName, disabled}: DownloadBut
 
     const students = selectedClassData?.students ?? []
     const {data: allSubjects, isPending: loadingSubjects} = useQuery({
-        queryKey: ['subjects', 'student-subjects', selectedClass],
+        queryKey: ['subjects', orgId, 'student-subjects', selectedClass],
         queryFn: () => getClassSubjects(selectedClass),
-        enabled: !!selectedClass,
+        enabled: !!selectedClass && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

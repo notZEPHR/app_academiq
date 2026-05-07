@@ -4,11 +4,16 @@ import {useQuery} from "@tanstack/react-query";
 import {getAllChildren} from "@/lib/actions/db-queries";
 import {ChildrenSkeleton} from "@/components/global-skeletons";
 import ChildCards from "@/app/(root)/(management)/children/_components/child-cards";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 function ChildCardsWrapper() {
+    const {activeOrganization} = useOrganization()
+    const orgId = activeOrganization?.id
+
     const {data, isLoading} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
+        enabled: !!orgId,
         staleTime: Infinity,
     })
 

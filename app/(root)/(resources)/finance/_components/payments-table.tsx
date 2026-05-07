@@ -29,6 +29,7 @@ type PaymentsTable = Payment;
 
 interface PaymentTableProps {
     data: Payment[];
+    orgId?: string;
 }
 
 // function StatusBadge({status}: { status: FeeStatus }) {

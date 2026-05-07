@@ -24,11 +24,12 @@ import {ProfilePageSkeleton} from "@/components/global-skeletons";
 type formSchema = z.infer<typeof userProfileSchema>;
 
 interface ProfileFormProps {
-    className?: string;
     user: UserIdentity | null;
+    className?: string;
+    orgId?: string;
 }
 
-const ProfileForm = ({className, user}: ProfileFormProps) => {
+const ProfileForm = ({className, user, orgId}: ProfileFormProps) => {
     const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [previewUrl, setPreviewUrl] = useState<string>(user?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -82,9 +83,10 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
 
     // Form Submission
     const queryClient = useQueryClient()
+
     const {mutate, isPending} = useMutation({
         mutationFn: updateUserData,
-        mutationKey: ["update-user"],
+        mutationKey: ["update-user", orgId],
         onError: (error: Error) => {
             toast.error(error.message)
         },
@@ -95,7 +97,7 @@ const ProfileForm = ({className, user}: ProfileFormProps) => {
                     : "Profile updated successfully"
             );
             queryClient.invalidateQueries({
-                queryKey: ["user"]
+                queryKey: ["user", orgId]
             })
         }
     })

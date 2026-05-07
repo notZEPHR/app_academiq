@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import {Controller, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -20,25 +20,39 @@ import {Progress} from "@/components/ui/progress";
 import {authClient} from "@/lib/auth/auth-client";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import PasskeyButton from "@/app/(auth)/_components/passkey-button";
+import {Route} from "next";
 
 type SignUpValues = z.input<typeof SignUpSchema>;
 type SignInValues = z.input<typeof SignInSchema>;
 type SocialProvider = (typeof socialIcons)[number]["name"];
 
-export default function AuthForm({redirectTo}: { redirectTo?: string }) {
+export default function AuthForm({invitationId}: { invitationId?: string }) {
     const router = useRouter();
     const pathname = usePathname();
     const [showPassword, setShowPassword] = useState(false);
     const [strength, setStrength] = useState({score: 0, color: "red-600"})
     const [activeProvider, setActiveProvider] = useState<SocialProvider | null>(null);
 
-    // Determine initial panel from route: sign-up route activates sign-up panel
-    const initialActive = useMemo(
-        () => pathname?.includes("/sign-up"),
-        [pathname]
-    );
+    const isTransitioning = useRef(false)
 
+    // Determine initial panel from route: sign-up route activates sign-up panel
+    // const initialActive = useMemo(
+    //     () => pathname?.includes("/sign-up"),
+    //     [pathname]
+    // );
+
+    const initialActive = pathname?.includes("/sign-up") ?? false;
+
+    // const [isActive, setIsActive] = useState(initialActive); // controls panel slide
     const [isActive, setIsActive] = useState(initialActive); // controls panel slide
+
+    useEffect(() => {
+        if (!isTransitioning.current) {
+            setIsActive(initialActive);
+        }
+        ;
+    }, [initialActive]);
+
     // Prevent initial flicker when landing on sign-up by disabling animations on first paint
     const [isInitializing, setIsInitializing] = useState(true);
     useEffect(() => {
@@ -87,11 +101,21 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 toast.info("Email OTP has been sent, check your inbox");
                 router.refresh();
                 setTimeout(() => {
-                    router.push(`/otp?email=${values.email}&redirectTo=${redirectTo || "/"}`);
+                    router.push(`/otp?email=${values.email}&invitationId=${invitationId}`);
                 }, 500)
             }
         })
     };
+
+    const handleSwitch = ({invitationId}: { invitationId?: string }) => {
+        const nextActive = !isActive;
+        const basePath = nextActive ? "/sign-up" : "/sign-in";
+        const url: Route = invitationId ? `${basePath}?invitationId=${invitationId}` : basePath;
+        setIsActive(nextActive);
+        setTimeout(() => {
+            router.replace(url);
+        }, 600)
+    }
 
     const onSignIn = async (values: SignInValues) => {
         await authClient.signIn.email({
@@ -105,8 +129,8 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                 signInForm.reset()
                 toast.success("Welcome back to Academiq");
                 setTimeout(() => {
-                    if (redirectTo) {
-                        router.push(`/api/post-auth?redirectTo=${redirectTo}`);
+                    if (invitationId) {
+                        router.push(`/api/post-auth?invitationId=${invitationId}`);
                     } else {
                         router.push("/api/post-auth");
                     }
@@ -605,7 +629,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                 id="login"
                                 disabled={isSigningUp || activeProvider !== null}
                                 aria-pressed={!isActive}
-                                onClick={() => setIsActive(false)}
+                                onClick={() => handleSwitch({invitationId})}
                                 className="hidden-btn auth-btn bg-transparent border-background"
                             >
                                 Sign In
@@ -621,7 +645,7 @@ export default function AuthForm({redirectTo}: { redirectTo?: string }) {
                                 id="register"
                                 disabled={isSigningIn || activeProvider !== null}
                                 aria-pressed={isActive}
-                                onClick={() => setIsActive(true)}
+                                onClick={() => handleSwitch({invitationId})}
                                 className="hidden-btn auth-btn bg-transparent border-background"
                             >
                                 Sign Up

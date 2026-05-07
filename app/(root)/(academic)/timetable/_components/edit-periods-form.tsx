@@ -17,6 +17,7 @@ import {editPeriods} from "@/lib/actions/user-actions";
 import {Period} from "@/types/utils";
 import {toast} from "sonner";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editPeriodsSchema>;
 
@@ -29,6 +30,7 @@ interface EditPeriodsFormProps {
 export default function EditPeriodsForm({periodData, className, onCompleteChange}: EditPeriodsFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization();
 
     const defaultValues: FormSchema = {
         periods: periodData.flat().map((p) => ({
@@ -40,6 +42,8 @@ export default function EditPeriodsForm({periodData, className, onCompleteChange
     };
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
+
     const {mutate, isPending} = useMutation({
         mutationFn: editPeriods,
         mutationKey: ["edit-periods",],
@@ -47,8 +51,8 @@ export default function EditPeriodsForm({periodData, className, onCompleteChange
             toast.success("Periods updated successfully!");
             setIsComplete(true);
             onCompleteChange?.(true);
-            queryClient.invalidateQueries({queryKey: ["periods"]})
-            queryClient.invalidateQueries({queryKey: ["class-timetable"]})
+            queryClient.invalidateQueries({queryKey: ["periods", orgId]})
+            queryClient.invalidateQueries({queryKey: ["class-timetable", orgId]})
         },
         onError: (error) => {
             console.error("Error updating periods:", error);

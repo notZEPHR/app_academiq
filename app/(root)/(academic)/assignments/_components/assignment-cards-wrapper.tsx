@@ -14,6 +14,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {useOrgStore} from "@/lib/store/organization-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
@@ -22,23 +23,24 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
     const selectedAssignment = useAssignmentStore(s => s.assignment);
     const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
     const isOrgLoading = useOrgStore((state) => state.isLoading)
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id;
 
     const isAdmin = user_role === "admin" || user_role === "teacher";
     const isParent = user_role === "parent";
 
     const {data: allAssignments, isLoading: loadingAllAssignments} = useQuery({
-        queryKey: ['all-assignments'],
+        queryKey: ['all-assignments', orgId],
         queryFn: getAllAssignments,
-        enabled: isAdmin,
+        enabled: isAdmin && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 
-    console.log("The assignments are: ", allAssignments)
-
     const {data: allChildren, isLoading: loadingChildren} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
-        enabled: isParent,
+        enabled: isParent && !!orgId,
         staleTime: Infinity,
     })
 
@@ -58,13 +60,13 @@ const AssignmentCardsWrapper = ({user_role}: { user_role: Role }) => {
     }, [children, selectedChildId, isParent]);
 
     const {data: childrenAssignments, isLoading: loadingChildrenAssignments} = useQuery({
-        queryKey: ['all-assignments', 'child-assignments', selectedChildId],
+        queryKey: ['all-assignments', orgId, 'child-assignments', selectedChildId],
         queryFn: ({queryKey}) => {
             const id = queryKey[2]
             if (!id || typeof id !== "string") return Promise.resolve([]);
             return getChildAssignments(id)
         },
-        enabled: isParent,
+        enabled: isParent && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 

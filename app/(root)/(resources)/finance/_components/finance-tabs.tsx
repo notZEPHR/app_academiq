@@ -12,6 +12,7 @@ import {formatAmount} from "@/lib/utils";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {FinanceTabsSkeleton} from "@/components/global-skeletons";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 interface FinanceTabProps {
     payments: Payment[],
@@ -27,6 +28,8 @@ export const FinanceTabs = (props: FinanceTabProps) => {
     const {payments, user_role} = props;
     const isAllowed = user_role === "admin" || user_role === "accountant";
     const isOrgLoading = useOrgStore((state) => state.isLoading)
+    const {activeOrganization} = useOrganization()
+    const orgId = activeOrganization?.id
 
     if (isOrgLoading) {
         return (
@@ -65,36 +68,36 @@ export const FinanceTabs = (props: FinanceTabProps) => {
             </div>
 
             <TabsContent value="overview" className="mt-6">
-                <OverviewTab isAllowed={isAllowed}/>
+                <OverviewTab isAllowed={isAllowed} orgId={orgId}/>
             </TabsContent>
 
             <TabsContent value="payments" className="mt-6">
-                <PaymentsTab payments={payments}/>
+                <PaymentsTab payments={payments} orgId={orgId}/>
             </TabsContent>
 
             <TabsContent value="expenses" className="mt-6">
-                <ExpensesTab/>
+                <ExpensesTab orgId={orgId}/>
             </TabsContent>
 
             <TabsContent value="salaries" className="mt-6">
-                <SalariesTab/>
+                <SalariesTab orgId={orgId}/>
             </TabsContent>
         </Tabs>
     )
 }
 
-const OverviewTab = ({isAllowed}: { isAllowed: boolean }) => {
+const OverviewTab = ({isAllowed, orgId}: { isAllowed: boolean, orgId?: string }) => {
     const {data: totalRevenue = 0, isLoading: loadingTotalRevenue} = useQuery({
-        queryKey: ["total-revenue"],
+        queryKey: ["total-revenue", orgId],
         queryFn: getTotalRevenue,
-        enabled: isAllowed,
+        enabled: isAllowed && !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 
     const {data: totalExpenses = 0, isLoading: loadingTotalExpenses} = useQuery({
-        queryKey: ["total-expenses"],
+        queryKey: ["total-expenses", orgId],
         queryFn: getTotalExpenses,
-        enabled: isAllowed,
+        enabled: isAllowed && !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 
@@ -163,21 +166,21 @@ const OverviewTab = ({isAllowed}: { isAllowed: boolean }) => {
     )
 }
 
-const PaymentsTab = ({payments}: { payments: Payment[] }) => {
+const PaymentsTab = ({payments, orgId}: { payments: Payment[], orgId?: string }) => {
     return (
-        <PaymentsTable data={payments}/>
+        <PaymentsTable data={payments} orgId={orgId}/>
     )
 }
 
-const ExpensesTab = () => {
+const ExpensesTab = ({orgId}: { orgId?: string }) => {
     return (
-        <ExpensesTable/>
+        <ExpensesTable orgId={orgId}/>
     )
 }
 
-const SalariesTab = () => {
+const SalariesTab = ({orgId}: { orgId?: string }) => {
     return (
-        <SalariesTable/>
+        <SalariesTable orgId={orgId}/>
     )
 }
 

@@ -15,10 +15,7 @@ export const POST = async (req: Request) => {
 
     const body = await req.json()
 
-    const {values} = body
-
-    const parsed = AddInviteSchema.safeParse(values)
-
+    const parsed = AddInviteSchema.safeParse(body)
     if (!parsed.success) {
         return NextResponse.json({success: false, error: "An error has occurred"}, {status: 400})
     }

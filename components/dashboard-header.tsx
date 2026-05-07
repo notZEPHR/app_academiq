@@ -28,19 +28,22 @@ import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
 import StartTourButton from "@/components/start-tour-button";
 import {useTourStore} from "@/lib/store/tour-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 export function DashboardHeader() {
+    const {activeOrganization} = useOrganization()
     const [open, setOpen] = useState(false);
     const {data} = authClient.useSession();
     const user = data?.user
     const pathname = usePathname();
 
+    const orgId = activeOrganization?.id
     const {data: role} = useQuery({
-        queryKey: ["user_role", data?.user?.id],
+        queryKey: ["user_role", orgId, data?.user?.id],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!data,
+        enabled: !!data && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
@@ -75,13 +78,14 @@ export function DashboardHeader() {
             <div className="flex-1"/>
             <div className="flex items-center gap-4">
                 {pathname === "/" && (
-                    <StartTourButton/>
+                    <StartTourButton id="tour-start"/>
                 )}
                 <NotificationDialog
                     id="notification-dialog"
                     isOpen={open}
                     setIsOpen={setOpen}
                     disabled={isActive}
+                    orgId={orgId}
                 />
                 <AnimatedThemeToggler
                     id="theme-toggle"

@@ -11,6 +11,7 @@ import {TeacherInfo} from "@/types/utils";
 import {useQuery} from "@tanstack/react-query";
 import {getTeacherClasses, getTeacherSubjects} from "@/lib/actions/db-queries";
 import {ClassSubjectsSkeleton} from "@/components/global-skeletons";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const ResumePreview = dynamic(() => import("./resume-preview"), {ssr: false})
 
@@ -20,6 +21,8 @@ type TeacherTabsProps = {
 
 export function TeacherTabs({teacher}: TeacherTabsProps) {
     const teacherId = teacher.id;
+    const {activeOrganization} = useOrganization()
+    const orgId = activeOrganization?.id
 
     return (
         <Tabs defaultValue="overview" className="w-full">
@@ -45,11 +48,11 @@ export function TeacherTabs({teacher}: TeacherTabsProps) {
             </div>
 
             <TabsContent value="overview" className="mt-6">
-                <OverviewTab teacher={teacher}/>
+                <OverviewTab teacher={teacher} orgId={orgId}/>
             </TabsContent>
 
             <TabsContent value="subjects" className="mt-6">
-                <SubjectsTab id={teacherId}/>
+                <SubjectsTab id={teacherId} orgId={orgId}/>
             </TabsContent>
 
             <TabsContent value="resume" className="mt-6">
@@ -97,12 +100,13 @@ function InfoFx({label, value}: { label: string; value: React.ReactNode }) {
     );
 }
 
-function OverviewTab({teacher}: { teacher: TeacherInfo }) {
+function OverviewTab({teacher, orgId}: { teacher: TeacherInfo, orgId?: string }) {
     const {id} = teacher
 
     const {data: teacherClasses} = useQuery({
-        queryKey: ['allClasses', id, 'teacher-classes'],
+        queryKey: ['allClasses', orgId, id, 'teacher-classes'],
         queryFn: () => getTeacherClasses(id),
+        enabled: !!orgId,
         staleTime: Infinity
     })
 
@@ -181,10 +185,11 @@ function OverviewTab({teacher}: { teacher: TeacherInfo }) {
 }
 
 
-function SubjectsTab({id}: { id: string }) {
+function SubjectsTab({id, orgId}: { id: string, orgId?: string }) {
     const {data: teacherSubjects, isPending: loadingTeacherSubjects} = useQuery({
-        queryKey: ['subjects', id, 'teacher-subjects'],
+        queryKey: ['subjects', orgId, id, 'teacher-subjects'],
         queryFn: () => getTeacherSubjects(id),
+        enabled: !!orgId,
         staleTime: Infinity
     })
 

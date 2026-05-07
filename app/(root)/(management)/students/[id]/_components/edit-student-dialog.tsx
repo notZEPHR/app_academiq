@@ -20,6 +20,7 @@ import {removeStudentImage, updateStudentData} from "@/lib/actions/user-actions"
 import {getAllClasses} from "@/lib/actions/db-queries";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editStudentSchema>;
 
@@ -42,10 +43,13 @@ export function EditStudentDialog(student: EditStudentProps) {
     const [previewUrl, setPreviewUrl] = useState<string>(student.student.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data: allClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
@@ -112,7 +116,7 @@ export function EditStudentDialog(student: EditStudentProps) {
             closeDialog();
             toast.success("Student profile updated!");
             queryClient.invalidateQueries({
-                queryKey: ["student", id],
+                queryKey: ["student", orgId, id],
             })
         },
         onError: (error) => {

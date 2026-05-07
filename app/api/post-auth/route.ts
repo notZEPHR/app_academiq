@@ -4,14 +4,17 @@ import {headers} from "next/headers";
 import {db} from "@/drizzle";
 import {invitedUser} from "@/drizzle/schema/invited-user-schema";
 import {and, eq} from "drizzle-orm";
-import {invitation, member} from "@/drizzle/schema/auth-schema";
+import {invitation, member, organization} from "@/drizzle/schema/auth-schema";
 import {teacher} from "@/drizzle/schema/teacher-schema";
+import {guardian} from "@/drizzle/schema/guardian-schema";
 
 type UpdatedMember = Partial<typeof member.$inferInsert>
 
 export const GET = async (req: NextRequest) => {
+    const headerList = await headers()
+
     const session = await auth.api.getSession({
-        headers: await headers()
+        headers: headerList
     })
 
     const {searchParams} = new URL(req.url);
@@ -49,7 +52,7 @@ export const GET = async (req: NextRequest) => {
 
             const data = await auth.api.acceptInvitation({
                 body: {invitationId: invitationId},
-                headers: await headers(),
+                headers: headerList,
             })
 
             if (!data?.member?.userId) {
@@ -59,9 +62,11 @@ export const GET = async (req: NextRequest) => {
             const [inviteRes] = await db
                 .select({
                     organizationId: invitedUser.organizationId,
+                    organizationSlug: organization.slug,
                     userRole: invitedUser.userRole,
                 })
                 .from(invitedUser)
+                .innerJoin(organization, eq(organization.id, invitedUser.organizationId))
                 .where(eq(invitedUser.invitationId, invitationId))
 
             if (!inviteRes) {
@@ -69,6 +74,15 @@ export const GET = async (req: NextRequest) => {
             }
             const userRole = inviteRes.userRole
             const organizationId = inviteRes.organizationId
+            const organizationSlug = inviteRes.organizationSlug
+
+            await auth.api.setActiveOrganization({
+                body: {
+                    organizationId,
+                    organizationSlug,
+                },
+                headers: headerList
+            })
 
             const updatedMember: UpdatedMember = {
                 userRole,
@@ -92,25 +106,14 @@ export const GET = async (req: NextRequest) => {
                         status: "active",
                         archived: false,
                     })
+            } else if (userRole === "parent") {
+                await db
+                    .update(guardian)
+                    .set({
+                        userId,
+                        archived: false,
+                    })
             }
-            // else if (userRole === "parent") {
-            //     await db
-            //         .update(guardian)
-            //         .set({
-            //             userId,
-            //             status: "active",
-            //             archived: false,
-            //         })
-            // }
-            // else if (userRole === "accountant") {
-            //     await db
-            //         .update()
-            //         .set()
-            // } else if (userRole === "secretary") {
-            //     await db
-            //         .update()
-            //         .set()
-            // }
 
             return NextResponse.redirect(new URL("/", req.url))
         }

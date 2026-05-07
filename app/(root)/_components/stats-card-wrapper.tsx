@@ -14,42 +14,45 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {formatAmount, isRole} from "@/lib/utils";
 import {useAuthStore} from "@/lib/store/auth-store";
 import {Role} from "@/lib/sidebar-data";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const StatsCardWrapper = ({id}: { id: string }) => {
+    const {activeOrganization} = useOrganization()
     const userId = useAuthStore((state) => state.user)?.id
+    const orgId = activeOrganization?.id
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
     // ADMIN DATA
     const {data: studentCount, isLoading: loadingStudentPending} = useQuery({
-        queryKey: ['student-count'],
+        queryKey: ['student-count', orgId],
         queryFn: getStudentCount,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin" || user_role === "secretary"
+        enabled: (user_role === "admin" || user_role === "secretary") && !!orgId
     })
     const {data: teacherCount, isLoading: loadingTeacherCountPending} = useQuery({
-        queryKey: ['teacher-count'],
+        queryKey: ['teacher-count', orgId],
         queryFn: getTeacherCount,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin" || user_role === "secretary"
+        enabled: (user_role === "admin" || user_role === "secretary") && !!orgId
     })
     const {data: totalRevenue, isLoading: loadingRevenuePending} = useQuery({
-        queryKey: ['total-revenue'],
+        queryKey: ['total-revenue', orgId],
         queryFn: getTotalRevenue,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin" || user_role === "accountant" || user_role === "secretary"
+        enabled: (user_role === "admin" || user_role === "accountant" || user_role === "secretary") && !!orgId
     })
     const {data: classCount, isLoading: loadingClassPending} = useQuery({
-        queryKey: ['class-count'],
+        queryKey: ['class-count', orgId],
         queryFn: getClassCount,
         staleTime: 60 * 1000,
-        enabled: user_role === "admin" || user_role === "secretary"
+        enabled: (user_role === "admin" || user_role === "secretary") && !!orgId
     })
     const revenue = (formatAmount(totalRevenue ?? 0))
 

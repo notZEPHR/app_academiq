@@ -13,25 +13,27 @@ interface Props {
     selectedCategory: string;
     setValue: UseFormSetValue<FormSchema>
     disabled?: boolean;
+    orgId?: string;
 }
 
 export const SalarySection = ({
                                   control,
                                   selectedCategory,
                                   setValue,
-                                  disabled
+                                  disabled,
+                                  orgId
                               }: Props) => {
     const {data: allTeachers = [], isLoading: loadingTeachers} = useQuery({
-        queryKey: ["teachers"],
+        queryKey: ["teachers", orgId],
         queryFn: getAllTeachers,
-        enabled: (selectedCategory === "teaching"),
+        enabled: (selectedCategory === "teaching") && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
     const {data: allNonTeachers = [], isLoading: loadingNonTeachers} = useQuery({
-        queryKey: ["non-teachers"],
+        queryKey: ["non-teachers", orgId],
         queryFn: getAllNonTeachers,
-        enabled: (selectedCategory === "non-teaching"),
+        enabled: (selectedCategory === "non-teaching") && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

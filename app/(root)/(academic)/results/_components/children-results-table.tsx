@@ -29,6 +29,7 @@ import {useQuery} from "@tanstack/react-query";
 import {getAllChildren, getChildResults} from "@/lib/actions/db-queries";
 import {Skeleton} from "@/components/ui/skeleton";
 import {TableSkeleton} from "@/components/global-skeletons";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const ResultsPreview = dynamic(() => import("@/app/(root)/_components/preview"));
 
@@ -42,6 +43,7 @@ function StatusBadge({grade}: { grade: Grades }) {
 }
 
 export default function ChildrenResultsTable() {
+    const {activeOrganization} = useOrganization();
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -53,9 +55,13 @@ export default function ChildrenResultsTable() {
         type: string;
     } | null>(null);
 
+
+    const orgId = activeOrganization?.id
+
     const {data: allChildren, isLoading: loadingChildren} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
+        enabled: !!orgId,
         staleTime: Infinity,
     })
 
@@ -77,13 +83,13 @@ export default function ChildrenResultsTable() {
 
 
     const {data: childResults, isLoading: loadingChildrenResults} = useQuery({
-        queryKey: ['class-results', 'child-results', selectedChildId],
+        queryKey: ['class-results', orgId, 'child-results', selectedChildId],
         queryFn: ({queryKey}) => {
             const id = queryKey[2];
             if (!id || typeof id !== "string") return Promise.resolve([]);
             return getChildResults(id);
         },
-        enabled: !!selectedChildId,
+        enabled: !!selectedChildId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     });
 

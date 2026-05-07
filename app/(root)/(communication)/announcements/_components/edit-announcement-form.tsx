@@ -19,6 +19,7 @@ import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {editAnnouncement} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editAnnouncementSchema>;
 
@@ -53,6 +54,7 @@ export default function EditAnnouncementForm({
     const open = useAnnouncementStore((s) => s.open)
     const closeDialog = useAnnouncementStore((s) => s.closeDialog)
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const defaultValues: FormSchema = {
         id: initialData.id,
@@ -95,14 +97,16 @@ export default function EditAnnouncementForm({
     }, [selectedAudienceType, setValue, clearErrors]);
 
     const queryClient = useQueryClient()
+    const orgId = activeOrganization?.id
+
     const {mutate, isPending} = useMutation({
         mutationFn: editAnnouncement,
         mutationKey: ['edit-announcement'],
         onSuccess: () => {
             toast.success("Announcement edited successfully!");
             closeDialog()
-            queryClient.invalidateQueries({queryKey: ['all-announcements']})
-            queryClient.invalidateQueries({queryKey: ['upcoming-events']})
+            queryClient.invalidateQueries({queryKey: ['all-announcements', orgId]})
+            queryClient.invalidateQueries({queryKey: ['upcoming-events', orgId]})
         },
         onError: (error) => {
             console.error("Error editing announcement:", error);

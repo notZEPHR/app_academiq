@@ -7,6 +7,7 @@ interface EmailVerificationData {
 
 export const sendVerificationOTP = async ({email, otp}: EmailVerificationData) => {
     await sendEmail({
+        from: process.env.POSTMARK_AUTH_EMAIL!,
         to: email,
         subject: "Verify your email address",
         html: `

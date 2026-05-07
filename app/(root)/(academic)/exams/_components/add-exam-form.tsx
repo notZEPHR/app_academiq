@@ -21,6 +21,7 @@ import {addExam} from "@/lib/actions/user-actions";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type formSchema = z.infer<typeof addExamSchema>
@@ -33,6 +34,7 @@ interface ClassFormProps {
 export default function AddClassForm({className, onCompleteChange}: ClassFormProps) {
     const [isComplete, setIsComplete] = useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const defaultValues: formSchema = {
         name: "",
@@ -53,9 +55,12 @@ export default function AddClassForm({className, onCompleteChange}: ClassFormPro
     const watchStartTime = useWatch({control, name: "startTime"})
     const queryClient = useQueryClient();
 
+    const orgId = activeOrganization?.id;
+
     const {data: departmentClasses, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments', 'classes'],
+        queryKey: ['departments', orgId, 'classes'],
         queryFn: getDepartmentClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

@@ -14,6 +14,7 @@ import {useOrgStore} from "@/lib/store/organization-store";
 import {DashboardSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getActiveUserRole} from "@/lib/actions/db-queries";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type ContextType = {
     role: Role;
@@ -40,19 +41,21 @@ const DASHBOARD_BY_ROLE: Record<Role, React.ComponentType> = {
 };
 
 const DashboardComponent = () => {
+    const {activeOrganization} = useOrganization()
     const [mounted, setMounted] = useState(false);
-    const [_showFullPageLoader, setShowFullPageLoader] = useState(false);
+    const [, setShowFullPageLoader] = useState(false);
 
     const isOrgLoading = useOrgStore((state) => state.isLoading);
     const {data, isPending} = authClient.useSession()
 
     const userId = data?.user.id
+    const orgId = activeOrganization?.id
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!data,
+        enabled: !!data && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
 
@@ -83,7 +86,7 @@ const DashboardComponent = () => {
     //     )
     // }
 
-    if (!mounted || isPending || isOrgLoading) return (
+    if (!mounted || isPending || isOrgLoading || !role) return (
         <DashboardSkeleton/>
     )
 

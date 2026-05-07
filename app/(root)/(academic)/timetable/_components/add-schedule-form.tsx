@@ -19,6 +19,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/
 import {Period} from "@/types/utils";
 import {toast} from "sonner";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof addScheduleSchema>;
 const days = ["monday", "tuesday", "wednesday", "thursday", "friday"] as const;
@@ -38,6 +39,7 @@ export default function AddScheduleForm({periods, className, onCompleteChange}: 
     const [isComplete, setIsComplete] = useState(false);
     const [selectedClassId, setSelectedClassId] = useState<string>("");
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const times = periods.flat().map((t) => {
         return {
@@ -61,18 +63,21 @@ export default function AddScheduleForm({periods, className, onCompleteChange}: 
     };
 
     const queryClient = useQueryClient();
+    const orgId = activeOrganization?.id
+
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ["all-classes"],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
     const classes = allClasses?.map(cls => ({label: capitalizeFirstLetter(cls.name), value: cls.id})) || [];
 
     const {data: classSubjects, isPending: loadingSubjects} = useQuery({
-        queryKey: ['subjects', 'student-subjects', selectedClassId],
+        queryKey: ['subjects', orgId, 'student-subjects', selectedClassId],
         queryFn: () => getClassSubjects(selectedClassId),
-        enabled: !!selectedClassId,
+        enabled: !!selectedClassId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

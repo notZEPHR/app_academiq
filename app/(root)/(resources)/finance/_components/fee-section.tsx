@@ -14,24 +14,28 @@ interface Props {
     selectedClass: string;
     setValue: UseFormSetValue<FormSchema>
     disabled?: boolean;
+    orgId?: string;
 }
 
 export const FeeSection = ({
                                control,
                                selectedClass,
                                setValue,
-                               disabled
+                               disabled,
+                               orgId
                            }: Props) => {
+
     const {data: allClasses = [], isLoading: loadingClasses} = useQuery({
-        queryKey: ['all-classes'],
+        queryKey: ['all-classes', orgId],
         queryFn: getAllClasses,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
     const {data: allClassStudents = [], isLoading: loadingClassStudents} = useQuery({
-        queryKey: ['all-classes', 'class-students', selectedClass],
+        queryKey: ['all-classes', orgId, 'class-students', selectedClass],
         queryFn: () => getClassStudents(selectedClass),
-        enabled: !!selectedClass,
+        enabled: !!selectedClass && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

@@ -20,6 +20,7 @@ import {Input} from "@/components/ui/input";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import FileUploader from "@/app/(root)/_components/file-uploader";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof addTeacherSchema>;
 // Define the steps
@@ -28,7 +29,7 @@ const steps = [
         id: "personal",
         title: "Personal",
         description: "Student's personal information.",
-        fields: ["name", "email", "gender", "nida", "phone", "dateOfBirth", "image"],
+        fields: ["name", "email", "gender", "nida", "dateOfBirth", "image"],
     },
     {
         id: "address",
@@ -69,6 +70,9 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const resumeInputRef = useRef<HTMLInputElement | null>(null);
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id
 
     // Setup form with the current step schema
     const {reset, handleSubmit, control, trigger, setValue} = useForm<FormSchema>({
@@ -78,7 +82,6 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
             email: "",
             gender: undefined,
             nida: "",
-            phone: "",
             dateOfBirth: "",
             image: null,
             address: "",
@@ -93,7 +96,7 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
     const queryClient = useQueryClient();
 
     const {data: departmentSubjects, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments', 'subjects'],
+        queryKey: ['departments', orgId, 'subjects'],
         queryFn: getDepartmentSubjects,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
@@ -104,8 +107,8 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
         mutationFn: addTeacher,
         mutationKey: ['add-teacher'],
         onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ['teachers']});
-            queryClient.invalidateQueries({queryKey: ['departments']});
+            queryClient.invalidateQueries({queryKey: ['teachers', orgId]});
+            queryClient.invalidateQueries({queryKey: ['departments', orgId]});
             setStep(0);
             reset();
             setIsComplete(true);
@@ -417,46 +420,6 @@ export default function AddTeacherForm({departmentId}: { departmentId?: string }
                                                             {fieldState.invalid && (
                                                                 <FieldError
                                                                     id="nida-error"
-                                                                    errors={[fieldState.error]}
-                                                                    className="form-error"
-                                                                />
-                                                            )}
-                                                        </Field>
-                                                    </div>
-                                                )}
-                                            />
-
-                                            {/*PHONE*/}
-                                            <Controller
-                                                name="phone"
-                                                control={control}
-                                                render={({field, fieldState}) => (
-                                                    <div className="flex flex-col gap-2">
-                                                        <Field
-                                                            data-invalid={fieldState.invalid}
-                                                            className="input-group w-full"
-                                                        >
-                                                            <FieldLabel
-                                                                htmlFor="phone"
-                                                                className="form-label max-w-[100px] font-normal"
-                                                            >
-                                                                Phone Number
-                                                            </FieldLabel>
-                                                            <Input
-                                                                id="phone"
-                                                                {...field}
-                                                                type="tel"
-                                                                className="form-input"
-                                                                maxLength={10}
-                                                                placeholder=" "
-                                                                aria-invalid={fieldState.invalid}
-                                                                aria-describedby={
-                                                                    fieldState.invalid ? "phone-error" : undefined
-                                                                }
-                                                            />
-                                                            {fieldState.invalid && (
-                                                                <FieldError
-                                                                    id="phone-error"
                                                                     errors={[fieldState.error]}
                                                                     className="form-error"
                                                                 />

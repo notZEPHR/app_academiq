@@ -25,15 +25,19 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/compon
 import {TableSkeleton} from "@/components/global-skeletons";
 import {useQuery} from "@tanstack/react-query";
 import {getChildSubjects} from "@/lib/actions/db-queries";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 export default function ChildSubjectsTable() {
+    const {activeOrganization} = useOrganization()
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
 
+    const orgId = activeOrganization?.id;
     const {data, isLoading} = useQuery({
-        queryKey: ['subjects', 'child-subjects'],
+        queryKey: ['subjects', orgId, 'child-subjects'],
         queryFn: getChildSubjects,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

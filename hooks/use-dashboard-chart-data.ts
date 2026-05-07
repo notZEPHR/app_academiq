@@ -12,11 +12,11 @@ import {
 import {useQuery} from "@tanstack/react-query";
 import {getMonth} from "@/lib/utils";
 
-export const useDashboardChartData = (role: Role | null) => {
+export const useDashboardChartData = (role: Role | null, orgId?: string) => {
     const {data: enrollmentData = [], isPending: enrollmentDataPending} = useQuery({
-        queryKey: ['enrollment-chart-data'],
+        queryKey: ['enrollment-chart-data', orgId],
         queryFn: getStudentMonth,
-        enabled: role === "admin" || role === "secretary",
+        enabled: (role === "admin" || role === "secretary") && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -26,9 +26,9 @@ export const useDashboardChartData = (role: Role | null) => {
     }))
 
     const {data: revenueData = [], isPending: revenueDataPending} = useQuery({
-        queryKey: ['revenue-chart-data'],
+        queryKey: ['revenue-chart-data', orgId],
         queryFn: getRevenuePerMonth,
-        enabled: role === "admin" || role === "secretary",
+        enabled: (role === "admin" || role === "secretary") && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -38,9 +38,9 @@ export const useDashboardChartData = (role: Role | null) => {
     }))
 
     const {data: applicationData = [], isPending: applicationDataPending} = useQuery({
-        queryKey: ['applications', 'application-funnel-data'],
+        queryKey: ['applications', orgId, 'application-funnel-data'],
         queryFn: getApplicationFunnel,
-        enabled: role === "admin" || role === "secretary",
+        enabled: (role === "admin" || role === "secretary") && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
@@ -52,9 +52,9 @@ export const useDashboardChartData = (role: Role | null) => {
     }))
 
     const {data: attendanceChartData, isPending: attendanceDataPending} = useQuery({
-        queryKey: ['attendance-chart-data'],
+        queryKey: ['attendance-chart-data', orgId],
         queryFn: getAttendancePerMonth,
-        enabled: role === "teacher",
+        enabled: role === "teacher" && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -62,23 +62,23 @@ export const useDashboardChartData = (role: Role | null) => {
         data: performanceChartData,
         isPending: performanceDataPending
     } = useQuery({
-        queryKey: ['performance-chart-data'],
+        queryKey: ['performance-chart-data', orgId,],
         queryFn: getStudentsPerformance,
-        enabled: role === "teacher",
+        enabled: role === "teacher" && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
     const {data: childrenData, isLoading: childrenDataPending} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
-        enabled: role === "parent",
+        enabled: role === "parent" && !!orgId,
         staleTime: Infinity,
     })
 
     const {data: revenueVsExpenses = [], isPending: revenueExpensesPending} = useQuery({
-        queryKey: ['revenue-expenses-data'],
+        queryKey: ['revenue-expenses-data', orgId],
         queryFn: getRevenueAndExpense,
-        enabled: role === "accountant",
+        enabled: role === "accountant" && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -89,9 +89,9 @@ export const useDashboardChartData = (role: Role | null) => {
     }))
 
     const {data: outstandingFees = [], isPending: outstandingFeesPending} = useQuery({
-        queryKey: ['outstanding-fees-data'],
+        queryKey: ['outstanding-fees-data', orgId],
         queryFn: getOutstandingFees,
-        enabled: role === "accountant",
+        enabled: role === "accountant" && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 

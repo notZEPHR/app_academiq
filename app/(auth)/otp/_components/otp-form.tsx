@@ -18,10 +18,10 @@ type formSchema = z.infer<typeof emailOTPSchema>
 
 export function OTPForm({
                             email,
-                            redirectTo,
+                            invitationId,
                             className,
                             ...props
-                        }: React.ComponentProps<"div"> & { email: string, redirectTo: string }) {
+                        }: React.ComponentProps<"div"> & { email: string, invitationId: string }) {
     const {push} = useRouter();
     const [timeToNextResend, setTimeToNextResend] = useState(30);
     const interval = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -73,11 +73,12 @@ export function OTPForm({
             email
         }, {
             onError: (error) => {
+                console.log(error)
                 toast.error(error.error.message || "Verification Failed");
             },
             onSuccess: () => {
                 toast.success("Email Verified")
-                push(`/api/post-auth?redirectTo=${redirectTo}`)
+                push(`/api/post-auth?invitationId=${invitationId}`)
             }
         })
     }

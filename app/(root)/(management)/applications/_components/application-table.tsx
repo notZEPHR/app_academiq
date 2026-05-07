@@ -52,6 +52,7 @@ import {ExpandableScreen, ExpandableScreenContent, ExpandableScreenTrigger} from
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 import {useNetwork} from "@/components/providers/network-provider";
 import {useAuthStore} from "@/lib/store/auth-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const ApplicationForm = dynamic(() => import("./application-form"), {ssr: false})
 
@@ -87,12 +88,15 @@ export default function ApplicationTable() {
     const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
     const [editDialogOpen, setEditDialogOpen] = React.useState(false);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
     const userName = useAuthStore((state) => state.user)?.name;
 
+    const orgId = activeOrganization?.id;
     const queryClient = useQueryClient();
     const {data: applications, isLoading} = useQuery<ApplicationTable[]>({
-        queryKey: ["applications"],
+        queryKey: ["applications", orgId],
         queryFn: getAllApplications,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
@@ -100,9 +104,9 @@ export default function ApplicationTable() {
         mutationFn: acceptApplication,
         mutationKey: ["accept-application"],
         onMutate: async (application: Application) => {
-            await queryClient.cancelQueries({queryKey: ["applications"]})
-            const previous = queryClient.getQueryData<ApplicationTable[]>(["applications"]);
-            queryClient.setQueryData<ApplicationTable[]>(["applications"], (old) => {
+            await queryClient.cancelQueries({queryKey: ["applications", orgId]})
+            const previous = queryClient.getQueryData<ApplicationTable[]>(["applications", orgId]);
+            queryClient.setQueryData<ApplicationTable[]>(["applications", orgId], (old) => {
                 if (!old) return old;
                 return old?.map((app) => {
                     return app.id === application.id
@@ -117,6 +121,12 @@ export default function ApplicationTable() {
             });
             toast.success("application accepted")
             return {previous};
+        },
+        onSuccess: (data) => {
+            if (data?.warning) {
+                toast.warning(data.warning);
+                console.warn("Failed invitations:", data.failedInvitations);
+            }
         },
         onError: (error, _vars, context) => {
             console.error(error.message)
@@ -135,9 +145,9 @@ export default function ApplicationTable() {
         mutationFn: rejectApplication,
         mutationKey: ["reject-application"],
         onMutate: async (applicationId: string) => {
-            await queryClient.cancelQueries({queryKey: ["applications"]})
-            const previous = queryClient.getQueryData<ApplicationTable[]>(["applications"]);
-            queryClient.setQueryData<ApplicationTable[]>(["applications"], (old) => {
+            await queryClient.cancelQueries({queryKey: ["applications", orgId]})
+            const previous = queryClient.getQueryData<ApplicationTable[]>(["applications", orgId]);
+            queryClient.setQueryData<ApplicationTable[]>(["applications", orgId], (old) => {
                 if (!old) return old;
                 return old?.map((app) => {
                     return app.id === applicationId
@@ -157,12 +167,12 @@ export default function ApplicationTable() {
         onError: (error, _vars, context) => {
             console.error(error)
             if (context?.previous) {
-                queryClient.setQueryData(["applications"], context.previous);
+                queryClient.setQueryData(["applications", orgId], context.previous);
             }
             toast.error(error.message || "Failed to reject the application")
         },
         onSettled: () => {
-            queryClient.invalidateQueries({queryKey: ["applications"]})
+            queryClient.invalidateQueries({queryKey: ["applications", orgId]})
             setPendingAction(null);
         }
     })

@@ -17,6 +17,7 @@ import {Organization} from "better-auth/client";
 import {useMutation, useQuery} from "@tanstack/react-query";
 import {sendUserInvitation} from "@/lib/actions/user-actions";
 import {getUserOrganizations} from "@/lib/actions/db-queries";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.input<typeof AddInviteSchema>
 
@@ -26,15 +27,18 @@ interface InvitationFormProps {
 }
 
 const SendInvitationForm = ({className, onCompleteChange}: InvitationFormProps) => {
+    const {activeOrganization} = useOrganization()
     const [isComplete, setIsComplete] = useState(false);
     const [invitationEmail, setInvitationEmail] = useState<string | null>(null)
 
     const userRoles = ROLES.filter((r) => r !== "user")
+    const orgId = activeOrganization?.id
 
     const {data: organizations = [], isLoading: organizationsLoading} = useQuery<Organization[]>({
-        queryKey: ["organizations"],
+        queryKey: ["organizations", orgId],
         queryFn: getUserOrganizations,
         staleTime: 5 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     const defaultValues = {
@@ -198,7 +202,7 @@ const SendInvitationForm = ({className, onCompleteChange}: InvitationFormProps) 
                                                         </FieldLabel>
                                                         <Select
                                                             name={field.name}
-                                                            value={field.value ?? undefined}
+                                                            value={field.value ?? ""}
                                                             onValueChange={(val) => {
                                                                 field.onChange(val);
                                                             }}

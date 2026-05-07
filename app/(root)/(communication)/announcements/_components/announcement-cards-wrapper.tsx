@@ -9,16 +9,20 @@ import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} fro
 import EditAnnouncementForm from "@/app/(root)/(communication)/announcements/_components/edit-announcement-form";
 import {useAnnouncementStore} from "@/lib/store/announcement-store";
 import {useOrgStore} from "@/lib/store/organization-store";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const AnnouncementCardsWrapper = ({user_role}: { user_role: Role }) => {
     const isOrgLoading = useOrgStore((state) => state.isLoading)
     const open = useAnnouncementStore(s => s.open);
     const closeDialog = useAnnouncementStore(s => s.closeDialog);
     const selectedAnnouncement = useAnnouncementStore(s => s.announcement);
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
     const {data: allAnnouncements, isLoading: loadingAnnouncements} = useQuery({
-        queryKey: ['all-announcements'],
+        queryKey: ['all-announcements', orgId],
         queryFn: getAllAnnouncements,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

@@ -30,7 +30,7 @@ import {useNetwork} from "@/components/providers/network-provider";
 
 type formSchema = z.infer<typeof PasskeySchema>
 
-const PasskeyForm = () => {
+const PasskeyForm = ({orgId}: { orgId?: string }) => {
     const [deletingId, setDeletingId] = useState<string | null>(null)
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const {isOnline} = useNetwork();
@@ -46,9 +46,10 @@ const PasskeyForm = () => {
     });
 
     const {data: passkeys = [], isLoading: passkeysLoading} = useQuery<Passkey[]>({
-        queryKey: ["passkeys"],
+        queryKey: ["passkeys", orgId],
         queryFn: getUserPasskeys,
-        staleTime: 7 * 24 * 60 * 60 * 1000
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+        enabled: !!orgId,
     })
 
     // Form Submission
@@ -58,7 +59,7 @@ const PasskeyForm = () => {
         onSuccess: () => {
             toast.success("Passkey added successfully.");
             setIsDialogOpen(false);
-            queryClient.invalidateQueries({queryKey: ["passkeys"]});
+            queryClient.invalidateQueries({queryKey: ["passkeys", orgId]});
         },
         onError: error => {
             toast.error(error.message || "Failed to add passkey")
@@ -75,7 +76,7 @@ const PasskeyForm = () => {
         onSuccess: () => {
             toast.success("Passkey deleted successfully.");
             setIsDialogOpen(false);
-            queryClient.invalidateQueries({queryKey: ["passkeys"]});
+            queryClient.invalidateQueries({queryKey: ["passkeys", orgId]});
         },
         onError: error => {
             toast.error(error.message || "Failed to delete passkey")

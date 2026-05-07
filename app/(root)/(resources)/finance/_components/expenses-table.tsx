@@ -29,7 +29,7 @@ import CustomLoader from "@/components/custom-loader";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {Role} from "@/lib/sidebar-data";
 
-const ExpensesTable = () => {
+const ExpensesTable = ({orgId}: { orgId?: string }) => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -43,29 +43,29 @@ const ExpensesTable = () => {
     const userId = useAuthStore((state) => state.user?.id)
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
     const isAllowed = user_role === "admin" || user_role === "accountant"
 
     const {data: expenseRecord = [], isLoading: loadingExpenseRecords} = useQuery({
-        queryKey: ["records", "expense-record"],
+        queryKey: ["records", orgId, "expense-record"],
         queryFn: getExpenseRecords,
-        enabled: isAllowed,
+        enabled: isAllowed && !!orgId,
         staleTime: 1000 * 60 * 60 * 24,
     })
 
     const {data: receipt, isLoading: loadingReceipt} = useQuery({
-        queryKey: ['receipt', selectedReceiptKey],
+        queryKey: ['receipt', orgId, selectedReceiptKey],
         queryFn: ({queryKey}) => {
             const key = queryKey[1];
             if (!key || typeof key !== "string") return Promise.resolve([]);
             return getReceiptByKey(key)
         },
-        enabled: !!selectedReceiptKey,
+        enabled: !!selectedReceiptKey && !!orgId,
         staleTime: Infinity,
     })
 

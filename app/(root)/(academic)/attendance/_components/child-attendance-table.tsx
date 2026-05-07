@@ -30,6 +30,7 @@ import {TableSkeleton} from "@/components/global-skeletons";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {Textarea} from "@/components/ui/textarea";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 function StatusBadge({status}: { status: AttendanceStatus }) {
@@ -59,10 +60,14 @@ export default function ChildAttendanceTable() {
     const [selectedDate, setSelectedDate] = useState<string | undefined>();
     const [noteRow, setNoteRow] = useState<ChildAttendance | null>(null);
     const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+    const {activeOrganization} = useOrganization()
+
+    const orgId = activeOrganization?.id
 
     const {data: allChildren, isLoading: loadingChildren} = useQuery({
-        queryKey: ['children'],
+        queryKey: ['children', orgId],
         queryFn: getAllChildren,
+        enabled: !!orgId,
         staleTime: Infinity,
     })
 
@@ -86,7 +91,7 @@ export default function ChildAttendanceTable() {
     }, [children, selectedChildId, selectedDate]);
 
     const {data: childAttendance, isLoading: loadingChildAttendance} = useQuery({
-        queryKey: ['class-attendance', selectedChildId, selectedChildClassId, selectedDate],
+        queryKey: ['class-attendance', orgId, selectedChildId, selectedChildClassId, selectedDate],
         queryFn: ({queryKey}) => {
             const id = queryKey[1];
             const classId = queryKey[2];
@@ -94,7 +99,7 @@ export default function ChildAttendanceTable() {
             if (!id || typeof id !== "string" || !classId || typeof classId !== "string") return Promise.resolve([]);
             return getChildAttendance({id, classId, date});
         },
-        enabled: !!selectedChildId && !!selectedChildClassId,
+        enabled: !!selectedChildId && !!selectedChildClassId && !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 

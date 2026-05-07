@@ -24,7 +24,7 @@ import {Input} from "@/components/ui/input";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {capitalizeFirstLetter, formatAmount, formatDate} from "@/lib/utils";
 
-const SalariesTable = () => {
+const SalariesTable = ({orgId}: { orgId?: string }) => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -33,13 +33,13 @@ const SalariesTable = () => {
     const categories = ["teaching", "non-Teaching"]
 
     const {data: salaryRecord, isLoading: loadingSalaryRecords} = useQuery({
-        queryKey: ["salary-record", selectedCategory],
+        queryKey: ["salary-record", orgId, selectedCategory],
         queryFn: ({queryKey}) => {
             const category = queryKey[1];
             if (!category || typeof category !== "string") return Promise.resolve([]);
             return getSalaryRecordsByCategory(category)
         },
-        enabled: !!selectedCategory,
+        enabled: !!selectedCategory && !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 

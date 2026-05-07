@@ -45,7 +45,7 @@ import {Role} from "@/lib/sidebar-data";
 //     );
 // }
 
-const FeesTable = () => {
+const FeesTable = ({orgId}: { orgId?: string }) => {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
@@ -60,18 +60,18 @@ const FeesTable = () => {
     const userId = useAuthStore((state) => state.user?.id)
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
     const user_role: Role = isRole(role) ? role : "user"
     const isAllowed = user_role === "admin" || user_role === "accountant"
 
     const {data: allClasses, isLoading: loadingClasses} = useQuery({
-        queryKey: ["all-classes"],
+        queryKey: ["all-classes", orgId],
         queryFn: getAllClasses,
-        enabled: isAllowed,
+        enabled: isAllowed && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -87,31 +87,31 @@ const FeesTable = () => {
     }, [allClasses, selectedClassId]);
 
     const {data: classFeeRecords, isLoading: loadingClassFeeRecords} = useQuery({
-        queryKey: ["records", "fee-records", selectedClassId],
+        queryKey: ["records", orgId, "fee-records", selectedClassId],
         queryFn: ({queryKey}) => {
             const id = queryKey[2];
             if (!id || typeof id !== "string") return Promise.resolve([]);
             return getClassFeeRecords(id)
         },
-        enabled: isAllowed && !!selectedClassId,
+        enabled: isAllowed && !!selectedClassId && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
     const {data: childFeeRecords, isLoading: loadingChildFeeRecords} = useQuery({
-        queryKey: ["records", "child-fee-records"],
+        queryKey: ["records", orgId, "child-fee-records"],
         queryFn: getChildrenFeeRecords,
-        enabled: user_role === "parent",
+        enabled: user_role === "parent" && !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
     const {data: receipt, isLoading: loadingReceipt} = useQuery({
-        queryKey: ['receipt', selectedReceiptKey],
+        queryKey: ['receipt', orgId, selectedReceiptKey],
         queryFn: ({queryKey}) => {
             const key = queryKey[1];
             if (!key || typeof key !== "string") return Promise.resolve([]);
             return getReceiptByKey(key)
         },
-        enabled: !!selectedReceiptKey,
+        enabled: !!selectedReceiptKey && !!orgId,
         staleTime: Infinity,
     })
 

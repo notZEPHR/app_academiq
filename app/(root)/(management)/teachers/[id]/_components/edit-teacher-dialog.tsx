@@ -22,6 +22,7 @@ import {removeTeacherImage, updateTeacherData} from "@/lib/actions/user-actions"
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {MultiSelector} from "@/app/(root)/_components/multi-selector";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editTeacherSchema>;
 
@@ -44,6 +45,7 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
     const [previewUrl, setPreviewUrl] = useState<string>(teacher?.image ?? "");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrganization()
 
     // Access department and setDepartment from store
     // const setDepartment = useDepartmentStore((state) => state.setDepartment)
@@ -90,9 +92,11 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
         defaultValues,
     });
 
+    const orgId = activeOrganization?.id
     const {data: departmentSubjects, isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments', 'subjects'],
+        queryKey: ['departments', orgId, 'subjects'],
         queryFn: getDepartmentSubjects,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
@@ -153,14 +157,15 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
     }
 
     const queryClient = useQueryClient();
+
     const {mutate: updateTeacherInfo, isPending: updatingTeacherInfo} = useMutation({
         mutationFn: updateTeacherData,
-        mutationKey: ["teacher", teacher.id],
+        mutationKey: ["teacher", orgId, teacher.id],
         onSuccess: () => {
             closeDialog();
             toast.success("Teacher profile updated!")
-            queryClient.invalidateQueries({queryKey: ["teacher", id]})
-            queryClient.invalidateQueries({queryKey: ["subjects", id, "teacher-subjects"]})
+            queryClient.invalidateQueries({queryKey: ["teacher", orgId, id]})
+            queryClient.invalidateQueries({queryKey: ["subjects", orgId, id, "teacher-subjects"]})
         },
         onError: (error) => {
             toast.error(error.message || "Failed to update teacher profile.")
@@ -175,12 +180,12 @@ export function EditTeacherDialog({teacher}: EditTeacherProps) {
 
     const {mutate: removeImage, isPending: removingImage} = useMutation({
         mutationFn: removeTeacherImage,
-        mutationKey: ["teacher", id],
+        mutationKey: ["teacher", orgId, id],
         onSuccess: () => {
             closeDialog();
             toast.success("Image removed!")
             queryClient.invalidateQueries({
-                queryKey: ["teacher", id]
+                queryKey: ["teacher", orgId, id]
             })
         },
         onError: (error) => {

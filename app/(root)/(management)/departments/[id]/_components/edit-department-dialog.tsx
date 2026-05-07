@@ -19,6 +19,7 @@ import {toast} from "sonner";
 import {capitalizeFirstLetter} from "@/lib/utils";
 import {updateDepartmentData} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 type FormSchema = z.infer<typeof editDepartmentSchema>;
 
@@ -26,10 +27,14 @@ export function EditDepartmentDialog({id}: { id: string }) {
     const open = useDepartmentStore((s) => s.open)
     const closeDialog = useDepartmentStore((s) => s.closeDialog)
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrganization()
 
+    const orgId = activeOrganization?.id
+    
     const {data = []} = useQuery({
-        queryKey: ['departments', id],
+        queryKey: ['departments', orgId, id],
         queryFn: () => getDepartmentById(id),
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 
@@ -55,8 +60,9 @@ export function EditDepartmentDialog({id}: { id: string }) {
     });
 
     const {data: departmentsTeachers = [], isLoading: loadingDepartments} = useQuery({
-        queryKey: ['departments', 'teachers'],
+        queryKey: ['departments', orgId, 'teachers'],
         queryFn: getDepartmentTeachers,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
@@ -83,12 +89,12 @@ export function EditDepartmentDialog({id}: { id: string }) {
     const queryClient = useQueryClient();
     const {mutate: updateDepartmentInfo, isPending: updatingDepartmentInfo} = useMutation({
         mutationFn: updateDepartmentData,
-        mutationKey: ["departments", department?.id],
+        mutationKey: ["departments", orgId, department?.id],
         onSuccess: () => {
             closeDialog();
             toast.success("Department updated!")
             queryClient.invalidateQueries({
-                queryKey: ["departments", id]
+                queryKey: ["departments", orgId, id]
             })
         },
         onError: (error) => {

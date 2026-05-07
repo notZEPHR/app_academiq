@@ -47,38 +47,50 @@ import {acceptUserInvitation, cancelUserInvitation, rejectUserInvitation} from "
 import {getActiveUserRole, getUserInvitations} from "@/lib/actions/db-queries";
 import {TableSkeleton} from "@/components/global-skeletons";
 import {Role} from "@/lib/sidebar-data";
-import {isRole} from "@/lib/utils";
+import {capitalizeFirstLetter, cn, isRole} from "@/lib/utils";
 import {useNetwork} from "@/components/providers/network-provider";
-import {useOrganization} from "@/components/providers/organization-provider";
 import {useOrgStore} from "@/lib/store/organization-store";
+import {invitationStatusConfig} from "@/constants/utils";
+import {Badge} from "@/components/ui/badge";
+import {InvitationStatus} from "better-auth/client";
+import {useOrganization} from "@/components/providers/organization-provider";
 
-export default function InvitationsTable() {
+function StatusBadge({status}: { status: InvitationStatus }) {
+    const config = invitationStatusConfig[status];
+    return (
+        <Badge variant="outline" className={cn("border-0", config.className)}>
+            {config.label}
+        </Badge>
+    );
+}
+
+export default function InvitationsTable({orgId}: { orgId?: string }) {
+    const {activeOrganization} = useOrganization()
     const isOrgLoading = useOrgStore((state) => state.isLoading)
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
     const [globalFilter, setGlobalFilter] = useState("");
     const [isFormComplete, setIsFormComplete] = useState(false);
     const [action, setAction] = useState<"accept" | "reject" | "cancel" | null>(null);
-    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork();
 
     const userId = useAuthStore((state) => state.user?.id)
 
     const {data: role} = useQuery({
-        queryKey: ["user_role", userId],
+        queryKey: ["user_role", orgId, userId],
         queryFn: getActiveUserRole,
         staleTime: Infinity,
-        enabled: !!userId,
+        enabled: !!userId && !!orgId,
     })
 
     const user_role = useMemo<Role>(() => isRole(role) ? role : "user", [role])
 
     const queryClient = useQueryClient();
     const {data: invitations = [], isLoading: invitationsLoading} = useQuery({
-        queryKey: ["invitations"],
+        queryKey: ["invitations", orgId],
         queryFn: getUserInvitations,
         staleTime: 7 * 24 * 60 * 60 * 1000,
-        enabled: user_role === "admin"
+        enabled: user_role === "admin" && !!orgId,
     })
 
     const userInvites = useMemo(() => invitations?.filter(
@@ -97,13 +109,13 @@ export default function InvitationsTable() {
 
     const {mutate: cancelInvitation, isPending: cancelingInvitation} = useMutation({
         mutationFn: (invitationId: string) => cancelUserInvitation({invitationId}),
-        mutationKey: ["cancel-invitations"],
+        mutationKey: ["cancel-invitations", orgId],
         onMutate: () => setAction("cancel"),
         onSuccess: () => {
             setAction(null)
             toast.success("Invitation cancelled")
             queryClient.invalidateQueries({
-                queryKey: ["invitations"]
+                queryKey: ["invitations", orgId]
             })
         },
         onError: (error) => {
@@ -116,13 +128,13 @@ export default function InvitationsTable() {
 
     const {mutate: rejectInvitation, isPending: rejectingInvitation} = useMutation({
         mutationFn: (invitationId: string) => rejectUserInvitation({invitationId}),
-        mutationKey: ["reject-invitations"],
+        mutationKey: ["reject-invitations", orgId],
         onMutate: () => setAction("reject"),
         onSuccess: () => {
             setAction(null)
             toast.success("Invitation rejected");
             queryClient.invalidateQueries({
-                queryKey: ["invitations"]
+                queryKey: ["invitations", orgId]
             })
         },
         onError: (error) => {
@@ -135,7 +147,7 @@ export default function InvitationsTable() {
 
     const {mutate: acceptInvitation} = useMutation({
         mutationFn: (invitationId: string) => acceptUserInvitation({invitationId}),
-        mutationKey: ["accept-invitations"],
+        mutationKey: ["accept-invitations", orgId],
         onMutate: () => setAction("accept"),
         onSuccess: async (organizationId) => {
             setAction(null)
@@ -144,7 +156,7 @@ export default function InvitationsTable() {
             })
             toast.success("Invitation accepted")
             queryClient.invalidateQueries({
-                queryKey: ["invitations"]
+                queryKey: ["invitations", orgId]
             })
         },
         onError: (error) => {
@@ -166,10 +178,18 @@ export default function InvitationsTable() {
             )
         },
         {
+            accessorKey: "status",
+            header: "Status",
+            cell: ({row}) => {
+                const status = row.getValue("status") as InvitationStatus;
+                return <StatusBadge status={status}/>;
+            },
+        },
+        {
             accessorKey: "role",
             header: "Role",
             cell: ({row}) => (
-                <span className="font-medium">{row.getValue("role")}</span>
+                <span className="font-medium">{capitalizeFirstLetter(row.getValue("role"))}</span>
             )
         },
         {

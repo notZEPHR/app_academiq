@@ -47,6 +47,7 @@ import dynamic from "next/dynamic";
 import CustomLoader from "@/components/custom-loader";
 import {removeSubject} from "@/lib/actions/user-actions";
 import {useNetwork} from "@/components/providers/network-provider";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 const AddSubjectForm = dynamic(() => import("./add-subject-form"), {ssr: false})
 const EditSubjectForm = dynamic(() => import("./edit-subject-form"), {ssr: false})
@@ -64,12 +65,15 @@ export default function SubjectsTable() {
     const [selectedSubject, setSelectedSubject] = useState<SubjectRow | null>(null);
     const [pendingAction, setPendingAction] = useState<{ id: string, type: "delete" } | null>(null);
     const {isOnline} = useNetwork();
+    const {activeOrganization} = useOrganization()
 
     const queryClient = useQueryClient()
 
+    const orgId = activeOrganization?.id
     const {data, isLoading} = useQuery({
-        queryKey: ['subjects'],
+        queryKey: ['subjects', orgId],
         queryFn: getAllSubjects,
+        enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000
     })
 

@@ -22,6 +22,7 @@ import {addApplication} from "@/lib/actions/user-actions";
 import {getDepartmentClasses, getGuardianByNida} from "@/lib/actions/db-queries";
 import {useNetwork} from "@/components/providers/network-provider";
 import {Guardian} from "@/types/utils";
+import {useOrganization} from "@/components/providers/organization-provider";
 
 
 type FormSchema = z.infer<typeof addApplicationSchema>;
@@ -189,6 +190,7 @@ interface GuardianSearchPanelProps {
     control: Control<FormSchema>;
     setValue: UseFormSetValue<FormSchema>;
     isPending: boolean;
+    orgId?: string;
 }
 
 function GuardianSearchPanel({
@@ -196,6 +198,7 @@ function GuardianSearchPanel({
                                  control,
                                  setValue,
                                  isPending,
+                                 orgId,
                              }: GuardianSearchPanelProps) {
     const [nidaInput, setNidaInput] = useState("");
     const [queryNida, setQueryNida] = useState<string | null>(null);
@@ -236,13 +239,13 @@ function GuardianSearchPanel({
         isError: searchFailed,
         error: searchError,
     } = useQuery({
-        queryKey: ["guardian-nida", queryNida],
+        queryKey: ["guardian-nida", orgId, queryNida],
         queryFn: ({queryKey}) => {
             const guardianNida = queryKey[1];
             if (!queryNida || !guardianNida || typeof guardianNida !== "string") return null;
             return getGuardianByNida(queryNida)
         },
-        enabled: !!queryNida,
+        enabled: !!queryNida && !!orgId,
         retry: false,
         staleTime: 5 * 60 * 1000,
     });
@@ -607,11 +610,13 @@ function GuardianStep({
                           control,
                           setValue,
                           isPending,
+                          orgId
                       }: {
     index: 0 | 1;
     control: Control<FormSchema>;
     setValue: UseFormSetValue<FormSchema>;
     isPending: boolean;
+    orgId?: string;
 }) {
     const isExisting: boolean =
         useWatch({control, name: `guardians.${index}.existing`}) ?? false;
@@ -648,6 +653,7 @@ function GuardianStep({
             {/* ── Panel ────────────────────────────────────────────────────────── */}
             {isExisting ? (
                 <GuardianSearchPanel
+                    orgId={orgId}
                     index={index}
                     control={control}
                     setValue={setValue}
@@ -669,6 +675,7 @@ function GuardianStep({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function ApplicationForm() {
+    const {activeOrganization} = useOrganization()
     const {isOnline} = useNetwork();
     const [step, setStep] = useState(0);
     const [isComplete, setIsComplete] = useState(false);
@@ -694,10 +701,12 @@ export default function ApplicationForm() {
         });
 
     // ── Remote data ─────────────────────────────────────────────────────────
+    const orgId = activeOrganization?.id
     const {data: departmentClasses = [], isLoading: loadingDepartments} =
         useQuery({
-            queryKey: ["departments", "classes"],
+            queryKey: ["departments", orgId, "classes"],
             queryFn: getDepartmentClasses,
+            enabled: !!orgId,
             staleTime: 7 * 24 * 60 * 60 * 1000,
         });
 
@@ -711,7 +720,7 @@ export default function ApplicationForm() {
         mutationFn: addApplication,
         mutationKey: ["add-application"],
         onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ["applications"]});
+            queryClient.invalidateQueries({queryKey: ["applications", orgId]});
             reset();
             setStep(0);
             setPreviewUrl("");
@@ -972,6 +981,7 @@ export default function ApplicationForm() {
                                 {/* ── Steps 2 & 3: Guardians (shared component) ─────────── */}
                                 {(step === 2 || step === 3) && (
                                     <GuardianStep
+                                        orgId={orgId}
                                         index={step === 2 ? 0 : 1}
                                         control={control}
                                         setValue={setValue}

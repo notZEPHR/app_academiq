@@ -5,8 +5,6 @@ import {nextCookies} from "better-auth/next-js";
 import {admin, emailOTP, organization, twoFactor} from "better-auth/plugins";
 import {sendVerificationOTP} from "@/lib/emails/send-verification-otp";
 import {sendPasswordResetEmail} from "@/lib/emails/send-reset-password";
-import {createAuthMiddleware} from "better-auth/api"
-import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
 import {sendEmailChangeConfirmation} from "@/lib/emails/send-email-change-confirmation";
 import {passkey} from "@better-auth/passkey"
 import {sendOrganizationInviteEmail} from "@/lib/emails/send-organization-invite-email";
@@ -71,19 +69,19 @@ export const auth = betterAuth({
     database: drizzleAdapter(db, {
         provider: "pg"
     }),
-    hooks: {
-        after: createAuthMiddleware(async ctx => {
-            if (ctx.path.startsWith("/sign-up")) {
-                const user = ctx.context.newSession?.user ?? {
-                    name: ctx.body.name,
-                    email: ctx.body.email
-                };
-                if (user !== null) {
-                    await sendWelcomeEmail({user})
-                }
-            }
-        })
-    },
+    // hooks: {
+    //     after: createAuthMiddleware(async ctx => {
+    //         if (ctx.path.startsWith("/sign-up")) {
+    //             const user = ctx.context.newSession?.user ?? {
+    //                 name: ctx.body.name,
+    //                 email: ctx.body.email
+    //             };
+    //             if (user !== null) {
+    //                 await sendWelcomeEmail({user})
+    //             }
+    //         }
+    //     })
+    // },
     databaseHooks: {
         session: {
             create: {

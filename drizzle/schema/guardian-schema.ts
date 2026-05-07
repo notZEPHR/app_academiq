@@ -6,7 +6,6 @@ import {guardianStudent} from "@/drizzle/schema/guardian-student-schema";
 export const guardian = pgTable("guardian", {
         id: uuid().defaultRandom().primaryKey(),
         userId: text("user_id")
-            .notNull()
             .references(() => user.id, {onDelete: "cascade"}),
         nida: text("nida").notNull(),
         address: text("address").notNull(),
