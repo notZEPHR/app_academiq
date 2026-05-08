@@ -1,0 +1,40 @@
+# API Caching Candidates for Redis
+
+Based on an analysis of the application's API routes and server actions, the following calls are recommended for caching with Redis to improve performance and reduce database load.
+
+## 1. Dashboard & Analytics (High Priority)
+These calls are made frequently upon login and dashboard access, often involving aggregations.
+- `getStudentMonth` / `app/api/get-calls/charts/students`: Student growth over time.
+- `getRevenuePerMonth` / `app/api/get-calls/charts/revenue`: Monthly revenue data.
+- `getApplicationFunnel` / `app/api/get-calls/charts/application-funnel`: Application stats.
+- `getAttendancePerMonth` / `app/api/get-calls/charts/attendance`: Aggregated attendance records.
+- `getRevenueAndExpense` / `app/api/get-calls/charts/revenue-expense`: Financial overview.
+- `getOutstandingFees` / `app/api/get-calls/charts/outstanding-fees`: List of fees yet to be paid.
+- `getStudentsPerformance` / `app/api/get-calls/charts/student-performance`: Student grade aggregations.
+
+## 2. Global & Organization-wide Lists (Medium Priority)
+These lists are relatively stable and shared across multiple users within an organization.
+- `getAllSubjects` / `app/api/get-calls/subjects/all-subjects`: List of school subjects.
+- `getAllClasses` / `app/api/get-calls/classes/all-classes`: List of classes.
+- `getAllDepartments` / `app/api/get-calls/departments/all-departments`: School departments.
+- `getAllTeachers` / `app/api/get-calls/teachers/all-teachers`: Staff/Teacher directory.
+- `getAllGrades` / `app/api/get-calls/grades/all-grades`: Grade scale configuration.
+- `getAllAnnouncements` / `app/api/get-calls/announcements/all-announcements`: General school notices.
+
+## 3. Metadata & Configuration (High Priority)
+Static or semi-static data that rarely changes but is needed for UI rendering.
+- `getActiveUserRole`: User's current role within the active organization.
+- `getUserOrganizations`: List of organizations a user belongs to.
+- `getAllPeriods`: Timetable slots/periods configuration.
+
+## 4. Specific Resource Data (Low to Medium Priority)
+Data that is specific to a resource (like a student) but might be viewed multiple times by parents/teachers.
+- `getStudentById`: Core student profile data.
+- `getTeacherById`: Teacher profile data.
+- `getClassTimetable`: Weekly schedule for a specific class.
+- `getChildTimetable`: Schedule for a specific student.
+
+## Implementation Notes
+- **Cache Invalidation**: Use Redis `DEL` or `UNLINK` in corresponding `POST`, `PATCH`, or `DELETE` actions (e.g., when a new subject is added, invalidate the `all-subjects` cache for that organization).
+- **Key Strategy**: Use organization-specific keys (e.g., `org:{orgId}:subjects`) to ensure data isolation.
+- **TTL**: For dashboards, a TTL of 1-12 hours is recommended. For static lists, a longer TTL (24h+) can be used.
